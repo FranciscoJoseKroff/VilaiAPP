@@ -371,23 +371,44 @@ Todos los scripts se pueden volver a correr: `seed` reemplaza cada documento por
 
 ## 7. Uso de IA generativa
 
-| Herramienta | Para qué |
+### Herramientas
+
+| Herramienta | Para qué la usé |
 |---|---|
-| **Claude Code** (modelo Claude Opus 5.5, Anthropic) | Revisar el proyecto contra la rúbrica, proponer el plan, escribir los scripts de `database/` y el borrador de este informe |
+| **Claude Code** (modelo Claude Opus 5.5, Anthropic) | Revisar el proyecto contra la rúbrica, proponer un plan, escribir los scripts de `database/` y el borrador de este informe, ayudarme a configurar el usuario de Atlas y revisar y renombrar las capturas |
 | **GitHub Copilot** | Autocompletado mientras revisaba y ajustaba el código |
 
-**Prompts principales:**
+La IA no hizo commits: yo revisé cada cambio y los subí con mis propios commits.
 
-1. *"Necesito que revises el proyecto, y de acuerdo a esta rúbrica cambies lo que creas necesario"* (adjuntando la rúbrica en PDF). La IA entregó primero un diagnóstico por criterio y un plan, y no implementó nada hasta que lo aprobé.
-2. *"Ok, implementa"*: generación de `database/` (esquema, seed, índices, consultas) y de este informe.
+### Prompts principales
 
-**Qué se corrigió o verificó (no se aceptó tal cual):**
+1. *"Necesito que revises el proyecto, y de acuerdo a esta rúbrica cambies lo que creas necesario"* (con la rúbrica en PDF). Primero me entregó un diagnóstico por criterio y un plan; no implementó nada hasta que respondí *"Ok, implementa"*.
+2. *"Necesito que me digas qué tengo que hacer para el avance de la rúbrica"*: una lista de lo que solo podía hacer yo (correr los scripts en Atlas, tomar las capturas, revisar este informe y entregar).
+3. *"¿Cuál usuario debo ocupar?"* (con una captura de los usuarios de Atlas) y después *"¿Así está bien?"* (con la captura de los permisos).
+4. *"Te puedo pasar las capturas para que les cambies el nombre y las coloques en la carpeta"*.
 
-- **Faltaba una tercera colección.** El backend tenía solo `usuarios` y `aldeas`. En vez de inventar una colección, se separó la **crónica**, que ya existía embebida y el servidor recortaba a 50 entradas porque crecía sin límite. Es una decisión de modelado real del proyecto.
-- **Tipos numéricos del validador.** Un primer enfoque con `bsonType: "int"` habría rechazado los números que Mongoose guarda como `double`. Se usó `"number"`, que acepta `int`, `long`, `double` y `decimal`.
-- **Compatibilidad con el backend.** Se validaron los documentos del seed con los modelos Mongoose reales (`validateSync()`): 0 errores.
-- **Salida ilegible para las capturas.** `console.dir` mostraba los `ObjectId` como `{ i0, i1, … }`. Se cambió a `JSON.stringify`, que imprime el id en hexadecimal.
-- **Datos incoherentes en el seed.** La crónica de una aldea decía dos veces "Comienza la Edad de Hielo" porque la edad actual no seguía el orden de las edades. Ahora se deriva del orden Calma → Abundancia → Hielo → Ceniza → Sombras → Descubrimientos. También se redondearon las tasas (salía `3.1999999999999997`).
-- **El jugador nuevo del registro no tenía `legado`**, así que aparecía en el ranking sin reliquias. Se agregó a la aldea inicial.
-- **`.gitignore` de la raíz no ignoraba `.env`** (solo `.env*.local`). Se agregó `.env` y la excepción `!.env.example`, y se revisó el historial de git buscando cadenas `mongodb+srv://` con contraseña: no había ninguna.
-- **Pruebas.** Todo el flujo (`npm run todo`, repetir `seed` y repetir `consultas`) se probó contra un MongoDB en memoria (`mongodb-memory-server`, ya instalado en `backend/`) antes de correrlo en Atlas.
+### Qué corregí o verifiqué (no lo acepté tal cual)
+
+| # | Problema | Cómo lo detecté | Qué decidí |
+|---|---|---|---|
+| 1 | La rúbrica pide 3 colecciones y el backend solo tenía `usuarios` y `aldeas` | Diagnóstico inicial | No inventar una colección: separar la **crónica**, que ya existía embebida y el servidor recortaba a 50 entradas porque crecía sin límite |
+| 2 | El seed tenía que ser compatible con el backend real | Validé los documentos con los modelos Mongoose (`validateSync()`) | 0 errores, así que la app puede leer estos datos |
+| 3 | `console.dir` mostraba los `ObjectId` como `{ i0, i1, … }`, ilegibles en una captura | Salida de las consultas | Imprimir con `JSON.stringify` |
+| 4 | La crónica de una aldea repetía "Comienza la Edad de Hielo" | Lectura de la salida del seed | Derivar la edad del orden Calma → Abundancia → Hielo → Ceniza → Sombras → Descubrimientos |
+| 5 | Tasas como `3.1999999999999997` | Salida de la consulta 3 | Redondear antes de guardar |
+| 6 | El jugador nuevo de la consulta 2 no tenía `legado` y aparecía en el ranking sin reliquias | Salida de la consulta 10 | Agregar `legado` a la aldea inicial |
+| 7 | El `.gitignore` de la raíz no ignoraba `.env` | Revisión antes de crear `database/.env.example` | Agregar `.env` y `!.env.example`; revisé el historial buscando cadenas `mongodb+srv://` con contraseña y no había ninguna |
+| 8 | ¿Qué usuario de Atlas usar? Tenía un administrador (`atlasAdmin`), el del servidor (solo `vilai_beta`) y el de desarrollo, que tenía `readWriteAnyDatabase` | Captura de la lista de usuarios | Crear `vilai_bd_user` con permisos solo sobre `vilai_bd`, en vez de usar un usuario con acceso a todas las bases |
+| 9 | Con solo `readWrite`, el script del esquema funcionaría la primera vez y fallaría la segunda, porque actualizar el validador usa `collMod`, que pertenece a `dbAdmin` | Revisión del código antes de crear el usuario | Darle `readWrite` **y** `dbAdmin` sobre `vilai_bd`. Corrí `npm run todo` dos veces: la segunda dijo "validador actualizado (collMod)" y el seed mantuvo 12, 12 y 227 documentos |
+| 10 | En la consulta 4 no aparece Aurelio, aunque en la primera ejecución sí | Revisión de las capturas | No es un error: la consulta 5 de la ejecución anterior le cambió el oficio. Demuestra que el `updateOne` con `arrayFilters` funciona |
+| 11 | La consulta 1 muestra un `passwordHash` | Revisión de las capturas | Es el hash bcrypt de la contraseña de prueba del seed, no una credencial real. Además revisé que ninguna captura mostrara la cadena de conexión ni el `.env` |
+| 12 | Las salidas de la consulta 10 y de la prueba de rechazo no cabían en una pantalla | Al tomar las capturas | Tomarlas en varias partes (`consulta-10b.png`, `rechazo-2.png`, `rechazo-3.png`) y agregarlas al informe |
+
+### Cómo lo probé
+
+- Antes de usar Atlas, la IA probó todo el flujo contra un MongoDB en memoria (`mongodb-memory-server`, ya instalado en `backend/`).
+- Después lo corrí yo en Atlas con `npm run todo`, dos veces seguidas y sin errores; las capturas de la sección 4 son de esa ejecución.
+
+### Reflexión
+
+La IA escribió rápido los scripts, pero varias decisiones dependían de mi proyecto y de mi cuenta: qué colección separar, qué usuario usar y con qué permisos. El error del permiso `collMod` no se habría visto en la primera ejecución; solo apareció al pensar qué pasaba al repetir el script, que es justo lo que pide la rúbrica.
