@@ -3,7 +3,7 @@
 **Estudiante:** Francisco José Kroff Inzunza · **Asignatura:** Tecnologías Web y Móviles (6.º semestre) · **Carrera:** Ingeniería Civil en Informática, Universidad de Los Lagos
 
 - **Repositorio:** https://github.com/FranciscoJoseKroff/VilaiAPP
-- **Diseño en Figma / Penpot:** 
+- **Diseño en Figma / Penpot:**  https://www.figma.com/design/X8yNy89cUgXimP0LtBgoNP/Vilai-%E2%80%93-Avance-N%C2%B01--UI-UX-?node-id=3-139&t=lFJr9fOqioXKBscK-1
 - **Cómo ejecutar:** ver el `README.md` del repositorio
 
 
@@ -22,16 +22,16 @@ El logo es una casa en pixel art con una chispa que sugiere autonomía. Está co
 
 | Versión | Archivo | Uso |
 |---|---|---|
-| Logo (solo símbolo) | [`img/logo.svg`](img/logo.svg) | Documentos, Figma, README |
-| Logo horizontal con nombre | [`img/logo-horizontal.svg`](img/logo-horizontal.svg) | Portada, presentaciones |
-| Ícono de app 1024 × 1024 | `assets/icon.png` (copia en [`img/icono-1024.png`](img/icono-1024.png)) | iOS, Android, tiendas |
+| Logo (solo símbolo) | [`img/logo.svg`](docs/logo.svg) | Documentos, Figma, README |
+| Logo horizontal con nombre | [`img/logo-horizontal.svg`](docs/logo-horizontal.svg) | Portada, presentaciones |
+| Ícono de app 1024 × 1024 | `assets/icon.png` (copia en [`img/icono-1024.png`](docs/icono-1024.png)) | iOS, Android, tiendas |
 | Ícono adaptativo (Android) | `assets/android-icon-foreground.png`, `android-icon-background.png`, `android-icon-monochrome.png` | Máscaras de Android 8+ y íconos temáticos |
 | Pantalla de carga (splash) | `assets/splash-icon.png` | Arranque de la app |
 | Favicon web | `assets/favicon.png` | Navegador (PWA) |
 
-![Logo horizontal](img/logo-horizontal.png)
+![Logo horizontal](docs/logo-horizontal.png)
 
-**Legibilidad a 48 px:** el símbolo usa formas grandes y pocos colores (techo dorado, paredes crema, puerta oscura, chispa turquesa), de modo que se reconoce incluso en tamaños pequeños. Prueba: [`img/icono-48px.png`](img/icono-48px.png).
+**Legibilidad a 48 px:** el símbolo usa formas grandes y pocos colores (techo dorado, paredes crema, puerta oscura, chispa turquesa), de modo que se reconoce incluso en tamaños pequeños. Prueba: [`img/icono-48px.png`](docs/icono-48px.png).
 
 
 ### 1.3 Paleta de colores
@@ -126,7 +126,7 @@ La fuente pixel se usa solo en títulos y cifras (identidad de videojuego retro)
 
 ### 2.2 Storyboard (6 viñetas)
 
-![Storyboard](img/storyboard.png)
+![Storyboard](docs/storyboard.png)
 
 | Viñeta | Contexto y resolución |
 |---|---|
@@ -174,14 +174,14 @@ Wireframes de baja fidelidad en escala de grises, en marcos de 390 × 844 pt, co
 
 | Pantalla | Wireframe (baja fidelidad) | Mockup (alta fidelidad) | App implementada |
 |---|---|---|---|
-| Login | [`wf-login`](img/wf-login.png) 
-| Aldea | [`wf-aldea`](img/wf-aldea.png) 
-| Aldeanos | [`wf-aldeanos`](img/wf-aldeanos.png) 
-| Construir | [`wf-construir`](img/wf-construir.png) 
-| Investigación | [`wf-investigacion`](img/wf-investigacion.png) 
+| Login | [`wf-login`](docs/wf-login.png) 
+| Aldea | [`wf-aldea`](docs/wf-aldea.png) 
+| Aldeanos | [`wf-aldeanos`](docs/wf-aldeanos.png) 
+| Construir | [`wf-construir`](docs/wf-construir.png) 
+| Investigación | [`wf-investigacion`](docs/wf-investigacion.png) 
 
 <p>
-<img src="img/wf-aldea.png" width="190"> <img src="img/wf-aldeanos.png" width="190"> <img src="img/wf-construir.png" width="190"> <img src="img/wf-investigacion.png" width="190">
+<img src="docs/wf-aldea.png" width="190"> <img src="docs/wf-aldeanos.png" width="190"> <img src="docs/wf-construir.png" width="190"> <img src="docs/wf-investigacion.png" width="190">
 </p>
 
 **Qué cambió entre los wireframes y la app (verificado en las capturas del juego):**
@@ -190,6 +190,9 @@ Wireframes de baja fidelidad en escala de grises, en marcos de 390 × 844 pt, co
 - Las tarjetas de recurso muestran un estado **"Lleno"** y el efecto de la estación.
 - La tarjeta de tiempo incorporó la **edad** del juego y la crónica ("Ver más").
 - Se añadieron sonido, animaciones y una guía de primera vez.
+- La pantalla Aldea pasó a ser la pantalla de juego: la escena ocupa todo el alto y los accesos quedaron como íconos.
+- Un **encabezado común** muestra los recursos en todas las pestañas; Construir pasó a ser una tienda con tarjetas compactas, y Aldeanos e Investigación usan chips.
+- Al volver a la app aparece el informe **"Mientras no estabas"**.
 
 
 
@@ -205,6 +208,7 @@ Wireframes de baja fidelidad en escala de grises, en marcos de 390 × 844 pt, co
 |---|---|---|
 | Login y registro | `src/screens/LoginScreen.js` | Campos de texto controlados, alternancia entre iniciar sesión y registrarse, errores del servidor |
 | Aldea | `src/app/(tabs)/index.js` | Escena con zoom y desplazamiento, recursos, metas, crónica |
+| Informe "Mientras no estabas" | `src/components/GameFeedback.js`, `src/game/informeAusencia.js` | Al volver tras más de 1 minuto: tiempo ausente, años y edades, evento pendiente, nacimientos y muertes, recursos que llegaron |
 | Aldeanos | `src/app/(tabs)/aldeanos.js` | `FlatList`, filtros por oficio, "Poner a todos en Auto", detalle con "Por qué lo hizo" |
 | Construir | `src/app/(tabs)/construir.js` | Construir y mejorar con chips de costo y motivo si no se puede |
 | Investigación | `src/app/(tabs)/investigacion.js` | Nodos con estado, nodo "Sugerido", "Bonos activos", investigar |
@@ -245,24 +249,28 @@ Wireframes de baja fidelidad en escala de grises, en marcos de 390 × 844 pt, co
 |---|---|
 | **Claude** (asistente conversacional de Anthropic) | Planificar el trabajo por fases, redactar los prompts, revisar el código y los errores que aparecieron, buscar documentación y librerías, y preparar documentación |
 | **GitHub Copilot** (modo agente en VS Code) | Implementar el código siguiendo los prompts por fases |
+| **Claude Code** (agente en la app de escritorio de Claude) | Desde el 26 de noviembre: scripts de base de datos NoSQL, sonidos WAV, informe "Mientras no estabas" y revisión de capturas. Los commits los hago yo después de revisar cada cambio |
 
 
 ### 6.2 Prompts principales
 
-Los prompts completos están en el repositorio, en [`docs/prompts/`](prompts/). 
+Los prompts completos están en el repositorio, en la carpeta [`docs/`](docs/) (archivos `01-` a `07-`). 
 
 | # | Etapa | Archivo de prompts | Resultado | Captura |
 |---|---|---|---|---|
-| 1 | Mejora de UX/UI (fases 0 a 9) | [`01-mejora-ux-ui.md`](prompts/01-mejora-ux-ui.md) | Pestañas, tokens de diseño, tarjetas, accesibilidad | 
-| 2 | Sistema de tiempo | [`02-sistema-de-tiempo.md`](prompts/02-sistema-de-tiempo.md) | Años, estaciones y edades | 
-| 3 | IA de aldeanos (IA-1 a IA-4) | [`03-ia-de-aldeanos.md`](prompts/03-ia-de-aldeanos.md) | Decisión con factores, panel "Por qué lo hizo", frases | 
-| 4 | Árbol de investigación (T1 a T3) | [`04-arbol-de-investigacion.md`](prompts/04-arbol-de-investigacion.md) | Catálogo de datos, módulo de efectos, vista de árbol |
-| 5 | Interfaz fresca (UI-1 a UI-6) | [`05-interfaz-fresca.md`](prompts/05-interfaz-fresca.md) | Fuentes, componentes pixel, animaciones, iconos, sonido | 
-| 6 | Despliegue y seguridad | [`06-despliegue-y-seguridad.md`](prompts/06-despliegue-y-seguridad.md) | Límites de peticiones, validación de entorno, CORS | 
+| 1 | Mejora de UX/UI (fases 0 a 9) | [`01-mejora-ux-ui.md`](docs/01-mejora-ux-ui.md) | Pestañas, tokens de diseño, tarjetas, accesibilidad | 
+| 2 | Sistema de tiempo | [`02-sistema-de-tiempo.md`](docs/02-sistema-de-tiempo.md) | Años, estaciones y edades | 
+| 3 | IA de aldeanos (IA-1 a IA-4) | [`03-ia-de-aldeanos.md`](docs/03-ia-de-aldeanos.md) | Decisión con factores, panel "Por qué lo hizo", frases | 
+| 4 | Árbol de investigación (T1 a T3) | [`04-arbol-de-investigacion.md`](docs/04-arbol-de-investigacion.md) | Catálogo de datos, módulo de efectos, vista de árbol |
+| 5 | Interfaz fresca (UI-1 a UI-6) | [`05-interfaz-fresca.md`](docs/05-interfaz-fresca.md) | Fuentes, componentes pixel, animaciones, iconos, sonido | 
+| 6 | Despliegue y seguridad | [`06-despliegue-y-seguridad.md`](docs/06-despliegue-y-seguridad.md) | Límites de peticiones, validación de entorno, CORS | 
+| 7 | Base de datos NoSQL (Trabajo 3 de Bases de Datos Avanzadas) | Conversación con Claude Code a partir de la rúbrica | Carpeta `database/` y el informe [`docs/bd-nosql.md`](docs/bd-nosql.md) | [`docs/img/bd/`](docs/img/bd/) |
+| 8 | Sonidos que no sonaban | Conversación con Claude Code | Script `scripts/generar-sonidos.mjs` y 8 WAV | |
+| 9 | Informe "Mientras no estabas" | Conversación con Claude Code | Pantalla de informe y `informeAusencia.js` con 4 pruebas | |
 
 
 
-**Estado del trabajo:** las fases de UX/UI, el sistema de tiempo, la IA de aldeanos (IA-1 a IA-4), el árbol hasta T3, la interfaz fresca y la seguridad del servidor están aplicadas. Las fases T4 a T8 del árbol no se aplicaron y E1a está en curso.
+**Estado del trabajo:** las fases de UX/UI, el sistema de tiempo, la IA de aldeanos (IA-1 a IA-4), el árbol hasta T3, la interfaz fresca, la seguridad del servidor, la base de datos NoSQL, los sonidos y el informe "Mientras no estabas" están aplicados. Las fases T4 a T8 del árbol no se aplicaron y E1a está en curso.
 
 ### 6.3 Qué se aceptó, qué se corrigió y por qué
 
@@ -277,7 +285,7 @@ Cada fila es un caso real del proyecto, con el hallazgo y la decisión.
 | 5 | La escena (Skia) fallaba en web: `Failed to set an indexed property [0] on 'CSSStyleDeclaration'` | Consola del navegador en el build de producción | Pasar el estilo del `Canvas` como objeto con `StyleSheet.flatten`, no como lista | Corregido |
 | 6 | El guardado fallaba con 400: `vagar` no era un valor válido de `estado` | Respuesta del servidor | Separar el estado del oficio del de la simulación visual y limpiar los datos antes de guardar | Corregido |
 | 7 | Un error de validación se mostraba como "Sin conexión" y se reintentaba en bucle | Análisis del código de guardado | No reintentar ante errores 4xx y mostrar el detalle | 
-| 8 | Archivos de sonido de 0 bytes (no sonaban) | Revisión de `assets/` | Reemplazarlos por sonidos reales y agregar un script que falla si alguno está vacío | 
+| 8 | Archivos de sonido de 0 bytes (no sonaban) | Revisión de `assets/` | Reemplazarlos por 8 WAV generados con `scripts/generar-sonidos.mjs` (sin descargas ni licencias externas) | Corregido |
 | 9 | Un prompt suponía una fase no aplicada (atalayas como tecnología) | Copilot preguntó antes de implementar | Elegir la opción que conserva la lógica actual | Corregido |
 | 10 | Reglas de Copilot contradictorias ("no cambies la lógica" cuando la fase sí la cambiaba) | Revisión de `copilot-instructions.md` | Actualizar las instrucciones | Corregido |
 | 11 | Pruebas desactualizadas (esperaban un formato anterior de respuesta) y un vector de paridad viejo | Ejecución de las pruebas | Actualizar pruebas y vectores | 
@@ -285,9 +293,29 @@ Cada fila es un caso real del proyecto, con el hallazgo y la decisión.
 | 13 | Ícono y splash de la plantilla de Expo todavía en uso | Revisión de `app.json` y `assets/` | Crear un logo propio y sus variantes | 
 | 14 | La carpeta `test-results/` (salida de Playwright) estaba subida al repositorio | Revisión del repositorio en GitHub | Agregarla al `.gitignore` y quitarla del índice | 
 | 15 | El aviso `useNativeDriver` en la consola web parecía un error | Análisis del mensaje | Es solo un aviso: en web la animación cae a JavaScript | Sin cambios |
+| 16 | En web, al desbloquear el audio con el primer toque sonaban los 8 sonidos a la vez | Prueba en el navegador | Desbloquear con el volumen en 0 y volver a ponerlo | Corregido |
+| 17 | El seed repetía la misma edad en toda la crónica de una aldea | Lectura de la salida de las consultas | Calcular la edad a partir del orden de las edades del juego | Corregido |
+| 18 | Las tasas del seed salían como `3.1999999999999997` | Salida de la consulta | Redondear los valores antes de guardarlos | Corregido |
+| 19 | Los `_id` aparecían como `{i0…}` en la salida de las consultas | Salida en la terminal | Imprimir con `JSON.stringify` en vez de `console.dir` | Corregido |
+| 20 | El rol `readWrite` no permite `collMod`: el script del esquema fallaría la segunda vez | Revisión de los permisos antes de crear el usuario de Atlas | Usuario `vilai_bd_user` con `readWrite` y `dbAdmin` solo sobre `vilai_bd`; se probó ejecutando `npm run todo` dos veces | Corregido |
+| 21 | La primera versión del informe "Mientras no estabas" no mostraba las edades y repetía una línea por cada reliquia | Prueba en el navegador con una ausencia simulada de 3 horas | Agregar las edades y agrupar las reliquias en una línea | Corregido |
 
 **Un ejemplo de verificación contra la documentación:** para el sonido se usó `expo-audio`, porque desde el SDK 55 reemplazó a `expo-av`.
 
 ### 6.4 Reflexión
 
 Vilai ya es más que una idea: tiene una aldea que crece, un backend persistente y una experiencia móvil que estoy aprendiendo a llevar a distintos entornos. Los tropiezos con Expo y Atlas mostraron que un proyecto también se construye entendiendo cómo se conectan sus partes. Cada error ayudó a distinguir lo que parecía un fallo de la app de lo que realmente era configuración, red o permisos. Lo valioso es que pude seguir probando hasta acercarme a una versión que puedo abrir y usar desde el teléfono. Ese proceso también forma parte de construir Vilai.
+
+---
+
+## 7. Registro de avances
+
+| Fecha | Avance | Dónde verlo |
+|---|---|---|
+| 22 nov 2026 | Bitácora, README, wireframes, storyboard y logo | `bitacora.md`, `docs/` |
+| 25 nov 2026 | Correcciones de la escena en web, iOS y Android; Aldea como pantalla de juego; encabezado común; Construir como tienda; chips en Aldeanos e Investigación; el servidor registra los guardados rechazados | Historial de commits del 25 de noviembre |
+| 26 nov 2026 | Las recompensas respetan la capacidad del almacén y el máximo de población; `.env.example` sin valores | `src/hooks/`, `.env.example` |
+| 26 nov 2026 | Base de datos NoSQL: 3 colecciones con `$jsonSchema`, seed idempotente (12 usuarios, 12 aldeas, 227 entradas de crónica), 3 índices con `explain()` y 15 consultas asociadas a pantallas | `database/`, `docs/bd-nosql.md` |
+| 27 nov 2026 | Sonidos: 8 WAV generados por script en lugar de los MP3 vacíos | `scripts/generar-sonidos.mjs`, `src/audio/sfx.js` |
+| 27 nov 2026 | Informe "Mientras no estabas" | `src/game/informeAusencia.js`, `src/components/GameFeedback.js` |
+| 28 nov 2026 | Scripts de base de datos ejecutados en MongoDB Atlas con un usuario de permisos mínimos (`vilai_bd_user`), dos veces seguidas sin errores; capturas de consultas, índices y validación | `docs/img/bd/` |

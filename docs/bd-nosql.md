@@ -214,7 +214,9 @@ La validación se aplica **en la base de datos** con `$jsonSchema` (`validationL
 2. `aldeas` con `madera: -5` y un aldeano con `trabajo: "panadero"` → `comparison failed (minimum 0)` y `value was not found in enum`.
 3. `usuarios` sin `passwordHash` y con `createdAt: "2026-11-26"` como texto → `missingProperties: ["passwordHash"]` y `type did not match`.
 
-![Inserciones inválidas rechazadas](img/bd/rechazo.png)
+![Inserciones inválidas rechazadas (1 de 3: cronica)](img/bd/rechazo.png)
+![Inserciones inválidas rechazadas (2 de 3: aldeas)](img/bd/rechazo-2.png)
+![Inserciones inválidas rechazadas (3 de 3: usuarios)](img/bd/rechazo-3.png)
 
 ![Validador de la colección cronica en Atlas o Compass](img/bd/validador-compass.png)
 
@@ -280,7 +282,7 @@ Cada captura muestra la salida de `node queries/consultas.js N` (o la misma cons
 | 7 | ![Consulta 7: resumen de edificios](img/bd/consulta-07.png) |
 | 8 | ![Consulta 8: investigación](img/bd/consulta-08.png) |
 | 9 | ![Consulta 9: ajustes](img/bd/consulta-09.png) |
-| 10 | ![Consulta 10: ranking](img/bd/consulta-10.png) |
+| 10 | ![Consulta 10: ranking](img/bd/consulta-10.png) ![Consulta 10: ranking (continuación)](img/bd/consulta-10b.png) |
 | 11 | ![Consulta 11: estadísticas](img/bd/consulta-11.png) |
 | 12 | ![Consulta 12: logros](img/bd/consulta-12.png) |
 | 13 | ![Consulta 13: crónica paginada](img/bd/consulta-13.png) |

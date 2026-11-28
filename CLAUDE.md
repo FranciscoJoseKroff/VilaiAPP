@@ -8,7 +8,7 @@
 
 - Repositorio (monorepo, público, licencia MIT): https://github.com/FranciscoJoseKroff/VilaiAPP
 - Informe del proyecto: "VILAI: Diseño y arquitectura de una aldea incremental con aldeanos autónomos" (26 de septiembre de 2026).
-- Objetivos: (1) Avance N°1 del curso (rúbrica de Diseño UI/UX y Frontend Móvil: defensa 60 pts + producto 40 pts; se entrega repositorio, enlace a Figma o Penpot y `docs/bitacora.md`); (2) presentarlo en un **demo-day** de la carrera, donde el ganador recibe un premio.
+- Objetivos: (1) Avance N°1 del curso (rúbrica de Diseño UI/UX y Frontend Móvil: defensa 60 pts + producto 40 pts; se entrega repositorio, enlace a Figma o Penpot y `bitacora.md` (en la raíz)); (2) presentarlo en un **demo-day** de la carrera, donde el ganador recibe un premio.
 - El juego debe sentirse **simple pero adictivo**.
 
 ## 2. Cómo trabajar con Francisco
@@ -46,7 +46,7 @@ VilaiAPP/
 ├── backend/            API REST (src/{server.js,controllers,models,routes,utils})
 ├── fixtures/ scripts/  Vectores de paridad y scripts de verificación
 ├── e2e/                Pruebas Playwright
-└── docs/               bitacora.md, img/, prompts/
+└── docs/               prompts por fases (01- a 07-), wireframes, logo, bd-nosql.md, img/bd/   (bitacora.md está en la raíz)
 ```
 
 Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
@@ -81,7 +81,7 @@ Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
 
 **No aplicado:** árbol **T4 a T8** (nodos como atalayas, tiempo de investigación, doctrinas, refundar colonia), ideas extra E2 a E8 (voz con LLM, estadísticas ampliadas, logros, ranking, contenido nuevo, ciclo de vida, robustez). **En curso:** E1a (escenarios de demostración); en el último plan Copilot preguntó cómo representar las atalayas y se eligió no incluirlas.
 
-**Despliegue:** MongoDB Atlas configurado (clúster `Cluster0`, AWS São Paulo, base `vilai_dev` para desarrollo y `vilai_beta` para el servidor; usuarios `vilai_dev_user` y `vilai_app` con `readWrite` solo sobre su base; el usuario administrador antiguo debía borrarse). **Render, Vercel y el APK de EAS aún no están creados.** Hay una guía en `docs/prompts/06-despliegue-y-seguridad.md`.
+**Despliegue:** MongoDB Atlas configurado (clúster `Cluster0`, AWS São Paulo, base `vilai_dev` para desarrollo y `vilai_beta` para el servidor; usuarios `vilai_dev_user` y `vilai_app` con `readWrite` solo sobre su base; el usuario administrador antiguo debía borrarse). **Render, Vercel y el APK de EAS aún no están creados.** Hay una guía en `docs/06-despliegue-y-seguridad.md`.
 
 ## 7. Deuda y problemas conocidos
 
@@ -115,6 +115,6 @@ npx expo-doctor && npx expo lint
 
 ## 9. Referencias en el repositorio
 
-- `docs/bitacora.md`: identidad, flujo, evidencia, justificación y bitácora de IA.
-- `docs/prompts/`: guías de prompts por fases (UX/UI, tiempo, IA, árbol, interfaz, despliegue, mejoras extra).
+- `bitacora.md` (en la raíz): identidad, flujo, evidencia, justificación y bitácora de IA.
+- `docs/01-` a `docs/07-`: guías de prompts por fases (UX/UI, tiempo, IA, árbol, interfaz, despliegue, mejoras extra).
 - `.github/copilot-instructions.md`: reglas para Copilot (mismas que la sección 4).
