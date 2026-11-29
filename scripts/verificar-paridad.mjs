@@ -9,8 +9,14 @@ const {
   ARBOL_INVESTIGACION,
   EDADES: EDADES_CATALOGO,
   ESTACIONES: ESTACIONES_CATALOGO,
+  CAPACIDADES_BASE,
+  OBJETIVOS_IA,
+  TOPE_OBJETIVO,
+  TIPOS_EDIFICIO,
+  RASGOS_ALDEANO,
 } = require('../backend/src/utils/villageDefaults.js');
-const { simularSegundo } = require('../backend/src/utils/gameSimulation.js');
+const { decidir: decidirIABack } = require('../backend/src/utils/cerebro.js');
+const { avanzarTiempo: avanzarTiempoBack, avanzarEdad: avanzarEdadBack } = require('../backend/src/utils/tiempo.js');
 const { efectosActivos: efectosActivosBack, RELIQUIAS: RELIQUIAS_BACK } = require('../backend/src/utils/investigacion.js');
 const { efectosActivos: efectosActivosFront, RELIQUIAS: RELIQUIAS_FRONT } = await import('../src/game/investigacion.js');
 
@@ -64,23 +70,20 @@ const casosIA = JSON.parse(await fs.readFile(
   new URL('../backend/fixtures/ia-vectores.json', import.meta.url),
   'utf8'
 ));
+// El mismo catálogo que usa el servidor (y backend/test-logic.js), no una copia escrita a mano.
 const catalogoIA = {
-  capacidadesBase: { madera: 250, comida: 250, oro: 100, trigo: 100, harina: 100, pan: 100, hierro: 100 },
-  objetivosIA: { madera: 0.42, comida: 0.40, hierro: 0.15 },
-  topeObjetivo: null,
+  capacidadesBase: CAPACIDADES_BASE,
+  objetivosIA: OBJETIVOS_IA,
+  topeObjetivo: TOPE_OBJETIVO,
   arbol: ARBOL_INVESTIGACION,
   edades: EDADES_CATALOGO,
   estaciones: ESTACIONES_CATALOGO,
-  tiposEdificio: { mina: {} },
-  rasgosAldeano: {
-    polivalente: { trabajo: null },
-    maderero: { trabajo: 'lenador' },
-    hortelano: { trabajo: 'agricultor' },
-    minero: { trabajo: 'minero' },
-  },
+  tiposEdificio: TIPOS_EDIFICIO,
+  rasgosAldeano: RASGOS_ALDEANO,
 };
 for (const [indiceCaso, caso] of casosIA.entries()) {
-  const aldeanos = caso.aldeanos || [{ trabajo: 'libre', rasgo: caso.rasgo || 'polivalente' }];
+  const aldeanos = (caso.aldeanos || [{ trabajo: 'libre', rasgo: caso.rasgo || 'polivalente' }])
+    .map((aldeano) => ({ modoTrabajo: 'automatico', ...aldeano }));
   const aldea = {
     recursos: { madera: 0, comida: 0, hierro: 0, pan: 0, ...(caso.recursos || {}) },
     edificios: caso.edificios || [],
@@ -94,7 +97,11 @@ for (const [indiceCaso, caso] of casosIA.entries()) {
   const resultado = decidirIA(aldea, aldeanos[indice], indice, catalogoIA);
   if (resultado.eleccion.trabajo !== caso.esperado.trabajo
     || resultado.eleccion.pensamiento !== caso.esperado.pensamiento) {
-    throw new Error(`Paridad de IA fallida en vector ${indiceCaso + 1}`);
+    throw new Error(`Paridad de IA fallida en vector ${indiceCaso + 1}: el front eligió ${resultado.eleccion.trabajo} («${resultado.eleccion.pensamiento}»)`);
+  }
+  // Además del vector, el front y el servidor deben dar exactamente lo mismo (puntajes y factores).
+  if (JSON.stringify(resultado) !== JSON.stringify(decidirIABack(aldea, aldeanos[indice], indice, catalogoIA))) {
+    throw new Error(`Paridad de IA fallida en vector ${indiceCaso + 1}: el front y el servidor deciden distinto`);
   }
   for (const opcion of resultado.opciones) {
     const suma = Object.values(opcion.factores).reduce((total, factor) => total + factor, 0);
@@ -162,21 +169,23 @@ const estadoReliquiasInicial = {
   aldeanos: [],
   edificios: [],
 };
+// Se compara solo la transición de edades: simularSegundo del servidor además aplica logros
+// (uno regala una reliquia) y recorta la crónica a 50, así que no es comparable con esto.
 const estadoReliquiasBack = structuredClone(estadoReliquiasInicial);
-let estadoReliquiasFront = structuredClone(estadoReliquiasInicial);
+const estadoReliquiasFront = structuredClone(estadoReliquiasInicial);
 for (let segundo = 0; segundo < 160 * 180; segundo += 1) {
-  simularSegundo(estadoReliquiasBack);
+  const siguienteBack = avanzarTiempoBack(estadoReliquiasBack.ciclo, 1);
+  estadoReliquiasBack.ciclo = siguienteBack.ciclo;
+  if (siguienteBack.eventos.cruzoAnio) avanzarEdadBack(estadoReliquiasBack, EDADES_CATALOGO);
   const siguiente = avanzarTiempo(estadoReliquiasFront.ciclo, 1);
   estadoReliquiasFront.ciclo = siguiente.ciclo;
   if (siguiente.eventos.cruzoAnio) avanzarEdad(estadoReliquiasFront, EDADES_CATALOGO);
 }
-const edadesBack = estadoReliquiasBack.cronica.filter((entrada) => entrada.tipo === 'edad').length;
-const reliquiasBack = estadoReliquiasBack.cronica.filter((entrada) => entrada.tipo === 'reliquia').length;
 const edadesFront = estadoReliquiasFront.cronica.filter((entrada) => entrada.tipo === 'edad').length;
 const reliquiasFront = estadoReliquiasFront.cronica.filter((entrada) => entrada.tipo === 'reliquia').length;
-if (reliquiasBack !== edadesBack || reliquiasFront !== edadesFront
-  || reliquiasBack !== reliquiasFront
-  || estadoReliquiasBack.legado.reliquias !== estadoReliquiasFront.legado.reliquias) {
+if (JSON.stringify(estadoReliquiasBack) !== JSON.stringify(estadoReliquiasFront)
+  || reliquiasFront !== edadesFront
+  || estadoReliquiasFront.legado.reliquias !== reliquiasFront) {
   throw new Error('Las reliquias por transición de edad difieren entre front y back');
 }
 console.log(`OK: ${edadesFront} edades simuladas entregan ${reliquiasFront} reliquias en front y back; bono limitado a 30%`);

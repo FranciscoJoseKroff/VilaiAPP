@@ -166,7 +166,7 @@ export function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
 export function decidir(aldea, aldeano, indice = 0, catalogo = {}) {
   const opciones = evaluarOpciones(aldea, aldeano, indice, catalogo);
   const mejor = opciones[0];
-  const libre = !mejor || mejor.puntaje < 0.05;
+  const libre = !mejor || mejor.puntaje < 0.2;
   const ciclo = aldea.ciclo || { segundos: 0, dia: 1 };
   const estacionId = estacionEn(ciclo.segundos || 0).id;
   const orden = (indice + (ciclo.dia || 1)) % 2 === 0
@@ -182,7 +182,7 @@ export function decidir(aldea, aldeano, indice = 0, catalogo = {}) {
   })[0];
   const contextoDecisivo = mejor && mejor.factores.contexto !== 0
     && (mejorSinContexto.trabajo !== mejor.trabajo
-      || (mejorSinContexto.puntaje - mejorSinContexto.factores.contexto < 0.05 && mejor.puntaje >= 0.05));
+      || (mejorSinContexto.puntaje - mejorSinContexto.factores.contexto < 0.2 && mejor.puntaje >= 0.2));
   let pensamiento = mejor?.pensamiento;
   if (contextoDecisivo) {
     if (mejor.trabajo === 'agricultor' && (aldea.edad?.id === 'hielo' || aldea.edad?.id === 'abundancia')) {

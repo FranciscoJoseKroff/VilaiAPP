@@ -12,6 +12,7 @@ import { useCalidadGrafica } from '../../context/CalidadGraficaContext';
 import { CALIDADES_GRAFICAS } from '../../game/calidadGrafica';
 import { DiagnosticoPanel } from '../../components/DiagnosticoPanel';
 import { HerramientasPartida } from '../../components/HerramientasPartida';
+import { useAvisosAusencia } from '../../servicios/notificaciones';
 
 const NIVELES_VOLUMEN = ['bajo', 'medio', 'alto'];
 const ESCENARIOS_PRESENTACION = [
@@ -37,6 +38,7 @@ export default function AjustesScreen() {
   const calidadGrafica = useCalidadGrafica();
   const haptics = useHapticsFeedback();
   const sonido = useSonido();
+  const avisos = useAvisosAusencia();
   const reducirAnimaciones = useReducedMotion();
   const [escenarioPendiente, setEscenarioPendiente] = useState(null);
   const [aplicandoEscenario, setAplicandoEscenario] = useState(false);
@@ -234,6 +236,17 @@ export default function AjustesScreen() {
         </View>
         <Switch accessibilityRole="switch" accessibilityLabel="Vibración" accessibilityState={{ checked: haptics.enabled }} value={haptics.enabled} onValueChange={haptics.setHapticsEnabled} trackColor={{ false: theme.colors.borde, true: theme.colors.acento }} thumbColor={theme.colors.textoPrimario} />
       </View>
+
+      {avisos.disponible ? (
+        <View style={styles.cardRow}>
+          <View style={styles.settingCopy}>
+            <Text style={styles.label}>Avisos mientras no estás</Text>
+            <Text style={styles.detail}>Te avisa cuando se llena el almacén, llega el evento del año o pasan las 8 horas en que la aldea avanza sin ti.</Text>
+            {avisos.mensaje ? <Text accessibilityRole="alert" style={styles.detail}>{avisos.mensaje}</Text> : null}
+          </View>
+          <Switch accessibilityRole="switch" accessibilityLabel="Avisos mientras no estás" accessibilityState={{ checked: avisos.habilitado }} value={avisos.habilitado} onValueChange={avisos.cambiar} trackColor={{ false: theme.colors.borde, true: theme.colors.acento }} thumbColor={theme.colors.textoPrimario} />
+        </View>
+      ) : null}
 
       <View style={styles.cardRow}>
         <View style={styles.settingCopy}>

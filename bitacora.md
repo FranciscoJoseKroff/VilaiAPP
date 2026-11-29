@@ -170,7 +170,7 @@ graph TD
 
 ## 3. Evolución visual
 
-Wireframes de baja fidelidad en escala de grises, en marcos de 390 × 844 pt, con zonas seguras (notch y barra de gestos) y zona fácil del pulgar marcadas.
+Wireframes de baja fidelidad en escala de grises, en marcos de 390 × 844 pt, con zonas seguras (notch y barra de gestos) y zona fácil del pulgar marcadas. El 29 de noviembre se actualizaron para que coincidan con la interfaz actual; se generan con `node scripts/generar-wireframes.mjs` (SVG y PNG).
 
 | Pantalla | Wireframe (baja fidelidad) | Mockup (alta fidelidad) | App implementada |
 |---|---|---|---|
@@ -184,7 +184,7 @@ Wireframes de baja fidelidad en escala de grises, en marcos de 390 × 844 pt, co
 <img src="docs/wf-aldea.png" width="190"> <img src="docs/wf-aldeanos.png" width="190"> <img src="docs/wf-construir.png" width="190"> <img src="docs/wf-investigacion.png" width="190">
 </p>
 
-**Qué cambió entre los wireframes y la app (verificado en las capturas del juego):**
+**Qué cambió entre los primeros wireframes y la app (y por eso se actualizaron):**
 - Se agregó un **HUD superior fijo** con los recursos principales y la población, visible en todas las pestañas.
 - La escena de la aldea ganó **zoom y desplazamiento** (botones + y −).
 - Las tarjetas de recurso muestran un estado **"Lleno"** y el efecto de la estación.

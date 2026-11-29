@@ -86,9 +86,8 @@ Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
 ## 7. Deuda y problemas conocidos
 
 - Los sonidos son 8 WAV sintetizados por `scripts/generar-sonidos.mjs` (los MP3 originales pesaban 0 bytes y nunca sonaron). Para cambiarlos, edita el script y vuelve a ejecutarlo.
-- `app.json`: no configura el splash (falta el plugin `expo-splash-screen`) y el ícono adaptativo tenía fondo `#E6F4FE`.
-- La carpeta `test-results/` (salida de Playwright) apareció subida al repositorio.
-- Tests y vectores: se detectaron pruebas desactualizadas y un vector de paridad de IA que fallaba; confirma que `npm test` y `node scripts/verificar-paridad.mjs` pasan.
+- Íconos y splash se generan desde `docs/logo.svg` con `node scripts/generar-iconos.mjs`; los wireframes, con `node scripts/generar-wireframes.mjs`.
+- Confirma que `npm test`, `cd backend && npm test` y `node scripts/verificar-paridad.mjs` pasan (la paridad compara front y servidor caso por caso).
 - Pocos commits en el historial (los primeros fueron masivos).
 - Faltan `src/constants/` (los tokens están en `theme.js`), `FlatList` en las listas largas (solo `aldeanos.js` la usa) y bordes de campos de texto con contraste de 1,6:1.
 - El aviso `useNativeDriver` en la consola web es inofensivo (en web cae a JavaScript).

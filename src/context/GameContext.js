@@ -10,6 +10,7 @@ import { aplicarLogros } from '../game/logros.js';
 import { calcularEfectosEdificios } from '../game/buildingEffects.js';
 import { seleccionarEdificiosAfectados } from '../game/eventEffects.js';
 import { etapaVida } from '../game/cicloVida.js';
+import { useProgramarAvisosAusencia } from '../servicios/notificaciones';
 
 function aplicarDecisionesAutomaticas(aldea, catalogo) {
   if (!aldea) return aldea;
@@ -54,6 +55,8 @@ export function GameProvider({ children }) {
   const game = useAldea(auth.token, auth.setVerificandoSesion, auth.cerrarSesion, velocidadDemo, modoDemo);
   const { aldea: aldeaEstado, aldeaRef, catalogoRef, setAldea, guardar } = game;
   const { marcarDemo } = game;
+  // La partida de demostración no se guarda, así que no tiene sentido avisar de ella.
+  useProgramarAvisosAusencia(aldeaRef, catalogoRef, Boolean(auth.token) && !modoDemo);
   const [costosMejora, setCostosMejora] = useState({});
   const [confirmarExpedicion, setConfirmarExpedicion] = useState(false);
 
