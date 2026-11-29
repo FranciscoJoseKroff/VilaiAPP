@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import {
   CICLO_VIDA,
+  MAX_DIFUNTOS,
   asegurarAldeaVida,
   avanzarAnioVida,
   etapaVida,
@@ -131,6 +132,8 @@ test('nacimientos son deterministas, respetan condiciones y coinciden entre fron
   assert.equal(recienNacido.edadAnios, 0);
   assert(recienNacido.esperanza >= 62 && recienNacido.esperanza <= 82);
   assert.equal(recienNacido.rasgo, progenitorElegido.rasgo);
+  assert.equal(recienNacido.linajeId, `nacimiento-${anioHerencia}`);
+  assert.deepEqual([...recienNacido.padres].sort(), ['madre', 'padre']);
   assert.equal(
     nacimiento.cronica.at(-1).texto,
     `Nació ${recienNacido.nombre}, hijo de ${adultosAntes[indicePadre].nombre}`
@@ -220,4 +223,57 @@ test('muertes, duelo familiar, generaciones y población mínima son idénticos 
   assert.equal(caidaBajoMinimo.aldeanos.length, 3);
   assert(caidaBajoMinimo.cronica.some((entrada) => entrada.tipo === 'aldeano'));
   assert(caidaBajoMinimo.aldeanos.every((aldeano) => aldeano.familiaId));
+});
+
+test('linaje: los fallecidos pasan a difuntos con sus padres, sin repetirse y con tope', () => {
+  const aldea = {
+    _id: 'aldea-linaje',
+    ciclo: { dia: 40 },
+    recursos: { comida: 0 },
+    aldeanos: [
+      { _id: 'abuela', nombre: 'Rosa', edadAnios: 69, esperanza: 70 },
+      { _id: 'nieto', nombre: 'Tomás', edadAnios: 20, esperanza: 70, padres: ['hija', 'yerno'] },
+      { _id: 'hija', nombre: 'Elena', edadAnios: 45, esperanza: 70, padres: ['abuela'] },
+    ],
+  };
+  const siguiente = avanzarAnioVida(aldea);
+  assert.deepEqual(siguiente.difuntos, [{
+    linajeId: 'abuela', nombre: 'Rosa', rasgo: 'polivalente', padres: [], familiaId: 'familia-abuela', edadAnios: 70, fallecioAnio: 40,
+  }]);
+  // Quedan 2, así que llega un forastero sin padres para mantener el mínimo de 3.
+  assert.deepEqual(siguiente.aldeanos.map((aldeano) => aldeano.linajeId), ['nieto', 'hija', 'forastero-40-0']);
+  assert.deepEqual(siguiente.aldeanos[2].padres, []);
+  assert.deepEqual(siguiente.aldeanos[0].padres, ['hija', 'yerno']);
+  assert.deepEqual(siguiente, cicloVidaBackend.avanzarAnioVida(aldea));
+
+  // Si el mismo difunto llega dos veces (por ejemplo, un año repetido), no se duplica.
+  const repetido = avanzarAnioVida({ ...aldea, difuntos: siguiente.difuntos });
+  assert.equal(repetido.difuntos.length, 1);
+
+  const lleno = Array.from({ length: MAX_DIFUNTOS }, (_, i) => ({ linajeId: `viejo-${i}`, nombre: `Viejo ${i}` }));
+  const conTope = avanzarAnioVida({ ...aldea, difuntos: lleno });
+  assert.equal(conTope.difuntos.length, MAX_DIFUNTOS);
+  assert.equal(conTope.difuntos.at(-1).linajeId, 'abuela');
+});
+
+test('linaje: 120 años simulados dan el mismo árbol en front y back', () => {
+  let front = asegurarAldeaVida({
+    _id: 'aldea-linaje-larga',
+    ciclo: { dia: 1 },
+    recursos: { comida: 250 },
+    poblacionMaxima: 10,
+    aldeanos: Array.from({ length: 4 }, (_, i) => ({ _id: `fundador-${i}`, nombre: `Fundador ${i}`, edadAnios: 20 + i * 5 })),
+  });
+  let back = front;
+  for (let anio = 1; anio <= 120; anio += 1) {
+    front = avanzarAnioVida({ ...front, ciclo: { dia: anio }, recursos: { comida: 250 } }, { capacidadComida: 250 });
+    back = cicloVidaBackend.avanzarAnioVida({ ...back, ciclo: { dia: anio }, recursos: { comida: 250 } }, { capacidadComida: 250 });
+  }
+  assert.deepEqual(front, back);
+  assert(front.difuntos.length >= 4, 'los fundadores ya murieron');
+  const conocidos = new Set([...front.aldeanos, ...front.difuntos].map((persona) => persona.linajeId));
+  const nacidos = [...front.aldeanos, ...front.difuntos].filter((persona) => persona.padres.length === 2);
+  assert(nacidos.length > 0, 'hubo nacimientos');
+  // Todo padre referenciado sigue vivo o está en difuntos.
+  for (const persona of nacidos) for (const padre of persona.padres) assert(conocidos.has(padre), padre);
 });

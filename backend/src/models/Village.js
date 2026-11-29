@@ -68,6 +68,17 @@ const logroSchema = new mongoose.Schema({
 // Un aldeano puede estar "yendo_a_construir" o "construyendo" hacia un
 // edificio; guardamos el _id de Mongo de ese subdocumento como referencia,
 // igual que hicimos con el id numérico en el prototipo de Python.
+// Aldeano que ya murió: se guarda aparte porque la crónica se recorta a 50 entradas.
+const difuntoSchema = new mongoose.Schema({
+  linajeId: { type: String, required: true },
+  nombre: { type: String, required: true },
+  rasgo: { type: String },
+  padres: { type: [String], default: [] },
+  familiaId: { type: String },
+  edadAnios: { type: Number, min: 0 },
+  fallecioAnio: { type: Number, min: 1 },
+}, { _id: false });
+
 const aldeanoSchema = new mongoose.Schema({
   nombre: { type: String, required: true },
   x: { type: Number, required: true },
@@ -76,6 +87,8 @@ const aldeanoSchema = new mongoose.Schema({
   edadAnios: { type: Number, min: 0, validate: Number.isInteger },
   esperanza: { type: Number, min: 62, max: 82, validate: Number.isInteger },
   familiaId: { type: String },
+  linajeId: { type: String },
+  padres: { type: [String], default: [], validate: { validator: (padres) => padres.length <= 2, message: 'Un aldeano tiene como máximo 2 padres.' } },
   dueloAniosRestantes: { type: Number, default: 0, min: 0, max: 1, validate: Number.isInteger },
   profesion: {
     type: String,
@@ -172,6 +185,7 @@ const aldeaSchema = new mongoose.Schema(
     poblacionMaxima: { type: Number, default: 1 },
     umbralPoblacion: { type: Number, default: 30 },
     aldeanos: [aldeanoSchema],
+    difuntos: { type: [difuntoSchema], default: [] },
     edificios: [edificioSchema],
     investigaciones: {
       herramientas: { type: Boolean, default: false },

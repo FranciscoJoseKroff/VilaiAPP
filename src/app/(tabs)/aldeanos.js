@@ -11,6 +11,7 @@ import { AvatarAldeano } from '../../components/AvatarAldeano';
 import { EtapaVidaIcon, datosEtapaVida } from '../../components/EtapaVidaIcon';
 import { etapaVida } from '../../game/cicloVida';
 import { EncabezadoPestana } from '../../components/EncabezadoPestana';
+import { FamiliaAldeano } from '../../components/FamiliaAldeano';
 
 const TRABAJOS = {
   automatico: { nombre: 'Auto', icono: 'robot-outline' },
@@ -182,6 +183,16 @@ export default function AldeanosTab() {
 
   const header = (
     <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Ver el árbol familiar de la aldea"
+        style={styles.linajeButton}
+        onPress={() => router.push('/linaje')}
+      >
+        <AppIcon name="family-tree" size={22} color={theme.colors.acento} />
+        <Text style={styles.linajeText}>Árbol familiar</Text>
+        <AppIcon name="chevron-right" size={22} color={theme.colors.acento} />
+      </Pressable>
       <View style={styles.chronicleCard}>
         <Pressable
           accessibilityRole="button"
@@ -292,6 +303,7 @@ export default function AldeanosTab() {
               <Text style={styles.thought}>“{aldeanoSeleccionado.pensamientoActual || 'Disfrutando del poblado.'}”</Text>
               <Text style={styles.sheetSection}>Rasgo: {nombreRasgo(aldeanoSeleccionado)}</Text>
               <Text style={styles.traitEffect}>{efectoRasgo(aldeanoSeleccionado)}</Text>
+              <FamiliaAldeano aldea={game.aldea} aldeano={aldeanoSeleccionado} onVerLinaje={() => setSeleccionado(null)} />
 
               <Text style={styles.sheetSection}>Por qué lo hizo</Text>
               {aldeanoSeleccionado.modoTrabajo === 'manual' ? (
@@ -382,6 +394,8 @@ export default function AldeanosTab() {
 }
 
 const styles = StyleSheet.create({
+  linajeButton: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: theme.spacing[12], marginBottom: theme.spacing[12], borderRadius: theme.radius[12], borderWidth: 1, borderColor: theme.colors.borde, backgroundColor: theme.colors.superficie },
+  linajeText: { flex: 1, color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },
   screen: { flex: 1, backgroundColor: theme.colors.fondo },
   listContent: { padding: theme.spacing[12], paddingBottom: 88 },
   chronicleToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

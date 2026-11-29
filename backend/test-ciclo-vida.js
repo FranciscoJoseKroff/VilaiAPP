@@ -146,6 +146,13 @@ const llegadasRegistradas = aldeaOfflineConNacimiento.cronica.filter((entrada) =
 assert.strictEqual(resumenNacimientoOffline.resumenOffline.aldeanosLlegados, llegadasRegistradas);
 assert(aldeaOfflineConNacimiento.estadisticas.contadores.aldeanosLlegados >= llegadasRegistradas);
 assert.ifError(new Aldea(aldeaOfflineConNacimiento).validateSync());
+// Linaje: el progreso offline conserva a los difuntos y los padres de los recién nacidos.
+assert(aldeaOffline.difuntos.length > 0, 'el offline guarda a los fallecidos');
+assert.strictEqual(aldeaOffline.difuntos.length, aldeaOffline.legado.generaciones, 'cada muerte queda en difuntos');
+// El recién nacido puede haber muerto en 160 años: se busca entre vivos y difuntos.
+const nacidoOffline = [...aldeaOfflineConNacimiento.aldeanos, ...aldeaOfflineConNacimiento.difuntos]
+  .find((persona) => persona.padres?.length === 2);
+assert(nacidoOffline, 'el recién nacido offline conserva a sus 2 padres');
 
 console.log(`${aniosSimulados} años × 3 min/año × ${semillas} semillas, con ${aldeanosPorAldea} habitantes iniciales y máximo 12`);
 console.log(`Población final: media ${poblacionMedia.toFixed(2)}, mínimo ${poblacionMinima}, máximo ${poblacionMaxima} · adultos ${(proporcionAdultos * 100).toFixed(2)} %`);

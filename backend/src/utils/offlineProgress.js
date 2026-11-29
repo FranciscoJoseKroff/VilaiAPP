@@ -33,6 +33,7 @@ function aplicarProgresoInactivo(aldea) {
     tasasGeneracion: aObjeto(aldea.tasasGeneracion),
     multiplicadores: aObjeto(aldea.multiplicadores),
     aldeanos: (aldea.aldeanos || []).map(aObjeto),
+    difuntos: (aldea.difuntos || []).map(aObjeto),
     edificios: (aldea.edificios || []).map(aObjeto),
     investigaciones: aObjeto(aldea.investigaciones),
     tecnologias: aObjeto(aldea.tecnologias),
@@ -103,10 +104,13 @@ function aplicarProgresoInactivo(aldea) {
     aldeano.esperanza = actualizado.esperanza;
     aldeano.rasgo = actualizado.rasgo;
     aldeano.familiaId = actualizado.familiaId;
+    aldeano.linajeId = actualizado.linajeId;
+    aldeano.padres = actualizado.padres;
     aldeano.dueloAniosRestantes = actualizado.dueloAniosRestantes;
     aldeanosGuardados.push(aldeano);
   }
   aldea.aldeanos = aldeanosGuardados;
+  aldea.difuntos = [...(estado.difuntos || [])];
   aldea.legado = { ...estado.legado };
   aldea.edad = { ...estado.edad };
   aldea.cronica = [...(estado.cronica || [])];

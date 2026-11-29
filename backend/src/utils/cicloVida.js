@@ -18,6 +18,8 @@ const NOMBRES_NACIMIENTO = Object.freeze([
   'Ana', 'Pedro', 'Sofía', 'Lucas', 'Valentina',
   'Mateo', 'Camila', 'Diego', 'Javiera', 'Tomás',
 ]);
+// shortcut: se guardan los últimos 200 difuntos; subir el tope si las partidas largas lo necesitan.
+const MAX_DIFUNTOS = 200;
 const NOMBRES_ETAPA = Object.freeze({
   nino: 'Niño',
   adulto: 'Adulto',
@@ -78,6 +80,9 @@ function asegurarAldeaVida(aldea) {
       esperanza,
       edad: edadAnios,
       familiaId: aldeano.familiaId || `familia-${identidadAldeano(aldeano, indice)}`,
+      // Id estable para el árbol familiar: el id temporal de un recién nacido se pierde al guardarlo.
+      linajeId: aldeano.linajeId || identidadAldeano(aldeano, indice),
+      padres: Array.isArray(aldeano.padres) ? aldeano.padres.slice(0, 2).map(String) : [],
       dueloAniosRestantes: Math.min(1, Math.max(0, Number(aldeano.dueloAniosRestantes || 0))),
     };
     if (etapaVida(edadAnios) === 'nino') {
@@ -139,6 +144,19 @@ function avanzarAnioVida(aldea, opciones = {}) {
       texto: `${fallecido.nombre || 'Un aldeano'} falleció a los ${fallecido.edadAnios} años`,
     });
   }
+  const difuntos = [...(preparada.difuntos || [])];
+  for (const fallecido of fallecidos) {
+    if (difuntos.some((difunto) => difunto.linajeId === fallecido.linajeId)) continue;
+    difuntos.push({
+      linajeId: fallecido.linajeId,
+      nombre: fallecido.nombre || 'Un aldeano',
+      rasgo: fallecido.rasgo || 'polivalente',
+      padres: fallecido.padres,
+      familiaId: fallecido.familiaId,
+      edadAnios: fallecido.edadAnios,
+      fallecioAnio: anio,
+    });
+  }
   const legado = {
     ...(preparada.legado || {}),
     generaciones: Number(preparada.legado?.generaciones || 0) + fallecidos.length,
@@ -148,6 +166,7 @@ function avanzarAnioVida(aldea, opciones = {}) {
     recursos,
     aldeanos,
     legado,
+    difuntos: difuntos.slice(-MAX_DIFUNTOS),
     cronica: cronica.slice(-50),
   };
   const capacidadComida = Number(
@@ -197,6 +216,8 @@ function avanzarAnioVida(aldea, opciones = {}) {
       edadAnios: 0,
       esperanza: esperanzaDeVida(preparada, { id }, aldeanos.length),
       familiaId: primerPadre.familiaId,
+      linajeId: id,
+      padres: [primerPadre.linajeId, segundoPadre.linajeId],
       dueloAniosRestantes: 0,
       trabajo: 'libre',
       modoTrabajo: 'automatico',
@@ -241,6 +262,8 @@ function avanzarAnioVida(aldea, opciones = {}) {
         edadAnios: edadInicial(preparada, { id: identidad }, indice),
         esperanza: esperanzaDeVida(preparada, { id: identidad }, indice),
         familiaId: `familia-${identidad}`,
+        linajeId: identidad,
+        padres: [],
         dueloAniosRestantes: 0,
         trabajo: 'libre',
         modoTrabajo: 'automatico',
@@ -269,6 +292,7 @@ function avanzarAnioVida(aldea, opciones = {}) {
 
 module.exports = {
   CICLO_VIDA,
+  MAX_DIFUNTOS,
   NOMBRES_ETAPA,
   COMIDA_POR_NINO_ANUAL,
   PROBABILIDAD_NACIMIENTO_ANUAL,

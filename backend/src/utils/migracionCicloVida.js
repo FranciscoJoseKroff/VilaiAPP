@@ -11,6 +11,7 @@ async function migrarCicloVida(Aldea) {
               { edadAnios: { $exists: false } },
               { esperanza: { $exists: false } },
               { familiaId: { $exists: false } },
+              { linajeId: { $exists: false } },
               { dueloAniosRestantes: { $exists: false } },
             ],
           },

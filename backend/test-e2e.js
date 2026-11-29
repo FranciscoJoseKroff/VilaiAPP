@@ -514,6 +514,7 @@ async function main() {
         'aldeanos.$[].edadAnios': 1,
         'aldeanos.$[].esperanza': 1,
         'aldeanos.$[].familiaId': 1,
+        'aldeanos.$[].linajeId': 1,
         'aldeanos.$[].dueloAniosRestantes': 1,
         'legado.generaciones': 1,
       },
@@ -531,8 +532,29 @@ async function main() {
   assert(identidadAldeano.familiaId);
   assert.strictEqual(identidadAldeano.dueloAniosRestantes, 0);
   assert.strictEqual(identidadAldea.legado.generaciones, 0);
+  assert.strictEqual(identidadAldeano.linajeId, String(identidadAldeano._id));
+  assert.deepStrictEqual(identidadAldeano.padres, []);
   assert.strictEqual(await migrarCicloVida(Aldea), 0);
   console.log('OK: migración de edadAnios/esperanza es determinista, guarda y es idempotente');
+
+  // Linaje: los padres y los difuntos se guardan y se leen (el esquema estricto no los descarta).
+  const aldeaLinaje = await Aldea.create({
+    usuario: new mongoose.Types.ObjectId(),
+    aldeanos: [{ nombre: 'Hija', x: 0, y: 0, linajeId: 'nacimiento-7', padres: ['madre', 'padre'] }],
+    difuntos: [{ linajeId: 'madre', nombre: 'Madre', rasgo: 'hortelano', padres: [], edadAnios: 70, fallecioAnio: 9 }],
+  });
+  const linajeLeido = (await Aldea.findById(aldeaLinaje._id)).toObject();
+  assert.strictEqual(linajeLeido.aldeanos[0].linajeId, 'nacimiento-7');
+  assert.deepStrictEqual(linajeLeido.aldeanos[0].padres, ['madre', 'padre']);
+  assert.deepStrictEqual(
+    { ...linajeLeido.difuntos[0] },
+    { linajeId: 'madre', nombre: 'Madre', rasgo: 'hortelano', padres: [], edadAnios: 70, fallecioAnio: 9 }
+  );
+  await assert.rejects(
+    Aldea.create({ usuario: new mongoose.Types.ObjectId(), aldeanos: [{ nombre: 'X', x: 0, y: 0, padres: ['a', 'b', 'c'] }] }),
+    /máximo 2 padres/
+  );
+  console.log('OK: padres y difuntos se guardan y se leen');
 
   const aldeaEstadisticasAntigua = await Aldea.create({ usuario: new mongoose.Types.ObjectId() });
   await Aldea.updateOne({ _id: aldeaEstadisticasAntigua._id }, { $unset: { estadisticas: 1 } });
