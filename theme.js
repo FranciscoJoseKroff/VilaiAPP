@@ -3,6 +3,8 @@ export const colors = {
     superficie: '#12281f',
     superficieAlta: '#263f34',
     borde: '#244536',
+    // Borde de campos de texto: 4,1:1 sobre la superficie (AA pide 3:1 para controles).
+    bordeCampo: '#6b8a7d',
     textoPrimario: '#f2ede0',
     textoSecundario: '#9fb8ae',
     placeholder: '#a4b8af',

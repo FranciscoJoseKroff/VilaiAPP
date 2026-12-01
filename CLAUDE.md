@@ -89,7 +89,7 @@ Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
 - Íconos y splash se generan desde `docs/logo.svg` con `node scripts/generar-iconos.mjs`; los wireframes, con `node scripts/generar-wireframes.mjs`.
 - Confirma que `npm test`, `cd backend && npm test` y `node scripts/verificar-paridad.mjs` pasan (la paridad compara front y servidor caso por caso).
 - Pocos commits en el historial (los primeros fueron masivos).
-- Faltan `src/constants/` (los tokens están en `theme.js`), `FlatList` en las listas largas (solo `aldeanos.js` la usa) y bordes de campos de texto con contraste de 1,6:1.
+- Faltan `src/constants/` (los tokens están en `theme.js`), `FlatList` en las listas largas (solo `aldeanos.js` la usa). (Los campos de texto usan `bordeCampo`, 4,1:1; corregido el 1 de diciembre de 2026.)
 - El aviso `useNativeDriver` en la consola web es inofensivo (en web cae a JavaScript).
 - La app necesita el servidor para iniciar sesión: sin despliegue, la defensa se hace con el servidor local en la misma red que el teléfono.
 
