@@ -8,6 +8,7 @@ import PixelButton from './pixel/PixelButton';
 import { AvatarAldeano } from './AvatarAldeano';
 import { EtapaVidaIcon } from './EtapaVidaIcon';
 import { FamiliaAldeano } from './FamiliaAldeano';
+import { BiografiaAldeano } from './BiografiaAldeano';
 
 const NOMBRES_PROFESION = { lenador: 'Leñador', granjero: 'Granjero', agricultor: 'Agricultor', minero: 'Minero', guardia: 'Guardia', sin_oficio: 'Sin oficio' };
 
@@ -16,7 +17,7 @@ function Barra({ nombre, valor, color }) {
   return <View style={styles.bar}><View style={styles.barLabel}><Text style={styles.barName}>{nombre}</Text><Text style={styles.barValue}>{porcentaje}%</Text></View><PixelBar value={porcentaje / 100} continuous color={color} height={10} accessibilityLabel={nombre} /></View>;
 }
 
-export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ aldeano, aldea, trabajosDisponibles = [], oro = 0, onAsignar, onBendecir, onClose }, ref) {
+export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ aldeano, aldea, catalogo, trabajosDisponibles = [], oro = 0, onAsignar, onBendecir, onClose }, ref) {
   const sheet = useRef(null);
   const snaps = useMemo(() => ['58%', '92%'], []);
   useImperativeHandle(ref, () => ({
@@ -49,6 +50,7 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
         <Text style={styles.section}>Profesión</Text>
         <View style={styles.jobs}>{trabajosDisponibles.map((trabajo) => <PixelButton key={trabajo.id} disabled={trabajo.id === profesion} variant={trabajo.id === profesion ? 'secundario' : 'fantasma'} onPress={() => onAsignar(trabajo.id)}>{trabajo.nombre}</PixelButton>)}</View>
         <PixelButton disabled={!bendicionDisponible} style={styles.bless} onPress={onBendecir}>Bendecir · 10 oro</PixelButton>
+        <BiografiaAldeano aldea={aldea} aldeano={aldeano} catalogo={catalogo} />
         <FamiliaAldeano aldea={aldea} aldeano={aldeano} onVerLinaje={() => sheet.current?.close()} />
         <Text style={styles.section}>Últimas acciones</Text>
         {(Array.isArray(aldeano.historial) ? aldeano.historial : []).slice(0, 5).map((accion, indice) => <View key={`${accion}-${indice}`} style={styles.history}><View style={styles.historyDot} /><Text style={styles.historyText}>{accion}</Text></View>)}

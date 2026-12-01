@@ -12,6 +12,7 @@ import { EtapaVidaIcon, datosEtapaVida } from '../../components/EtapaVidaIcon';
 import { etapaVida } from '../../game/cicloVida';
 import { EncabezadoPestana } from '../../components/EncabezadoPestana';
 import { FamiliaAldeano } from '../../components/FamiliaAldeano';
+import { BiografiaAldeano } from '../../components/BiografiaAldeano';
 
 const TRABAJOS = {
   automatico: { nombre: 'Auto', icono: 'robot-outline' },
@@ -303,6 +304,7 @@ export default function AldeanosTab() {
               <Text style={styles.thought}>“{aldeanoSeleccionado.pensamientoActual || 'Disfrutando del poblado.'}”</Text>
               <Text style={styles.sheetSection}>Rasgo: {nombreRasgo(aldeanoSeleccionado)}</Text>
               <Text style={styles.traitEffect}>{efectoRasgo(aldeanoSeleccionado)}</Text>
+              <BiografiaAldeano aldea={game.aldea} aldeano={aldeanoSeleccionado} catalogo={game.catalogo} />
               <FamiliaAldeano aldea={game.aldea} aldeano={aldeanoSeleccionado} onVerLinaje={() => setSeleccionado(null)} />
 
               <Text style={styles.sheetSection}>Por qué lo hizo</Text>

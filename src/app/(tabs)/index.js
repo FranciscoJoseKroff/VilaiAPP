@@ -157,6 +157,7 @@ export default function AldeaTab() {
         ref={villagerSheet}
         aldeano={aldeanoSeleccionado}
         aldea={aldea}
+        catalogo={game.catalogo}
         oro={Number(game.aldea.recursos?.oro || 0)}
         trabajosDisponibles={trabajosDisponibles}
         onAsignar={asignarTrabajo}
