@@ -295,8 +295,8 @@ async function main() {
     libre: false,
     opciones: [{
       trabajo: 'lenador',
-      puntaje: 0.28,
-      factores: { necesidad: 0, saturacion: 0, rasgo: 0.28, contexto: 0, inercia: 0, variedad: 0 },
+      puntaje: 0.4,
+      factores: { necesidad: 0, saturacion: 0, rasgo: 0.28, contexto: 0, inercia: 0, variedad: 0, caracter: 0.12 },
     }],
   };
   const aldeaConDecision = {

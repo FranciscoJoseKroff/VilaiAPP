@@ -1,6 +1,7 @@
 const { esInvierno, estacionEn, semillaDe, aleatorio } = require('./tiempo');
 const { OBJETIVOS_IA, TOPE_OBJETIVO } = require('./villageDefaults');
 const { efectosActivos } = require('./investigacion');
+const { CARACTERES } = require('./caracter');
 
 const CAPACIDADES_BASE = {
   madera: 250,
@@ -65,6 +66,15 @@ function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
   const rasgos = catalogo.rasgosAldeano || RASGOS_BASE;
   const rasgo = rasgos[aldeano.rasgo] || rasgos.polivalente || {};
   const trabajoPreferido = rasgo.trabajo;
+  // Carácter (fase A1): bonos y multiplicadores del catálogo de caracter.js.
+  const catalogoCaracter = catalogo.caracteresAldeano || CARACTERES;
+  const efectosCaracter = (Array.isArray(aldeano.rasgos) ? aldeano.rasgos : [])
+    .map((id) => catalogoCaracter[id]?.efectos)
+    .filter(Boolean);
+  const multiplicador = (clave) => efectosCaracter.reduce((total, efectos) => total * (efectos[clave] ?? 1), 1);
+  const multSaturacion = multiplicador('multSaturacion');
+  const multInercia = multiplicador('multInercia');
+  const multVariedad = multiplicador('multVariedad');
   const ciclo = aldea.ciclo || { segundos: 0, dia: 1 };
   const edadId = aldea.edad?.id || 'calma';
   const edad = catalogo.edades?.[edadId];
@@ -83,13 +93,18 @@ function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
     const contextoEdad = pesosEdad[trabajo] || 0;
     const contextoEstacion = (pesosEstacion[trabajo] || 0)
       + (trabajo === 'minero' && sinPan ? pesosEstacion.mineroSinPan || 0 : 0);
+    // Los bonos de carácter solo cuentan si hace falta ese recurso: si no, empujarían a trabajar sin necesidad.
+    const bonoCaracter = necesidad > 0
+      ? efectosCaracter.reduce((total, efectos) => total + (efectos.bonoTodos || 0) + (efectos.bonoTrabajo?.[trabajo] || 0), 0)
+      : 0;
     const factores = {
       necesidad,
-      saturacion: necesidad / denominador - necesidad,
+      saturacion: (necesidad / denominador - necesidad) * multSaturacion,
       rasgo: trabajoPreferido === trabajo ? 0.28 : 0,
-      inercia: aldeano.trabajo === trabajo && aldeano.trabajo !== 'libre' ? 0.10 : 0,
-      variedad: (aleatorio(semillaVariedad, trabajo) - 0.5) * 0.1,
+      inercia: aldeano.trabajo === trabajo && aldeano.trabajo !== 'libre' ? 0.10 * multInercia : 0,
+      variedad: (aleatorio(semillaVariedad, trabajo) - 0.5) * 0.1 * multVariedad,
       contexto: contextoEdad + contextoEstacion,
+      caracter: bonoCaracter,
     };
     const puntaje = Object.values(factores).reduce((total, factor) => total + factor, 0);
     return { trabajo, estado, pensamiento, puntaje, factores };

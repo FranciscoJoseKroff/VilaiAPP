@@ -17,6 +17,8 @@ const factoresDecisionSchema = new mongoose.Schema({
   contexto: { type: Number, required: true },
   inercia: { type: Number, required: true },
   variedad: { type: Number, required: true },
+  // Fase A1: aporte del carácter. Con default para las decisiones guardadas antes.
+  caracter: { type: Number, default: 0 },
 }, { _id: false });
 
 const opcionDecisionSchema = new mongoose.Schema({

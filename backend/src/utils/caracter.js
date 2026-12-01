@@ -11,7 +11,7 @@ const CARACTERES = Object.freeze({
   valiente: Object.freeze({ nombre: 'Valiente', descripcion: 'Prefiere hacer guardia cuando hay peligro.', efectos: Object.freeze({ bonoTrabajo: Object.freeze({ guardia: 0.25 }) }) }),
   sociable: Object.freeze({ nombre: 'Sociable', descripcion: 'No le molesta trabajar donde ya hay gente.', efectos: Object.freeze({ multSaturacion: 0.5 }) }),
   gloton: Object.freeze({ nombre: 'Glotón', descripcion: 'Se preocupa de que haya comida.', efectos: Object.freeze({ bonoTrabajo: Object.freeze({ agricultor: 0.12 }) }) }),
-  inquieto: Object.freeze({ nombre: 'Inquieto', descripcion: 'Cambia de oficio con facilidad.', efectos: Object.freeze({ multInercia: 0, multVariedad: 3 }) }),
+  inquieto: Object.freeze({ nombre: 'Inquieto', descripcion: 'Cambia de oficio con facilidad.', efectos: Object.freeze({ multInercia: 0.5, multVariedad: 2 }) }),
 });
 
 const IDS_CARACTER = Object.freeze(Object.keys(CARACTERES));
