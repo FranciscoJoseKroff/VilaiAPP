@@ -81,7 +81,7 @@ Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
 
 **No aplicado:** árbol **T4 a T8** (nodos como atalayas, tiempo de investigación, doctrinas, refundar colonia), ideas extra E2 a E8 (voz con LLM, estadísticas ampliadas, logros, ranking, contenido nuevo, ciclo de vida, robustez). **En curso:** E1a (escenarios de demostración); en el último plan Copilot preguntó cómo representar las atalayas y se eligió no incluirlas.
 
-**Despliegue:** MongoDB Atlas configurado (clúster `Cluster0`, AWS São Paulo, base `vilai_dev` para desarrollo y `vilai_beta` para el servidor; usuarios `vilai_dev_user` y `vilai_app` con `readWrite` solo sobre su base; el usuario administrador antiguo debía borrarse). **Render, Vercel y el APK de EAS aún no están creados.** Hay una guía en `docs/06-despliegue-y-seguridad.md`.
+**Despliegue:** MongoDB Atlas configurado (clúster `Cluster0`, AWS São Paulo, base `vilai_dev` para desarrollo y `vilai_beta` para el servidor; usuarios `vilai_dev_user` y `vilai_app` con `readWrite` solo sobre su base; el usuario administrador antiguo debía borrarse). **Desplegado el 1 de diciembre de 2026:** API en Render (`vilai-api`, https://vilai-api.onrender.com, plan gratis, se duerme a los 15 min; secretos solo en el panel; `CORS_ORIGINS` con los dominios de Vercel) y web en Vercel (proyecto `vilai`, https://vilai-six.vercel.app, `EXPO_PUBLIC_API_URL` en el panel). Cada push a `main` redespliega ambos. **Falta el APK** (`eas build -p android --profile preview`, perfil en `eas.json`). Hay una guía en `docs/06-despliegue-y-seguridad.md`.
 
 ## 7. Deuda y problemas conocidos
 
