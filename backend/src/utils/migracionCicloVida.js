@@ -1,4 +1,5 @@
 const { asegurarAldeaVida } = require('./cicloVida');
+const { IDS_CARACTER, INCOMPATIBLES } = require('./caracter');
 
 async function migrarCicloVida(Aldea) {
   const aldeas = await Aldea.find({
@@ -13,6 +14,12 @@ async function migrarCicloVida(Aldea) {
               { familiaId: { $exists: false } },
               { linajeId: { $exists: false } },
               { dueloAniosRestantes: { $exists: false } },
+              // Fase A1: carácter ausente, incompleto, con ids que no son de carácter (p. ej. 'maderero')
+              // o con un par incompatible. asegurarAldeaVida lo corrige de forma determinista.
+              { 'rasgos.1': { $exists: false } },
+              { 'rasgos.2': { $exists: true } },
+              { rasgos: { $elemMatch: { $nin: IDS_CARACTER } } },
+              ...INCOMPATIBLES.map((par) => ({ rasgos: { $all: [...par] } })),
             ],
           },
         },

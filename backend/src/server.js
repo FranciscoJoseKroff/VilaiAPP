@@ -11,6 +11,8 @@ const catalogRoutes = require('./routes/catalogRoutes');
 const rankingRoutes = require('./routes/rankingRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const { iniciarTiempoReal, cerrarTiempoReal } = require('./utils/tiempoReal');
+const Aldea = require('./models/Village');
+const { migrarCicloVida } = require('./utils/migracionCicloVida');
 const { version: versionApi } = require('../package.json');
 
 function validarEntorno() {
@@ -99,6 +101,15 @@ app.use((req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
 async function iniciarServidor() {
   validarEntorno();
   await conectarDB();
+  // Antes de aceptar tráfico: completa el ciclo de vida y el carácter de las aldeas antiguas.
+  // Se puede repetir: una segunda ejecución no modifica nada. Si falla, el servidor arranca igual
+  // (asegurarAldeaVida también corrige cada aldea al cargarla).
+  try {
+    const modificadas = await migrarCicloVida(Aldea);
+    if (modificadas) console.log(`Migración: ${modificadas} aldea(s) actualizada(s)`);
+  } catch (error) {
+    console.error('La migración de aldeas falló:', error.message);
+  }
   const puerto = process.env.PORT || 4000;
   const servidor = app.listen(puerto, '0.0.0.0', () => {
     console.log(`Servidor escuchando en puerto ${puerto}`);

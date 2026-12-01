@@ -6,6 +6,7 @@ const { migrarMarcaDemo } = require('./src/utils/migracionMarcaDemo');
 const { migrarEstadisticas } = require('./src/utils/migracionEstadisticas');
 const { migrarPerfilRanking } = require('./src/utils/migracionPerfilRanking');
 const { migrarCicloVida } = require('./src/utils/migracionCicloVida');
+const { caracterValido } = require('./src/utils/caracter');
 const { edadInicial, esperanzaDeVida } = require('./src/utils/cicloVida');
 const { crearAldeaPorDefecto } = require('./src/utils/villageDefaults');
 const { limpiarCacheRanking } = require('./src/controllers/rankingController');
@@ -536,6 +537,27 @@ async function main() {
   assert.deepStrictEqual(identidadAldeano.padres, []);
   assert.strictEqual(await migrarCicloVida(Aldea), 0);
   console.log('OK: migración de edadAnios/esperanza es determinista, guarda y es idempotente');
+
+  // Fase A1: la migración completa el carácter de partidas antiguas, sin perder lo válido.
+  const aldeaCaracterAntigua = await Aldea.create({
+    usuario: new mongoose.Types.ObjectId(),
+    aldeanos: [
+      { nombre: 'Copiada', x: 0, y: 0, rasgos: ['maderero'] },
+      { nombre: 'Antigua', x: 1, y: 0, rasgos: ['trabajador'] },
+      { nombre: 'Lista', x: 2, y: 0, rasgos: ['valiente', 'gloton'] },
+      { nombre: 'Rara', x: 3, y: 0, rasgos: ['trabajador', 'perezoso'] },
+    ],
+  });
+  const pendientes = await migrarCicloVida(Aldea);
+  assert(pendientes >= 1, 'encuentra la aldea con carácter antiguo');
+  const conCaracter = (await Aldea.findById(aldeaCaracterAntigua._id)).toObject().aldeanos;
+  assert(conCaracter.every((a) => caracterValido(a.rasgos)), JSON.stringify(conCaracter.map((a) => a.rasgos)));
+  assert(!conCaracter[0].rasgos.includes('maderero'));
+  assert.strictEqual(conCaracter[1].rasgos[0], 'trabajador', 'conserva el rasgo válido');
+  assert.deepStrictEqual(conCaracter[2].rasgos, ['valiente', 'gloton'], 'un carácter válido no se toca');
+  assert.deepStrictEqual(conCaracter[3].rasgos.includes('perezoso') && conCaracter[3].rasgos.includes('trabajador'), false);
+  assert.strictEqual(await migrarCicloVida(Aldea), 0, 'repetirla no cambia nada');
+  console.log('OK: la migración completa el carácter de forma determinista e idempotente');
 
   // Linaje: los padres y los difuntos se guardan y se leen (el esquema estricto no los descarta).
   const aldeaLinaje = await Aldea.create({
