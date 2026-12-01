@@ -21,6 +21,8 @@ const usuarioSchema = new mongoose.Schema(
     ultimoCambioApodo: { type: Date },
     // Verificación de correo: solo se guarda el hash SHA-256 del token del enlace, nunca el token.
     emailVerificado: { type: Boolean, default: false },
+    // Un moderador puede impedir que la cuenta escriba en el chat global.
+    chatSilenciado: { type: Boolean, default: false },
     verificacionTokenHash: { type: String, select: false },
     verificacionExpira: { type: Date, select: false },
     ultimoEnvioVerificacion: { type: Date, select: false },

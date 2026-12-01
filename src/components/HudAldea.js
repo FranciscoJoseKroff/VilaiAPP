@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { theme } from '../../theme';
 import { AppIcon } from './icons';
 import { FilaRecursos } from './FilaRecursos';
@@ -8,7 +8,9 @@ import PixelBar from './pixel/PixelBar';
 
 // Barra fija de la pantalla Aldea: estación y año, accesos rápidos y recursos siempre visibles.
 // paddingRight deja libre el engranaje de ajustes, que (tabs)/_layout dibuja en posición absoluta.
-export const HudAldea = memo(function HudAldea({ estacion, onCronica, onEstadisticas, onLogros }) {
+export const HudAldea = memo(function HudAldea({ estacion, onCronica, onEstadisticas, onLogros, onChat }) {
+  // Con 4 accesos, en teléfonos angostos el ícono de la estación no cabe: el nombre ya la indica.
+  const angosto = useWindowDimensions().width < 400;
 
   return (
     <View style={styles.hud}>
@@ -18,7 +20,7 @@ export const HudAldea = memo(function HudAldea({ estacion, onCronica, onEstadist
           accessible
           accessibilityLabel={`${estacion.titulo}, año ${estacion.anio}. Quedan ${estacion.restante} segundos${estacion.advertencia ? '. Se acerca el invierno' : ''}`}
         >
-          <AppIcon name={estacion.icono} size={20} color={estacion.advertencia ? theme.colors.aviso : theme.colors.acento} />
+          {angosto ? null : <AppIcon name={estacion.icono} size={20} color={estacion.advertencia ? theme.colors.aviso : theme.colors.acento} />}
           <View style={styles.estacionTexto}>
             <Text style={styles.estacionTitulo} numberOfLines={1}>{estacion.titulo}</Text>
             <View style={styles.estacionFila}>
@@ -30,6 +32,7 @@ export const HudAldea = memo(function HudAldea({ estacion, onCronica, onEstadist
         <BotonHud icono="book-open-page-variant" etiqueta="Ver la crónica y la edad de la aldea" onPress={onCronica} />
         <BotonHud icono="chart-line" etiqueta="Ver estadísticas de la aldea" onPress={onEstadisticas} />
         <BotonHud icono="trophy" etiqueta="Ver logros de la aldea" onPress={onLogros} />
+        <BotonHud icono="chat-processing" etiqueta="Abrir el chat con otras aldeas" onPress={onChat} />
       </View>
 
       <FilaRecursos />
@@ -47,7 +50,7 @@ function BotonHud({ icono, etiqueta, onPress }) {
 
 const styles = StyleSheet.create({
   hud: estilosEncabezado.franja,
-  filaSuperior: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8], paddingRight: 52 },
+  filaSuperior: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[4], paddingRight: 52 },
   estacion: {
     flex: 1,
     minHeight: 44,

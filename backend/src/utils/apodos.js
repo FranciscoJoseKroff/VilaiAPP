@@ -10,6 +10,15 @@ const APODOS_PROHIBIDOS = [
   'puta',
   'puto',
   'verga',
+  // Groserías chilenas frecuentes (también aplican al chat).
+  'chucha',
+  'conchetumare',
+  'conchatumare',
+  'conchetumadre',
+  'ctm',
+  'culiao',
+  'culiado',
+  'maricón',
 ];
 
 function normalizarApodo(apodo) {
@@ -40,4 +49,10 @@ function validarApodo(apodo) {
   return { valido: true, apodo: limpio };
 }
 
-module.exports = { APODOS_PROHIBIDOS, normalizarApodo, validarApodo };
+// Para el chat: true si alguna palabra del texto está en la lista (sin tildes, en minúsculas).
+function contienePalabraProhibida(texto) {
+  const prohibidas = new Set(APODOS_PROHIBIDOS.map(normalizarApodo));
+  return normalizarApodo(texto).split(/[^a-z0-9ñ]+/).some((palabra) => prohibidas.has(palabra));
+}
+
+module.exports = { APODOS_PROHIBIDOS, normalizarApodo, validarApodo, contienePalabraProhibida };

@@ -9,6 +9,8 @@ const authRoutes = require('./routes/authRoutes');
 const villageRoutes = require('./routes/villageRoutes');
 const catalogRoutes = require('./routes/catalogRoutes');
 const rankingRoutes = require('./routes/rankingRoutes');
+const chatRoutes = require('./routes/chatRoutes');
+const { iniciarTiempoReal, cerrarTiempoReal } = require('./utils/tiempoReal');
 const { version: versionApi } = require('../package.json');
 
 function validarEntorno() {
@@ -30,12 +32,16 @@ const origenesPermitidos = (process.env.CORS_ORIGINS || '')
   .map((origen) => origen.trim())
   .filter(Boolean);
 
+// La misma regla sirve para la API y para el socket del chat.
+function esOrigenPermitido(origin) {
+  return origenesPermitidos.includes(origin)
+    || (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin));
+}
+
 app.use(cors({
   origin(origin, callback) {
     if (!origin) return callback(null, true);
-    const permitido = origenesPermitidos.includes(origin)
-      || (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin));
-    if (permitido) return callback(null, true);
+    if (esOrigenPermitido(origin)) return callback(null, true);
     return callback(new Error('Origen CORS no permitido'));
   },
 }));
@@ -72,6 +78,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/aldea', villageRoutes);
 app.use('/api/catalogo', limitePublico, catalogRoutes);
 app.use('/api/ranking', rankingRoutes);
+app.use('/api/chat', chatRoutes);
 
 app.use((error, req, res, next) => {
   if (error.message === 'Origen CORS no permitido') {
@@ -96,9 +103,11 @@ async function iniciarServidor() {
   const servidor = app.listen(puerto, '0.0.0.0', () => {
     console.log(`Servidor escuchando en puerto ${puerto}`);
   });
+  iniciarTiempoReal(servidor, esOrigenPermitido);
 
   const cerrar = async (senal) => {
     console.log(`Recibida ${senal}; cerrando servidor`);
+    cerrarTiempoReal();
     servidor.close(async () => {
       await mongoose.disconnect();
       process.exit(0);

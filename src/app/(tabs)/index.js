@@ -130,6 +130,7 @@ export default function AldeaTab() {
         onCronica={() => setCronicaVisible(true)}
         onEstadisticas={() => router.push('/estadisticas')}
         onLogros={() => router.push('/logros')}
+        onChat={() => router.push('/chat')}
       />
 
       <Suspense fallback={<View style={styles.escenaCargando} accessibilityLabel="Cargando la aldea" />}>
