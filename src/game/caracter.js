@@ -30,3 +30,17 @@ export function caracterValido(rasgos) {
     && rasgos.every((id) => IDS_CARACTER.includes(id))
     && sonCompatibles(rasgos[0], rasgos[1]);
 }
+
+// Completa el carácter a 2 rasgos: conserva los válidos que ya tenga (p. ej. un `trabajador` antiguo)
+// y elige el resto con `azar(n)`, un número en [0, 1) determinista que entrega quien llama.
+export function completarCaracter(rasgos, azar) {
+  const elegidos = [];
+  for (const id of Array.isArray(rasgos) ? rasgos : []) {
+    if (elegidos.length < CARACTERES_POR_ALDEANO && IDS_CARACTER.includes(id) && elegidos.every((otro) => sonCompatibles(otro, id))) elegidos.push(id);
+  }
+  for (let n = 0; elegidos.length < CARACTERES_POR_ALDEANO; n += 1) {
+    const candidatos = IDS_CARACTER.filter((id) => elegidos.every((otro) => sonCompatibles(otro, id)));
+    elegidos.push(candidatos[Math.floor(azar(n) * candidatos.length)]);
+  }
+  return elegidos;
+}

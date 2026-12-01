@@ -18,9 +18,8 @@ export function crearAldeanoVida(aldeano, indice = 0, contextoAldea = {}) {
   const profesion = persona.profesion
     || ({ lenador: 'lenador', agricultor: 'granjero', minero: 'minero', libre: 'sin_oficio' }[persona.trabajo])
     || 'sin_oficio';
-  const rasgos = Array.isArray(persona.rasgos) && persona.rasgos.length
-    ? persona.rasgos.slice(0, 2)
-    : [persona.rasgo && persona.rasgo !== 'polivalente' ? persona.rasgo : 'trabajador'];
+  // El carácter ya viene completo de asegurarAldeaVida (antes aquí se copiaba la especialidad por error).
+  const rasgos = persona.rasgos;
 
   return {
     ...persona,

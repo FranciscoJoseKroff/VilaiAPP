@@ -1,4 +1,5 @@
 const { semillaDe, aleatorio } = require('./tiempo');
+const { caracterValido, completarCaracter } = require('./caracter');
 
 const CICLO_VIDA = Object.freeze({
   ninez: 6,
@@ -74,14 +75,20 @@ function asegurarAldeaVida(aldea) {
       && esperanzaGuardada <= CICLO_VIDA.esperanza[1]
       ? esperanzaGuardada
       : esperanzaDeVida(aldea, aldeano, indice);
+    // Id estable para el árbol familiar: el id temporal de un recién nacido se pierde al guardarlo.
+    // Se calcula antes que el carácter, que depende de él.
+    const linajeId = aldeano.linajeId || identidadAldeano(aldeano, indice);
     const resultado = {
       ...aldeano,
       edadAnios,
       esperanza,
       edad: edadAnios,
       familiaId: aldeano.familiaId || `familia-${identidadAldeano(aldeano, indice)}`,
-      // Id estable para el árbol familiar: el id temporal de un recién nacido se pierde al guardarlo.
-      linajeId: aldeano.linajeId || identidadAldeano(aldeano, indice),
+      linajeId,
+      // Carácter (`rasgos`): 2 rasgos del catálogo de caracter.js, deterministas según el linajeId.
+      rasgos: caracterValido(aldeano.rasgos)
+        ? aldeano.rasgos
+        : completarCaracter(aldeano.rasgos, (n) => aleatorio(semillaAldea(aldea), `caracter:${linajeId}:${n}`)),
       padres: Array.isArray(aldeano.padres) ? aldeano.padres.slice(0, 2).map(String) : [],
       dueloAniosRestantes: Math.min(1, Math.max(0, Number(aldeano.dueloAniosRestantes || 0))),
     };

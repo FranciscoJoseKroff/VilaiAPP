@@ -26,7 +26,9 @@ export const RASGOS_ALDEANO = [
 ];
 
 // Carácter (`aldeano.rasgos`): ids del catálogo de src/game/caracter.js.
-export { IDS_CARACTER as CARACTERES_ALDEANO } from '../game/caracter.js';
+import { IDS_CARACTER } from '../game/caracter.js';
+
+export const CARACTERES_ALDEANO = IDS_CARACTER;
 
 export const TIPOS_EDIFICIO = [
   'aserradero',
@@ -65,6 +67,8 @@ export function prepararAldeanoParaGuardar(aldeano) {
     estado: ESTADOS_ALDEANO.includes(aldeano.estado) ? aldeano.estado : 'buscando_arbol',
     trabajo: TRABAJOS_ALDEANO.includes(trabajo) ? trabajo : 'libre',
     rasgo: RASGOS_ALDEANO.includes(aldeano.rasgo) ? aldeano.rasgo : 'polivalente',
+    // Red de seguridad: solo ids de carácter válidos (el servidor completa lo que falte).
+    rasgos: Array.isArray(aldeano.rasgos) ? aldeano.rasgos.filter((id) => CARACTERES_ALDEANO.includes(id)).slice(0, 2) : [],
   };
 }
 
