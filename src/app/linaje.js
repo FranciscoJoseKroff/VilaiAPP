@@ -23,7 +23,8 @@ function Rama({ nodo, profundidad }) {
     <View style={profundidad > 0 && profundidad <= SANGRIA_MAXIMA ? styles.hijo : null}>
       <View
         accessible
-        accessibilityLabel={`${persona.nombre}${persona.vivo ? '' : ', fallecido'}. ${detallePersona(persona)}${textoPadres}`}
+        // La sangría no se ve con lector de pantalla: la generación va en la etiqueta.
+        accessibilityLabel={`${persona.nombre}${persona.vivo ? '' : ', fallecido'}, generación ${profundidad + 1}. ${detallePersona(persona)}${textoPadres}`}
         style={styles.persona}
       >
         <AvatarAldeano aldeano={persona.vivo ? persona : { _id: persona.linajeId, nombre: persona.nombre }} size={36} />
@@ -56,7 +57,7 @@ export default function LinajeScreen() {
         </Pressable>
         <Text accessibilityRole="header" style={styles.title}>Linaje</Text>
         <Text style={styles.subtitle}>
-          {vivos} vivos · {difuntos} fallecidos. Cada hijo aparece bajo su primer padre; el otro se nombra al lado.
+          {vivos} {vivos === 1 ? 'vivo' : 'vivos'} · {difuntos} {difuntos === 1 ? 'fallecido' : 'fallecidos'}. Cada hijo aparece bajo su primer padre; el otro se nombra al lado.
         </Text>
 
         {familias.length ? familias.map((rama) => (

@@ -60,6 +60,7 @@ export default function ChatScreen() {
   const [impedimento, setImpedimento] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [conectado, setConectado] = useState(false);
+  const [seCayo, setSeCayo] = useState(false);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState('');
@@ -92,8 +93,9 @@ export default function ChatScreen() {
   // Conectado solo mientras la pantalla está visible; al reconectar se recupera lo que llegó entretanto.
   useFocusEffect(useCallback(() => {
     const socket = io(API_URL.replace(/\/api\/?$/, ''), { path: '/api/socket', auth: { token } });
-    socket.on('connect', () => { setConectado(true); cargar(); });
-    socket.on('disconnect', () => setConectado(false));
+    socket.on('connect', () => { setConectado(true); setSeCayo(false); cargar(); });
+    // Socket.IO reconecta solo; aquí solo se informa.
+    socket.on('disconnect', () => { setConectado(false); setSeCayo(true); });
     socket.on('mensaje', (mensaje) => mezclar([mensaje]));
     socket.on('mensaje-retirado', ({ id }) => setMensajes((actuales) => actuales.filter((m) => m.id !== id)));
     return () => socket.disconnect();
@@ -144,9 +146,12 @@ export default function ChatScreen() {
           </Pressable>
           <View style={styles.flex}>
             <Text accessibilityRole="header" style={styles.titulo}>Chat de Vilai</Text>
-            <Text style={styles.subtitulo}>{conectado ? 'En vivo · ' : 'Conectando… · '}los mensajes se borran a los 7 días</Text>
+            <Text style={styles.subtitulo} accessibilityLiveRegion="polite">
+              {conectado ? 'En vivo · ' : seCayo ? 'Sin conexión, reintentando… · ' : 'Conectando… · '}los mensajes se borran a los 7 días
+            </Text>
           </View>
-          <View style={[styles.punto, conectado && styles.puntoActivo]} accessibilityLabel={conectado ? 'Conectado' : 'Sin conexión'} />
+          {/* Decorativo: el subtítulo ya dice el estado en palabras. */}
+          <View style={[styles.punto, conectado && styles.puntoActivo]} accessible={false} importantForAccessibility="no" aria-hidden />
         </View>
 
         <FlatList
@@ -219,9 +224,9 @@ const styles = StyleSheet.create({
   cabecera: { flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing[12] },
   apodo: { color: theme.colors.exito, fontSize: theme.typography.sizes.small, fontWeight: theme.typography.weights.bold },
   apodoPropio: { color: theme.colors.acento },
-  hora: { color: theme.colors.textoSecundario, fontSize: 12 },
+  hora: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.small },
   texto: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, lineHeight: 22, marginTop: 2 },
-  oculto: { color: theme.colors.peligro, fontSize: 12, marginTop: 4 },
+  oculto: { color: theme.colors.peligro, fontSize: theme.typography.sizes.small, marginTop: 4 },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[8], marginTop: 4 },
   accion: { minHeight: 44, justifyContent: 'center', paddingHorizontal: theme.spacing[12], borderRadius: 4, borderWidth: 1, borderColor: theme.colors.borde, backgroundColor: theme.colors.superficie },
   accionTexto: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.small, fontWeight: theme.typography.weights.bold },
@@ -232,6 +237,6 @@ const styles = StyleSheet.create({
   bloqueoTexto: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal },
   redactor: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing[8], padding: theme.spacing[12], borderTopWidth: 1, borderTopColor: theme.colors.borde },
   input: { minHeight: 48, maxHeight: 120, backgroundColor: theme.colors.superficie, borderColor: theme.colors.bordeCampo, borderWidth: 2, borderRadius: 4, paddingHorizontal: theme.spacing[12], paddingVertical: theme.spacing[8], color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal },
-  contador: { color: theme.colors.textoSecundario, fontSize: 12, textAlign: 'right', marginTop: 2 },
+  contador: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.small, textAlign: 'right', marginTop: 2 },
   enviar: { minWidth: 88 },
 });

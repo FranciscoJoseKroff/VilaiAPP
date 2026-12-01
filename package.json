@@ -49,7 +49,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --test src/simulacion/*.test.js src/game/*.test.js && node scripts/verificar-sonidos.mjs",
+    "test": "node --test src/simulacion/*.test.js src/game/*.test.js src/api/*.test.js && node scripts/verificar-sonidos.mjs",
     "test:e2e": "playwright test",
     "verificar-creditos": "node scripts/verificar-creditos.mjs"
   },

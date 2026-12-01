@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../api/client';
+import { conReintentos } from '../api/reintentos';
 import {
   dispararEventoDelAnio,
   forzarSiguienteEdad,
@@ -24,6 +25,9 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
   const [costosMejora, setCostosMejora] = useState({});
   const [cargandoAldea, setCargandoAldea] = useState(true);
   const [error, setError] = useState('');
+  // Estado de conexión de las cargas iniciales (ver src/api/reintentos.js); la pantalla de carga lo muestra.
+  const [conexionCatalogo, setConexionCatalogo] = useState(null);
+  const [conexionAldea, setConexionAldea] = useState(null);
   const [mensaje, setMensaje] = useState('');
   const [progresoInactivo, setProgresoInactivo] = useState(null);
   const [resumenTiempo, setResumenTiempo] = useState(null);
@@ -46,7 +50,12 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
   }, [catalogo]);
 
   useEffect(() => {
-    apiFetch('/catalogo').then(setCatalogo).catch((e) => setError(`No se pudo cargar el catálogo: ${e.message}`));
+    let activo = true;
+    // Sin setError: ese mensaje aparecía en el login; el catálogo se reintenta solo.
+    conReintentos(() => apiFetch('/catalogo'), { alEstado: (estado) => activo && setConexionCatalogo(estado), cancelado: () => !activo })
+      .then((datos) => activo && setCatalogo(datos))
+      .catch(() => activo && setConexionCatalogo({ tipo: 'error' }));
+    return () => { activo = false; };
   }, []);
 
   // Reemplaza el estado local por la aldea que entregó el servidor (al iniciar y al resincronizar).
@@ -65,7 +74,8 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     if (!token) return;
     const iniciarCarga = () => setCargandoAldea(true);
     const temporizadorCarga = setTimeout(iniciarCarga, 0);
-    apiFetch('/aldea', { token })
+    let activo = true;
+    conReintentos(() => apiFetch('/aldea', { token }), { alEstado: (estado) => activo && setConexionAldea(estado), cancelado: () => !activo })
       .then(({ aldea: aldeaCargada, progresoInactivo, resumenTiempo, resumenOffline }) => {
         aplicarAldeaDelServidor(aldeaCargada);
         setResumenTiempo(resumenTiempo || null);
@@ -77,12 +87,9 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
         if (recursosGanados.length) setMensaje(`Mientras no jugabas generaste: ${recursosGanados.map(([recurso, cantidad]) => `+${Math.round(cantidad * 10) / 10} ${recurso}`).join(', ')}`);
       })
       .catch((e) => {
+        // Sin red o servidor despertando ya se reintentaron; aquí solo llegan errores definitivos.
+        if (!activo) return;
         const mensaje = String(e.message || '').toLowerCase();
-        const sinConexion = mensaje.includes('network') || mensaje.includes('fetch') || mensaje.includes('failed') || mensaje.includes('conexión');
-        if (sinConexion) {
-          setError('Sin conexión, reintentando...');
-          return;
-        }
         setError(mensaje.includes('401') || mensaje.includes('token') || mensaje.includes('autoriz') ? 'Tu sesión expiró. Inicia sesión de nuevo.' : e.message);
         if (mensaje.includes('401') || mensaje.includes('token') || mensaje.includes('autoriz')) cerrarSesion();
       })
@@ -90,7 +97,10 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
         setCargandoAldea(false);
         setVerificandoSesion(false);
       });
-    return () => clearTimeout(temporizadorCarga);
+    return () => {
+      activo = false;
+      clearTimeout(temporizadorCarga);
+    };
   }, [token, cerrarSesion, setVerificandoSesion, aplicarAldeaDelServidor]);
 
   const guardar = useCallback(async (aldeaActualizada, tokenActual, { automatico = false } = {}) => {
@@ -388,7 +398,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
 
   return {
     aldea, setAldea, aldeaRef, catalogo, setCatalogo, catalogoRef, costosMejora, setCostosMejora,
-    cargandoAldea, hayGuardadoPendiente, error, setError, mensaje, setMensaje, progresoInactivo,
+    cargandoAldea, conexion: conexionAldea || conexionCatalogo, hayGuardadoPendiente, error, setError, mensaje, setMensaje, progresoInactivo,
     setProgresoInactivo, resumenTiempo, setResumenTiempo, resumenOffline, setResumenOffline, guardar,
     aplicarEscenario, importarPartida, marcarDemo, siguienteEstacion, forzarCambioEdad, dispararEventoAnual,
   };
