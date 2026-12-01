@@ -6,9 +6,14 @@
   "build": {
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
+      "android": {
+        "buildType": "apk"
+      },
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_API_URL": "https://vilai-api.onrender.com/api" }
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://vilai-api.onrender.com/api",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "2653324078-983518mt0gdlt637brm8p61kmscd4vt1.apps.googleusercontent.com"
+      }
     }
   }
 }
