@@ -4,13 +4,14 @@
     "slug": "AldeaIncrementalApp",
     "scheme": "vilai",
     "version": "1.0.0",
-    "orientation": "default",
+    "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "cl.ulagos.vilai",
       "adaptiveIcon": {
         "backgroundColor": "#0d1f1a",
         "foregroundImage": "./assets/android-icon-foreground.png",
