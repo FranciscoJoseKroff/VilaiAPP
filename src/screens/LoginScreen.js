@@ -8,6 +8,7 @@ import { PixelHouse } from '../components/PixelHouse';
 import PixelPanel from '../components/pixel/PixelPanel';
 import PixelButton from '../components/pixel/PixelButton';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { useGoogleSignIn } from '../servicios/google';
 
 // Render gratis se duerme sin uso: si el login tarda más que esto, avisamos que está despertando.
 const MS_AVISO_SERVIDOR_LENTO = 4000;
@@ -63,7 +64,8 @@ function Campo({ etiqueta, error, ayuda, children }) {
   );
 }
 
-export function LoginScreen({ modoRegistro, nombre, setNombre, apodo, setApodo, email, setEmail, password, setPassword, error, enviando, enviarFormulario, cambiarModo }) {
+export function LoginScreen({ modoRegistro, nombre, setNombre, apodo, setApodo, email, setEmail, password, setPassword, error, enviando, enviarFormulario, iniciarConGoogle, cambiarModo }) {
+  const google = useGoogleSignIn();
   const reducirAnimaciones = useReducedMotion();
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [intento, setIntento] = useState(false);
@@ -151,6 +153,24 @@ export function LoginScreen({ modoRegistro, nombre, setNombre, apodo, setApodo, 
             <PixelButton style={styles.button} loading={enviando} onPress={validar} accessibilityLabel={modoRegistro ? 'Crear cuenta' : 'Entrar'}>
               {modoRegistro ? 'Fundar mi aldea' : 'Entrar a mi aldea'}
             </PixelButton>
+            {google.disponible ? (
+              <>
+                <View style={styles.separador}>
+                  <View style={styles.linea} /><Text style={styles.separadorTexto}>o</Text><View style={styles.linea} />
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Continuar con Google"
+                  accessibilityState={{ disabled: enviando }}
+                  disabled={enviando}
+                  style={({ pressed }) => [styles.botonGoogle, (pressed || enviando) && styles.botonGooglePresionado]}
+                  onPress={() => iniciarConGoogle(google.obtenerIdToken)}
+                >
+                  <AppIcon name="google" size={20} color={theme.colors.fondo} />
+                  <Text style={styles.botonGoogleTexto}>Continuar con Google</Text>
+                </Pressable>
+              </>
+            ) : null}
             {servidorLento ? (
               <View style={styles.lento} accessibilityRole="alert" accessibilityLiveRegion="polite">
                 <ActivityIndicator size="small" color={theme.colors.acento} />
@@ -212,6 +232,12 @@ const styles = StyleSheet.create({
   serverError: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: theme.colors.fondo, borderLeftWidth: 3, borderLeftColor: theme.colors.peligro, borderRadius: 4, padding: theme.spacing[12], marginBottom: theme.spacing[12] },
   errorText: { color: theme.colors.peligro, fontSize: theme.typography.sizes.small, marginLeft: theme.spacing[8], flex: 1 },
   button: { marginTop: theme.spacing[4] },
+  separador: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8], marginVertical: theme.spacing[12] },
+  linea: { flex: 1, height: 1, backgroundColor: theme.colors.borde },
+  separadorTexto: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.small },
+  botonGoogle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.spacing[8], backgroundColor: theme.colors.textoPrimario, borderRadius: 4 },
+  botonGooglePresionado: { opacity: 0.8 },
+  botonGoogleTexto: { color: theme.colors.fondo, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },
   lento: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8], marginTop: theme.spacing[12] },
   lentoTexto: { flex: 1, color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.small, lineHeight: 20 },
   promesas: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: theme.spacing[8], marginTop: theme.spacing[24] },

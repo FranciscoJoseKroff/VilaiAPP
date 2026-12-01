@@ -43,7 +43,8 @@
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#e7b85c"
         }
-      ]
+      ],
+      "expo-web-browser"
     ]
   }
 }

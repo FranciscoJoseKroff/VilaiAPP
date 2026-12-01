@@ -7,7 +7,18 @@ const { crearAldeaPorDefecto } = require('../utils/villageDefaults');
 const { validarApodo } = require('../utils/apodos');
 const { crearTokenVerificacion, hashToken, enviarCorreoVerificacion, paginaResultado } = require('../utils/correo');
 
+const google = require('../utils/google');
+
 const ESPERA_REENVIO_MS = 60 * 1000;
+
+const datosPublicos = (usuario) => ({
+  id: usuario._id,
+  email: usuario.email,
+  nombre: usuario.nombre,
+  apodo: usuario.apodo || null,
+  rankingVisible: Boolean(usuario.rankingVisible),
+  emailVerificado: Boolean(usuario.emailVerificado),
+});
 
 function generarToken(usuarioId) {
   return jwt.sign({ id: usuarioId }, process.env.JWT_SECRET, { expiresIn: '30d' });
@@ -79,6 +90,9 @@ async function iniciarSesion(req, res) {
       return res.status(401).json({ error: 'Credenciales inválidas' });
     }
 
+    if (!usuario.passwordHash) {
+      return res.status(400).json({ error: 'Esta cuenta usa Google: toca «Continuar con Google».' });
+    }
     const coincide = await bcrypt.compare(password, usuario.passwordHash);
     if (!coincide) {
       return res.status(401).json({ error: 'Credenciales inválidas' });
@@ -259,4 +273,46 @@ async function reenviarVerificacion(req, res) {
   }
 }
 
-module.exports = { registrar, iniciarSesion, obtenerPerfil, actualizarPerfil, verificarCorreo, reenviarVerificacion };
+// POST /api/auth/google — recibe el ID token de Google, lo verifica y entrega el JWT de Vilai.
+// Si el correo ya tiene cuenta, la vincula; si no, crea la cuenta (ya verificada) y su aldea.
+async function iniciarSesionGoogle(req, res) {
+  if (!process.env.GOOGLE_CLIENT_ID) {
+    return res.status(503).json({ error: 'El inicio con Google no está configurado.' });
+  }
+  const { idToken } = req.body || {};
+  if (typeof idToken !== 'string' || !idToken) {
+    return res.status(400).json({ error: 'Falta el token de Google.' });
+  }
+  let datos;
+  try {
+    datos = await google.verificarTokenGoogle(idToken);
+  } catch {
+    return res.status(401).json({ error: 'No se pudo verificar tu cuenta de Google.' });
+  }
+  if (!datos?.sub || !datos.email || datos.email_verified !== true) {
+    return res.status(401).json({ error: 'Tu cuenta de Google no tiene un correo verificado.' });
+  }
+  try {
+    const email = datos.email.toLowerCase();
+    let usuario = await Usuario.findOne({ googleId: datos.sub }) || await Usuario.findOne({ email });
+    let creada = false;
+    if (!usuario) {
+      usuario = await Usuario.create({ email, googleId: datos.sub, nombre: datos.given_name || datos.name, emailVerificado: true });
+      await Aldea.create(crearAldeaPorDefecto(usuario._id));
+      creada = true;
+    } else if (usuario.googleId && usuario.googleId !== datos.sub) {
+      return res.status(409).json({ error: 'Ese correo ya está vinculado a otra cuenta de Google.' });
+    } else if (!usuario.googleId || !usuario.emailVerificado) {
+      // Google ya comprobó el correo: vale como verificación.
+      Object.assign(usuario, { googleId: datos.sub, emailVerificado: true, verificacionTokenHash: undefined, verificacionExpira: undefined });
+      await usuario.save();
+    }
+    return res.status(creada ? 201 : 200).json({ token: generarToken(usuario._id), usuario: datosPublicos(usuario) });
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ error: 'La cuenta se está creando. Inténtalo de nuevo.' });
+    console.error('Error al iniciar sesión con Google:', error.message);
+    return res.status(500).json({ error: 'No se pudo iniciar sesión con Google.' });
+  }
+}
+
+module.exports = { registrar, iniciarSesion, obtenerPerfil, actualizarPerfil, verificarCorreo, reenviarVerificacion, iniciarSesionGoogle };

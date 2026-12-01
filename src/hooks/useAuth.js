@@ -42,6 +42,7 @@ export function useAuth() {
     } catch (e) {
       const mensaje = String(e.message || '').toLowerCase();
       if (e.status === 409 && mensaje.includes('apodo')) setError('Ese apodo ya está en uso.');
+      else if (mensaje.includes('google')) setError(e.message.replace(/ \(\d+\)$/, ''));
       else if (mensaje.includes('apodo')) setError(e.message.replace(/ \(\d+\)$/, ''));
       else if (mensaje.includes('credencial') || mensaje.includes('password') || mensaje.includes('contraseña')) setError('El correo o la contraseña no son correctos.');
       else if (mensaje.includes('email') || mensaje.includes('correo') || mensaje.includes('usuario')) setError('Ese correo ya está registrado o no es válido.');
@@ -52,5 +53,22 @@ export function useAuth() {
     }
   }
 
-  return { token, setToken, verificandoSesion, setVerificandoSesion, error, setError, modoRegistro, setModoRegistro, nombre, setNombre, apodo, setApodo, email, setEmail, password, setPassword, enviando, enviarFormulario, cerrarSesion };
+  // obtenerIdToken abre la ventana de Google (src/servicios/google*.js) y devuelve su ID token.
+  async function iniciarConGoogle(obtenerIdToken) {
+    setEnviando(true);
+    setError('');
+    try {
+      const idToken = await obtenerIdToken();
+      if (!idToken) return; // El jugador cerró la ventana de Google.
+      const respuesta = await apiFetch('/auth/google', { method: 'POST', body: { idToken } });
+      await guardarToken(respuesta.token);
+      setToken(respuesta.token);
+    } catch (e) {
+      setError(String(e.message || '').replace(/ \(\d+\)$/, '') || 'No se pudo iniciar sesión con Google.');
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return { iniciarConGoogle, token, setToken, verificandoSesion, setVerificandoSesion, error, setError, modoRegistro, setModoRegistro, nombre, setNombre, apodo, setApodo, email, setEmail, password, setPassword, enviando, enviarFormulario, cerrarSesion };
 }

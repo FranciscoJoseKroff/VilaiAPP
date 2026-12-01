@@ -4,7 +4,9 @@ const { validarApodo } = require('../utils/apodos');
 const usuarioSchema = new mongoose.Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true },
+    // Las cuentas creadas con Google no tienen contraseña.
+    passwordHash: { type: String, required() { return !this.googleId; } },
+    googleId: { type: String },
     nombre: { type: String, trim: true },
     apodo: {
       type: String,
@@ -36,5 +38,6 @@ usuarioSchema.index(
 );
 usuarioSchema.index({ rankingVisible: 1, apodo: 1 });
 usuarioSchema.index({ verificacionTokenHash: 1 }, { sparse: true });
+usuarioSchema.index({ googleId: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model('Usuario', usuarioSchema);

@@ -110,6 +110,7 @@ export default function TabsLayout() {
           password={game.password} setPassword={game.setPassword}
           error={game.error} enviando={game.enviando}
           enviarFormulario={game.enviarFormulario}
+          iniciarConGoogle={game.iniciarConGoogle}
           cambiarModo={() => { game.setModoRegistro(!game.modoRegistro); game.setError(''); }}
         />
       </SafeAreaView>
