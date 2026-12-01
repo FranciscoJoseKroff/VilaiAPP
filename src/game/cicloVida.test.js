@@ -277,3 +277,25 @@ test('linaje: 120 años simulados dan el mismo árbol en front y back', () => {
   // Todo padre referenciado sigue vivo o está en difuntos.
   for (const persona of nacidos) for (const padre of persona.padres) assert(conocidos.has(padre), padre);
 });
+
+test('al crecer, el pensamiento de niño se reemplaza (también en aldeas ya guardadas)', () => {
+  const aldea = {
+    _id: 'aldea-pensamiento',
+    ciclo: { dia: 10 },
+    aldeanos: [
+      { _id: 'crecio', nombre: 'Luz', edadAnios: 19, esperanza: 70, modoTrabajo: 'manual', pensamientoActual: 'Aún es niño y no tiene oficio.' },
+      { _id: 'nino', nombre: 'Sol', edadAnios: 3, esperanza: 70, pensamientoActual: 'Aún es niño y no tiene oficio.' },
+      { _id: 'otro', nombre: 'Mar', edadAnios: 30, esperanza: 70, pensamientoActual: 'Falta madera.' },
+    ],
+  };
+  const front = asegurarAldeaVida(aldea);
+  assert.deepEqual(front.aldeanos.map((a) => a.pensamientoActual), [
+    'Ya es adulto y busca dónde ayudar.',
+    'Aún es niño y no tiene oficio.',
+    'Falta madera.',
+  ]);
+  assert.deepEqual(front, cicloVidaBackend.asegurarAldeaVida(aldea));
+  // Quien cumple 6 años deja de pensar como niño en el siguiente paso de la simulación.
+  const cumple = avanzarAnioVida({ ...aldea, aldeanos: [{ _id: 'x', nombre: 'Rio', edadAnios: 5, esperanza: 70 }] });
+  assert.equal(asegurarAldeaVida(cumple).aldeanos[0].pensamientoActual, 'Ya es adulto y busca dónde ayudar.');
+});

@@ -90,6 +90,9 @@ function asegurarAldeaVida(aldea) {
       resultado.estado = 'descansando';
       resultado.decision = null;
       resultado.pensamientoActual = 'Aún es niño y no tiene oficio.';
+    } else if (resultado.pensamientoActual === 'Aún es niño y no tiene oficio.') {
+      // Creció: sin esto, quien está en modo manual conservaría el pensamiento de niño para siempre.
+      resultado.pensamientoActual = 'Ya es adulto y busca dónde ayudar.';
     }
     return resultado;
   });
