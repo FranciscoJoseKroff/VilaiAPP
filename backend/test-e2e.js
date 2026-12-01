@@ -99,7 +99,7 @@ async function main() {
   assert.strictEqual(Object.hasOwn(perfil.body.usuario, 'email'), false);
   assert.strictEqual(Object.hasOwn(perfil.body.usuario, 'id'), false);
   const perfilLeido = await get('/api/auth/perfil', token);
-  assert.deepStrictEqual(perfilLeido.body.usuario, { apodo: 'Aldea Uno', rankingVisible: true });
+  assert.deepStrictEqual(perfilLeido.body.usuario, { apodo: 'Aldea Uno', rankingVisible: true, emailVerificado: false });
   const usuarioPerfil = await Usuario.findOne({ email: 'francisco@test.com' });
   assert.strictEqual(usuarioPerfil.apodo, 'Aldea Uno');
   assert.strictEqual(usuarioPerfil.rankingVisible, true);

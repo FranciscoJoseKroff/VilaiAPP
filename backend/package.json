@@ -10,7 +10,7 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "test:server": "node scripts/start-e2e-server.js",
-    "test": "node test-logic.js && node test-tiempo.js && node test-escenarios.js && node test-estadisticas.js && node test-logros.js && node test-apodos.js && node test-antitrampas.js && node test-nuevos-contenidos.js && node test-ciclo-vida.js && node test-e2e.js && node test-seguridad.js",
+    "test": "node test-logic.js && node test-tiempo.js && node test-escenarios.js && node test-estadisticas.js && node test-logros.js && node test-apodos.js && node test-antitrampas.js && node test-nuevos-contenidos.js && node test-ciclo-vida.js && node test-e2e.js && node test-seguridad.js && node test-verificacion.js",
     "generar-fixtures-aldeano": "node scripts/generar-fixtures-aldeano.js",
     "migrar-marca-demo": "node scripts/migrar-marca-demo.js",
     "migrar-estadisticas": "node scripts/migrar-estadisticas.js",

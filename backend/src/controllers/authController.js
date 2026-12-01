@@ -5,6 +5,9 @@ const Usuario = require('../models/User');
 const Aldea = require('../models/Village');
 const { crearAldeaPorDefecto } = require('../utils/villageDefaults');
 const { validarApodo } = require('../utils/apodos');
+const { crearTokenVerificacion, hashToken, enviarCorreoVerificacion, paginaResultado } = require('../utils/correo');
+
+const ESPERA_REENVIO_MS = 60 * 1000;
 
 function generarToken(usuarioId) {
   return jwt.sign({ id: usuarioId }, process.env.JWT_SECRET, { expiresIn: '30d' });
@@ -33,7 +36,13 @@ async function registrar(req, res) {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const usuario = await Usuario.create({ email, passwordHash, nombre, ...(apodoLimpio ? { apodo: apodoLimpio } : {}) });
+    const { token: tokenCorreo, ...verificacion } = crearTokenVerificacion();
+    const usuario = await Usuario.create({
+      email, passwordHash, nombre, ...(apodoLimpio ? { apodo: apodoLimpio } : {}),
+      ...verificacion, ultimoEnvioVerificacion: new Date(),
+    });
+    // Sin await: el jugador entra de inmediato aunque Brevo tarde o falle (la función nunca lanza).
+    enviarCorreoVerificacion({ email: usuario.email, nombre: usuario.nombre, token: tokenCorreo });
 
     // Cada cuenta nueva arranca con su propia aldea (Francisco talando el primer árbol)
     await Aldea.create(crearAldeaPorDefecto(usuario._id));
@@ -47,6 +56,7 @@ async function registrar(req, res) {
         nombre: usuario.nombre,
         apodo: usuario.apodo || null,
         rankingVisible: Boolean(usuario.rankingVisible),
+        emailVerificado: false,
       },
     });
   } catch (error) {
@@ -92,12 +102,13 @@ async function iniciarSesion(req, res) {
 
 async function obtenerPerfil(req, res) {
   try {
-    const usuario = await Usuario.findById(req.usuarioId).select('apodo rankingVisible').lean();
+    const usuario = await Usuario.findById(req.usuarioId).select('apodo rankingVisible emailVerificado').lean();
     if (!usuario) return res.status(404).json({ error: 'No se encontró el usuario.' });
     return res.json({
       usuario: {
         apodo: usuario.apodo || null,
         rankingVisible: Boolean(usuario.rankingVisible),
+        emailVerificado: Boolean(usuario.emailVerificado),
       },
     });
   } catch (error) {
@@ -202,4 +213,50 @@ async function actualizarPerfil(req, res) {
   }
 }
 
-module.exports = { registrar, iniciarSesion, obtenerPerfil, actualizarPerfil };
+// GET /api/auth/verificar?token=… — se abre desde el enlace del correo, por eso responde HTML.
+async function verificarCorreo(req, res) {
+  const token = String(req.query.token || '');
+  if (!/^[0-9a-f]{64}$/.test(token)) {
+    return res.status(400).type('html').send(paginaResultado(false, 'El enlace no es válido.'));
+  }
+  try {
+    const usuario = await Usuario.findOne({ verificacionTokenHash: hashToken(token) }).select('+verificacionExpira');
+    if (!usuario) {
+      return res.status(400).type('html').send(paginaResultado(false, 'El enlace no es válido o ya se usó. Pide uno nuevo desde Ajustes.'));
+    }
+    if (!usuario.verificacionExpira || usuario.verificacionExpira < new Date()) {
+      return res.status(400).type('html').send(paginaResultado(false, 'El enlace venció. Pide uno nuevo desde Ajustes en la app.'));
+    }
+    usuario.emailVerificado = true;
+    usuario.verificacionTokenHash = undefined;
+    usuario.verificacionExpira = undefined;
+    await usuario.save();
+    return res.type('html').send(paginaResultado(true, 'Ya puedes volver a tu aldea.'));
+  } catch (error) {
+    console.error('Error al verificar el correo:', error.message);
+    return res.status(500).type('html').send(paginaResultado(false, 'Ocurrió un error. Inténtalo más tarde.'));
+  }
+}
+
+// POST /api/auth/reenviar-verificacion — genera un enlace nuevo (el anterior deja de servir).
+async function reenviarVerificacion(req, res) {
+  try {
+    const usuario = await Usuario.findById(req.usuarioId).select('+ultimoEnvioVerificacion');
+    if (!usuario) return res.status(404).json({ error: 'No se encontró el usuario.' });
+    if (usuario.emailVerificado) return res.json({ emailVerificado: true, enviado: false });
+    if (usuario.ultimoEnvioVerificacion && Date.now() - usuario.ultimoEnvioVerificacion.getTime() < ESPERA_REENVIO_MS) {
+      return res.status(429).json({ error: 'Ya te enviamos un correo hace poco. Espera un minuto.' });
+    }
+    const { token, ...verificacion } = crearTokenVerificacion();
+    Object.assign(usuario, verificacion, { ultimoEnvioVerificacion: new Date() });
+    await usuario.save();
+    const enviado = await enviarCorreoVerificacion({ email: usuario.email, nombre: usuario.nombre, token });
+    if (!enviado) return res.status(503).json({ error: 'No se pudo enviar el correo. Inténtalo más tarde.' });
+    return res.json({ emailVerificado: false, enviado: true });
+  } catch (error) {
+    console.error('Error al reenviar la verificación:', error.message);
+    return res.status(500).json({ error: 'No se pudo reenviar el correo.' });
+  }
+}
+
+module.exports = { registrar, iniciarSesion, obtenerPerfil, actualizarPerfil, verificarCorreo, reenviarVerificacion };

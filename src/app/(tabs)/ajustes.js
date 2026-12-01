@@ -53,6 +53,9 @@ export default function AjustesScreen() {
   const [guardandoVisibilidad, setGuardandoVisibilidad] = useState(false);
   const [errorPerfil, setErrorPerfil] = useState('');
   const [mensajePerfil, setMensajePerfil] = useState('');
+  const [emailVerificado, setEmailVerificado] = useState(null);
+  const [reenviando, setReenviando] = useState(false);
+  const [mensajeCorreo, setMensajeCorreo] = useState('');
   const toquesVersionRef = useRef({ cantidad: 0, ultimo: 0 });
 
   useEffect(() => {
@@ -64,6 +67,7 @@ export default function AjustesScreen() {
         setApodo(apodoActual);
         setApodoGuardado(apodoActual);
         setRankingVisible(Boolean(usuario.rankingVisible));
+        setEmailVerificado(Boolean(usuario.emailVerificado));
       })
       .catch((error) => {
         if (activo) setErrorPerfil(error.message || 'No se pudo cargar el perfil.');
@@ -73,6 +77,21 @@ export default function AjustesScreen() {
       });
     return () => { activo = false; };
   }, [game.token]);
+
+  const reenviarCorreo = async () => {
+    if (reenviando) return;
+    setReenviando(true);
+    setMensajeCorreo('');
+    try {
+      const resultado = await apiFetch('/auth/reenviar-verificacion', { method: 'POST', token: game.token, body: {} });
+      if (resultado.emailVerificado) setEmailVerificado(true);
+      else setMensajeCorreo('Te enviamos un correo nuevo. Revisa también la carpeta de spam.');
+    } catch (error) {
+      setMensajeCorreo((error.message || 'No se pudo enviar el correo.').replace(/ \(\d+\)$/, ''));
+    } finally {
+      setReenviando(false);
+    }
+  };
 
   const guardarApodo = async () => {
     if (guardandoApodo || !apodo.trim()) return;
@@ -158,6 +177,17 @@ export default function AjustesScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text accessibilityRole="header" style={styles.title}>Ajustes</Text>
+
+      {emailVerificado === false ? (
+        <View style={[styles.card, styles.correoCard]}>
+          <Text style={styles.label}>Confirma tu correo</Text>
+          <Text style={styles.detail}>Te enviamos un enlace al crear la cuenta. Puedes seguir jugando mientras tanto; si no lo encuentras, revisa la carpeta de spam.</Text>
+          {mensajeCorreo ? <Text accessibilityRole="alert" style={styles.detail}>{mensajeCorreo}</Text> : null}
+          <Pressable accessibilityRole="button" disabled={reenviando} onPress={reenviarCorreo} style={[styles.profileButton, reenviando && styles.disabled]}>
+            <Text style={styles.profileButtonText}>{reenviando ? 'Enviando…' : 'Reenviar correo'}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.label}>Perfil y ranking</Text>
@@ -438,6 +468,7 @@ export default function AjustesScreen() {
 }
 
 const styles = StyleSheet.create({
+  correoCard: { borderColor: theme.colors.acento },
   container: { flexGrow: 1, width: '100%', maxWidth: 960, alignSelf: 'center', backgroundColor: theme.colors.fondo, padding: theme.spacing[16], paddingBottom: 88 },
   title: { ...theme.typography.titulo, color: theme.colors.textoPrimario, marginBottom: theme.spacing[16] },
   card: { backgroundColor: theme.colors.superficie, borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.borde, padding: theme.spacing[16], marginBottom: theme.spacing[16] },

@@ -1,6 +1,6 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
-const { registrar, iniciarSesion, obtenerPerfil, actualizarPerfil } = require('../controllers/authController');
+const { registrar, iniciarSesion, obtenerPerfil, actualizarPerfil, verificarCorreo, reenviarVerificacion } = require('../controllers/authController');
 const requiereAutenticacion = require('../middleware/auth');
 
 const router = express.Router();
@@ -19,6 +19,9 @@ router.use(limiteFallidos);
 router.post('/registro', registrar);
 router.post('/login', iniciarSesion);
 router.get('/perfil', requiereAutenticacion, obtenerPerfil);
+// Los enlaces fallidos cuentan para limiteFallidos: frena a quien intente adivinar tokens.
+router.get('/verificar', verificarCorreo);
+router.post('/reenviar-verificacion', requiereAutenticacion, reenviarVerificacion);
 const limitePerfilPorUsuario = rateLimit({
   windowMs: 60 * 1000,
   limit: 30,
