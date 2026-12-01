@@ -193,6 +193,7 @@ Wireframes de baja fidelidad en escala de grises, en marcos de 390 × 844 pt, co
 - La pantalla Aldea pasó a ser la pantalla de juego: la escena ocupa todo el alto y los accesos quedaron como íconos.
 - Un **encabezado común** muestra los recursos en todas las pestañas; Construir pasó a ser una tienda con tarjetas compactas, y Aldeanos e Investigación usan chips.
 - Al volver a la app aparece el informe **"Mientras no estabas"**.
+- El **login** se rediseñó con la identidad del juego: paisaje pixel animado, logo propio, pestañas «Entrar | Crear cuenta», formulario en un panel pixel, botón **«Continuar con Google»** y un aviso cuando el servidor tarda en despertar.
 
 
 
@@ -204,15 +205,20 @@ Wireframes de baja fidelidad en escala de grises, en marcos de 390 × 844 pt, co
 
 **Stack:** Expo SDK 58, React Native 0.88, React 19, Expo Router. Servidor: Node.js, Express y MongoDB (Mongoose) con autenticación JWT.
 
+**App desplegada (1 de diciembre de 2026):** web en **https://vilai-six.vercel.app** (Vercel) y API en **https://vilai-api.onrender.com** (Render, plan gratis), con la base en MongoDB Atlas. La web se instala en el teléfono desde el navegador; el APK de Android se genera con EAS (perfil `preview` en `eas.json`).
+
 | Pantalla | Archivo | Interacción real |
 |---|---|---|
-| Login y registro | `src/screens/LoginScreen.js` | Campos de texto controlados, alternancia entre iniciar sesión y registrarse, errores del servidor |
+| Login y registro | `src/screens/LoginScreen.js` | Pestañas «Entrar \| Crear cuenta», validación con mensajes, «Continuar con Google» (web y APK), aviso «Despertando la aldea» si el servidor tarda más de 4 s |
+| Correo de verificación | `backend/src/utils/correo.js`, `src/app/(tabs)/ajustes.js` | Al registrarse llega un enlace de un solo uso (24 h) enviado con Brevo; Ajustes muestra «Confirma tu correo» y permite reenviarlo |
+| Linaje | `src/app/linaje.js`, `src/components/FamiliaAldeano.js` | Árbol familiar con padres, hijos y fallecidos (✝); sección «Familia» en la hoja de cada aldeano |
 | Aldea | `src/app/(tabs)/index.js` | Escena con zoom y desplazamiento, recursos, metas, crónica |
 | Informe "Mientras no estabas" | `src/components/GameFeedback.js`, `src/game/informeAusencia.js` | Al volver tras más de 1 minuto: tiempo ausente, años y edades, evento pendiente, nacimientos y muertes, recursos que llegaron |
 | Aldeanos | `src/app/(tabs)/aldeanos.js` | `FlatList`, filtros por oficio, "Poner a todos en Auto", detalle con "Por qué lo hizo" |
 | Construir | `src/app/(tabs)/construir.js` | Construir y mejorar con chips de costo y motivo si no se puede |
 | Investigación | `src/app/(tabs)/investigacion.js` | Nodos con estado, nodo "Sugerido", "Bonos activos", investigar |
-| Ajustes | `src/app/(tabs)/ajustes.js` | Sonido, reducir animaciones, créditos, cerrar sesión |
+| Ajustes | `src/app/(tabs)/ajustes.js` | Sonido, reducir animaciones, avisos mientras no estás (notificaciones locales), créditos, cerrar sesión |
+| Política de privacidad | `public/privacidad.html` | Qué datos se guardan y cómo pedir que se borren (https://vilai-six.vercel.app/privacidad.html) |
 
 ---
 
@@ -249,7 +255,7 @@ Wireframes de baja fidelidad en escala de grises, en marcos de 390 × 844 pt, co
 |---|---|
 | **Claude** (asistente conversacional de Anthropic) | Planificar el trabajo por fases, redactar los prompts, revisar el código y los errores que aparecieron, buscar documentación y librerías, y preparar documentación |
 | **GitHub Copilot** (modo agente en VS Code) | Implementar el código siguiendo los prompts por fases |
-| **Claude Code** (agente en la app de escritorio de Claude) | Desde el 26 de noviembre: scripts de base de datos NoSQL, sonidos WAV, informe "Mientras no estabas" y revisión de capturas. Los commits los hago yo después de revisar cada cambio |
+| **Claude Code** (agente en la app de escritorio de Claude) | Desde el 26 de noviembre: scripts de base de datos NoSQL, sonidos WAV, informe "Mientras no estabas", linaje, notificaciones locales, arreglos de paridad e íconos, wireframes, despliegue en Render y Vercel (con sus conectores), login nuevo, verificación de correo, inicio con Google y política de privacidad. Antes de cada cambio me explicó el plan y esperó mi «ok»; los commits los hago yo después de revisar cada cambio |
 
 
 ### 6.2 Prompts principales
@@ -267,10 +273,17 @@ Los prompts completos están en el repositorio, en la carpeta [`docs/`](docs/) (
 | 7 | Base de datos NoSQL (Trabajo 3 de Bases de Datos Avanzadas) | Conversación con Claude Code a partir de la rúbrica | Carpeta `database/` y el informe [`docs/bd-nosql.md`](docs/bd-nosql.md) | [`docs/img/bd/`](docs/img/bd/) |
 | 8 | Sonidos que no sonaban | Conversación con Claude Code | Script `scripts/generar-sonidos.mjs` y 8 WAV | |
 | 9 | Informe "Mientras no estabas" | Conversación con Claude Code | Pantalla de informe y `informeAusencia.js` con 4 pruebas | |
+| 10 | Linaje de aldeanos | Conversación con Claude Code | Padres y difuntos en `cicloVida.js` (front y servidor), pantalla Linaje y sección Familia | |
+| 11 | Notificaciones locales | Conversación con Claude Code | Pronóstico de la ausencia (`pronostico.js`) y avisos con `expo-notifications`, dentro del tope de 8 h | |
+| 12 | Arreglos de prioridad 1 | Conversación con Claude Code | Paridad de IA, íconos y splash propios, `test-results/` fuera del repositorio, wireframes regenerados | |
+| 13 | Despliegue | Conversación con Claude Code (conectores de Render y Vercel) | API en Render, web en Vercel, CORS por lista, perfil de APK en `eas.json` | |
+| 14 | Login con identidad de Vilai | Conversación con Claude Code | Paisaje pixel, pestañas, panel, aviso de servidor dormido | |
+| 15 | Verificación de correo | Conversación con Claude Code | Enlace de un solo uso con Brevo y 4 pruebas del servidor | |
+| 16 | Inicio con Google y privacidad | Conversación con Claude Code | `POST /api/auth/google`, botón en web y Android, `public/privacidad.html` | |
 
 
 
-**Estado del trabajo:** las fases de UX/UI, el sistema de tiempo, la IA de aldeanos (IA-1 a IA-4), el árbol hasta T3, la interfaz fresca, la seguridad del servidor, la base de datos NoSQL, los sonidos y el informe "Mientras no estabas" están aplicados. Las fases T4 a T8 del árbol no se aplicaron y E1a está en curso.
+**Estado del trabajo:** las fases de UX/UI, el sistema de tiempo, la IA de aldeanos (IA-1 a IA-4), el árbol hasta T3, la interfaz fresca, la seguridad del servidor, la base de datos NoSQL, los sonidos, el informe "Mientras no estabas", el linaje, las notificaciones locales, el despliegue web y del servidor, la verificación de correo y el inicio con Google están aplicados. Faltan el APK de Android (y su cliente de Google), las fases T4 a T8 del árbol y E1a, que está en curso.
 
 ### 6.3 Qué se aceptó, qué se corrigió y por qué
 
@@ -284,14 +297,14 @@ Cada fila es un caso real del proyecto, con el hallazgo y la decisión.
 | 4 | El esquema de Mongoose tenía campos fijos para las tecnologías: las nuevas se habrían descartado al guardar | Revisión del esquema antes de implementar | El prompt T1 exige una prueba de guardar y leer | Corregido |
 | 5 | La escena (Skia) fallaba en web: `Failed to set an indexed property [0] on 'CSSStyleDeclaration'` | Consola del navegador en el build de producción | Pasar el estilo del `Canvas` como objeto con `StyleSheet.flatten`, no como lista | Corregido |
 | 6 | El guardado fallaba con 400: `vagar` no era un valor válido de `estado` | Respuesta del servidor | Separar el estado del oficio del de la simulación visual y limpiar los datos antes de guardar | Corregido |
-| 7 | Un error de validación se mostraba como "Sin conexión" y se reintentaba en bucle | Análisis del código de guardado | No reintentar ante errores 4xx y mostrar el detalle | 
+| 7 | Un error de validación se mostraba como "Sin conexión" y se reintentaba en bucle | Análisis del código de guardado | No reintentar ante errores 4xx y mostrar el detalle | Corregido |
 | 8 | Archivos de sonido de 0 bytes (no sonaban) | Revisión de `assets/` | Reemplazarlos por 8 WAV generados con `scripts/generar-sonidos.mjs` (sin descargas ni licencias externas) | Corregido |
 | 9 | Un prompt suponía una fase no aplicada (atalayas como tecnología) | Copilot preguntó antes de implementar | Elegir la opción que conserva la lógica actual | Corregido |
 | 10 | Reglas de Copilot contradictorias ("no cambies la lógica" cuando la fase sí la cambiaba) | Revisión de `copilot-instructions.md` | Actualizar las instrucciones | Corregido |
-| 11 | Pruebas desactualizadas (esperaban un formato anterior de respuesta) y un vector de paridad viejo | Ejecución de las pruebas | Actualizar pruebas y vectores | 
+| 11 | Pruebas desactualizadas (esperaban un formato anterior de respuesta) y un vector de paridad viejo | Ejecución de las pruebas | Actualizar pruebas y vectores | Corregido (ver caso 23) |
 | 12 | Cambios de seguridad aplicados en una copia vieja del servidor | La revisión no encontraba los cambios | Renombrar la copia vieja y trabajar solo en el repositorio | Corregido |
-| 13 | Ícono y splash de la plantilla de Expo todavía en uso | Revisión de `app.json` y `assets/` | Crear un logo propio y sus variantes | 
-| 14 | La carpeta `test-results/` (salida de Playwright) estaba subida al repositorio | Revisión del repositorio en GitHub | Agregarla al `.gitignore` y quitarla del índice | 
+| 13 | Ícono y splash de la plantilla de Expo todavía en uso | Revisión de `app.json` y `assets/` | Crear un logo propio y sus variantes | Corregido (ver caso 25) |
+| 14 | La carpeta `test-results/` (salida de Playwright) estaba subida al repositorio | Revisión del repositorio en GitHub | Agregarla al `.gitignore` y quitarla del índice | Corregido |
 | 15 | El aviso `useNativeDriver` en la consola web parecía un error | Análisis del mensaje | Es solo un aviso: en web la animación cae a JavaScript | Sin cambios |
 | 16 | En web, al desbloquear el audio con el primer toque sonaban los 8 sonidos a la vez | Prueba en el navegador | Desbloquear con el volumen en 0 y volver a ponerlo | Corregido |
 | 17 | El seed repetía la misma edad en toda la crónica de una aldea | Lectura de la salida de las consultas | Calcular la edad a partir del orden de las edades del juego | Corregido |
@@ -299,6 +312,16 @@ Cada fila es un caso real del proyecto, con el hallazgo y la decisión.
 | 19 | Los `_id` aparecían como `{i0…}` en la salida de las consultas | Salida en la terminal | Imprimir con `JSON.stringify` en vez de `console.dir` | Corregido |
 | 20 | El rol `readWrite` no permite `collMod`: el script del esquema fallaría la segunda vez | Revisión de los permisos antes de crear el usuario de Atlas | Usuario `vilai_bd_user` con `readWrite` y `dbAdmin` solo sobre `vilai_bd`; se probó ejecutando `npm run todo` dos veces | Corregido |
 | 21 | La primera versión del informe "Mientras no estabas" no mostraba las edades y repetía una línea por cada reliquia | Prueba en el navegador con una ausencia simulada de 3 horas | Agregar las edades y agrupar las reliquias en una línea | Corregido |
+| 22 | El árbol familiar mostraba «0 fallecidos»: el progreso offline del servidor copia los campos de la aldea uno por uno y descartaba `difuntos` y `padres` | Prueba en el navegador con 8 h de ausencia simulada (160 años) | Copiar los campos nuevos y agregar una prueba que lo cubra | Corregido |
+| 23 | El vector 20 de paridad fallaba: el front usaba `0.05` como umbral para quedar «libre» y el servidor `0.2` (el valor del diseño), desde el primer commit | `scripts/verificar-paridad.mjs` y comparación de ambos `cerebro.js` | Usar `0.2` en el front y que el script compare front y servidor caso por caso, con el catálogo real | Corregido |
+| 24 | Al arreglar la IA, el script se detuvo en otro chequeo que nunca había corrido: comparaba la simulación completa del servidor (con logros y la crónica recortada) contra solo las edades del front | Lectura de los conteos de ambos lados | Comparar `avanzarEdad` del front con la del servidor | Corregido |
+| 25 | El ícono, el splash y el favicon seguían siendo los de la plantilla de Expo; la grilla celeste de fondo tapaba cualquier color | Revisión de `assets/` | Script `scripts/generar-iconos.mjs` que dibuja el logo desde `docs/logo.svg`, y fondo `#0d1f1a` en `app.json` | Corregido |
+| 26 | Render no se redesplegaba con los push: el servicio se creó con la URL pública del repositorio, sin la app de GitHub | Historial de despliegues sin ningún disparador «commit» | Conectar GitHub en Render y filtrar por `backend/**`; el siguiente push salió con `new_commit` | Corregido |
+| 27 | El plugin de `google-signin` agregado por `expo install` activa el modo Firebase, que en Android exige `google-services.json` y rompería el build | Lectura del código del plugin | Quitar el plugin: Android funciona sin él y no se compila para iOS | Corregido |
+| 28 | Google no deja publicar la app sin página principal y política de privacidad, y subir un logo obliga a una verificación de días | Aviso de Google Cloud al publicar | Crear `public/privacidad.html` (escrita a partir de lo que hace el código) y no subir logo | Corregido |
+| 29 | Render gratis bloquea los puertos SMTP, y Resend sin dominio propio solo envía al dueño de la cuenta | Revisión de las opciones antes de implementar | Usar la API HTTP de Brevo con el `fetch` de Node, sin librerías | Decidido |
+| 30 | Con el servidor dormido, el login tardaba unos 50 s y parecía colgado | Prueba con un servidor falso que tarda 7 s | Aviso «Despertando la aldea…» a los 4 s | Corregido |
+| 31 | Al probar el botón de Google, la IA sobrescribió mi `.env.local` sin revisar que ya existía | La IA lo detectó y lo informó en el mismo momento | Recrear el archivo; desde entonces se revisa si un archivo existe antes de escribirlo | Lección registrada |
 
 **Un ejemplo de verificación contra la documentación:** para el sonido se usó `expo-audio`, porque desde el SDK 55 reemplazó a `expo-av`.
 
@@ -319,3 +342,7 @@ Vilai ya es más que una idea: tiene una aldea que crece, un backend persistente
 | 27 nov 2026 | Sonidos: 8 WAV generados por script en lugar de los MP3 vacíos | `scripts/generar-sonidos.mjs`, `src/audio/sfx.js` |
 | 27 nov 2026 | Informe "Mientras no estabas" | `src/game/informeAusencia.js`, `src/components/GameFeedback.js` |
 | 28 nov 2026 | Scripts de base de datos ejecutados en MongoDB Atlas con un usuario de permisos mínimos (`vilai_bd_user`), dos veces seguidas sin errores; capturas de consultas, índices y validación | `docs/img/bd/` |
+| 29 nov 2026 | Linaje de aldeanos: padres, difuntos, pantalla Linaje y sección Familia | `src/game/linaje.js`, `src/app/linaje.js` |
+| 29 nov 2026 | Notificaciones locales (almacén lleno, evento del año, tope de 8 h); paridad de IA corregida; íconos y splash propios; `test-results/` fuera del repo; wireframes regenerados | `src/game/pronostico.js`, `scripts/generar-iconos.mjs`, `scripts/generar-wireframes.mjs` |
+| 1 dic 2026 | Despliegue: API en Render y web en Vercel, conectadas a Atlas | https://vilai-six.vercel.app |
+| 1 dic 2026 | Login rediseñado, verificación de correo con Brevo, inicio con Google y política de privacidad | `src/screens/LoginScreen.js`, `backend/src/utils/correo.js`, `public/privacidad.html` |
