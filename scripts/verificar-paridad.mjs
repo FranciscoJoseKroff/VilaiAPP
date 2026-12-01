@@ -19,6 +19,13 @@ const { decidir: decidirIABack } = require('../backend/src/utils/cerebro.js');
 const { avanzarTiempo: avanzarTiempoBack, avanzarEdad: avanzarEdadBack } = require('../backend/src/utils/tiempo.js');
 const { efectosActivos: efectosActivosBack, RELIQUIAS: RELIQUIAS_BACK } = require('../backend/src/utils/investigacion.js');
 const { efectosActivos: efectosActivosFront, RELIQUIAS: RELIQUIAS_FRONT } = await import('../src/game/investigacion.js');
+const caracterFront = await import('../src/game/caracter.js');
+const caracterBack = require('../backend/src/utils/caracter.js');
+if (JSON.stringify(caracterFront.CARACTERES) !== JSON.stringify(caracterBack.CARACTERES)
+  || JSON.stringify(caracterFront.INCOMPATIBLES) !== JSON.stringify(caracterBack.INCOMPATIBLES)) {
+  throw new Error('El catálogo de carácter difiere entre front y back');
+}
+console.log(`OK: catálogo de carácter idéntico en front y back (${caracterFront.IDS_CARACTER.length} rasgos)`);
 
 const estaciones = {
   primavera: { generacion: 1, recursos: { comida: 1.10 } },

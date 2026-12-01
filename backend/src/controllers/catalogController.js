@@ -21,6 +21,7 @@ const {
   costoSiguienteNivel,
   tiempoSiguienteNivel,
 } = require('../utils/villageDefaults');
+const { CARACTERES } = require('../utils/caracter');
 
 // GET /api/catalogo — catálogo estático de edificios + constantes de balance.
 function obtenerCatalogo(req, res) {
@@ -40,6 +41,7 @@ function obtenerCatalogo(req, res) {
     duracionInvestigacionSegundos: DURACION_INVESTIGACION_SEGUNDOS,
     produccionTrabajador: PRODUCCION_TRABAJADOR,
     rasgosAldeano: RASGOS_ALDEANO,
+    caracteresAldeano: CARACTERES,
     capacidadesBase: CAPACIDADES_BASE,
     objetivosIA: OBJETIVOS_IA,
     topeObjetivo: TOPE_OBJETIVO,

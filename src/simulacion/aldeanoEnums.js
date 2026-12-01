@@ -25,6 +25,9 @@ export const RASGOS_ALDEANO = [
   'guardian',
 ];
 
+// Carácter (`aldeano.rasgos`): ids del catálogo de src/game/caracter.js.
+export { IDS_CARACTER as CARACTERES_ALDEANO } from '../game/caracter.js';
+
 export const TIPOS_EDIFICIO = [
   'aserradero',
   'granja',
