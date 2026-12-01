@@ -44,3 +44,22 @@ export function completarCaracter(rasgos, azar) {
   }
   return elegidos;
 }
+
+// Herencia al nacer: cada uno de los 2 rasgos se hereda de los padres con probabilidad 0,6;
+// si no, es un rasgo "propio" que ninguno de los padres tiene (si queda alguno compatible).
+// `azar(clave)` entrega un número en [0, 1) determinista para cada clave.
+export const PROBABILIDAD_HERENCIA_CARACTER = 0.6;
+
+export function heredarCaracter(rasgosPadres, azar) {
+  const herencia = [...new Set(rasgosPadres.flat().filter((id) => IDS_CARACTER.includes(id)))];
+  const elegidos = [];
+  for (let n = 0; n < CARACTERES_POR_ALDEANO; n += 1) {
+    const compatibles = IDS_CARACTER.filter((id) => elegidos.every((otro) => sonCompatibles(otro, id)));
+    const heredables = compatibles.filter((id) => herencia.includes(id));
+    const propios = compatibles.filter((id) => !herencia.includes(id));
+    const hereda = heredables.length && (azar(`hereda:${n}`) < PROBABILIDAD_HERENCIA_CARACTER || !propios.length);
+    const opciones = hereda ? heredables : (propios.length ? propios : compatibles);
+    elegidos.push(opciones[Math.floor(azar(`elige:${n}`) * opciones.length)]);
+  }
+  return elegidos;
+}

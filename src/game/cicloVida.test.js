@@ -237,9 +237,11 @@ test('linaje: los fallecidos pasan a difuntos con sus padres, sin repetirse y co
     ],
   };
   const siguiente = avanzarAnioVida(aldea);
-  assert.deepEqual(siguiente.difuntos, [{
+  const [{ rasgos, ...difunto }] = siguiente.difuntos;
+  assert.deepEqual(difunto, {
     linajeId: 'abuela', nombre: 'Rosa', rasgo: 'polivalente', padres: [], familiaId: 'familia-abuela', edadAnios: 70, fallecioAnio: 40,
-  }]);
+  });
+  assert.equal(rasgos.length, 2, 'el difunto conserva su carácter');
   // Quedan 2, así que llega un forastero sin padres para mantener el mínimo de 3.
   assert.deepEqual(siguiente.aldeanos.map((aldeano) => aldeano.linajeId), ['nieto', 'hija', 'forastero-40-0']);
   assert.deepEqual(siguiente.aldeanos[2].padres, []);

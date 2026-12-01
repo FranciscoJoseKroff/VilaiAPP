@@ -541,14 +541,14 @@ async function main() {
   const aldeaLinaje = await Aldea.create({
     usuario: new mongoose.Types.ObjectId(),
     aldeanos: [{ nombre: 'Hija', x: 0, y: 0, linajeId: 'nacimiento-7', padres: ['madre', 'padre'] }],
-    difuntos: [{ linajeId: 'madre', nombre: 'Madre', rasgo: 'hortelano', padres: [], edadAnios: 70, fallecioAnio: 9 }],
+    difuntos: [{ linajeId: 'madre', nombre: 'Madre', rasgo: 'hortelano', rasgos: ['valiente', 'gloton'], padres: [], edadAnios: 70, fallecioAnio: 9 }],
   });
   const linajeLeido = (await Aldea.findById(aldeaLinaje._id)).toObject();
   assert.strictEqual(linajeLeido.aldeanos[0].linajeId, 'nacimiento-7');
   assert.deepStrictEqual(linajeLeido.aldeanos[0].padres, ['madre', 'padre']);
   assert.deepStrictEqual(
     { ...linajeLeido.difuntos[0] },
-    { linajeId: 'madre', nombre: 'Madre', rasgo: 'hortelano', padres: [], edadAnios: 70, fallecioAnio: 9 }
+    { linajeId: 'madre', nombre: 'Madre', rasgo: 'hortelano', rasgos: ['valiente', 'gloton'], padres: [], edadAnios: 70, fallecioAnio: 9 }
   );
   await assert.rejects(
     Aldea.create({ usuario: new mongoose.Types.ObjectId(), aldeanos: [{ nombre: 'X', x: 0, y: 0, padres: ['a', 'b', 'c'] }] }),

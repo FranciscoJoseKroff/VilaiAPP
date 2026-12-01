@@ -93,3 +93,46 @@ test('asignación: la llegada por comida (sin _id) recibe linajeId y carácter e
   assert.deepEqual(enServidor.rasgos, enFront.rasgos);
   assert.equal(enServidor.linajeId, enFront.linajeId);
 });
+
+test('herencia: entre 55 % y 65 % de los rasgos de los hijos vienen de los padres, igual en front y back', async () => {
+  const { heredarCaracter, completarCaracter } = await import('./caracter.js');
+  const { aleatorio, semillaDe } = await import('./tiempo.js');
+  const semilla = semillaDe('aldea-herencia');
+  let heredados = 0;
+  let total = 0;
+  for (let i = 0; i < 2000; i += 1) {
+    const madre = completarCaracter([], (n) => aleatorio(semilla, `madre:${i}:${n}`));
+    const padre = completarCaracter([], (n) => aleatorio(semilla, `padre:${i}:${n}`));
+    const azar = (clave) => aleatorio(semilla, `hijo:${i}:${clave}`);
+    const hijo = heredarCaracter([madre, padre], azar);
+    assert(caracterValido(hijo), JSON.stringify(hijo));
+    assert.deepEqual(hijo, caracterBack.heredarCaracter([madre, padre], azar));
+    heredados += hijo.filter((id) => madre.includes(id) || padre.includes(id)).length;
+    total += hijo.length;
+  }
+  const proporcion = heredados / total;
+  assert(proporcion >= 0.55 && proporcion <= 0.65, `heredado: ${(proporcion * 100).toFixed(1)} %`);
+});
+
+test('herencia en un nacimiento real: el hijo recibe carácter y el difunto conserva el suyo', async () => {
+  const { avanzarAnioVida } = await import('./cicloVida.js');
+  const cicloBack = require('../../backend/src/utils/cicloVida.js');
+  const { aleatorio, semillaDe } = await import('./tiempo.js');
+  const id = 'aldea-nace-caracter';
+  // Busca un año en que haya nacimiento (25 % por año, determinista).
+  let anio = 2;
+  while (aleatorio(semillaDe(id), `nacimiento:probabilidad:${anio}`) >= 0.25) anio += 1;
+  const aldea = {
+    _id: id, ciclo: { dia: anio }, recursos: { comida: 200 }, poblacionMaxima: 4,
+    aldeanos: [
+      { _id: 'madre', nombre: 'Alba', edadAnios: 30, esperanza: 70, rasgos: ['valiente', 'gloton'] },
+      { _id: 'padre', nombre: 'Bruno', edadAnios: 31, esperanza: 75, rasgos: ['sociable', 'trabajador'] },
+      { _id: 'abuela', nombre: 'Rosa', edadAnios: 69, esperanza: 70, rasgos: ['inquieto', 'perezoso'] },
+    ],
+  };
+  const front = avanzarAnioVida(aldea, { capacidadComida: 250 });
+  assert.deepEqual(front, cicloBack.avanzarAnioVida(aldea, { capacidadComida: 250 }));
+  const hijo = front.aldeanos.find((a) => a.linajeId === `nacimiento-${anio}`);
+  assert(hijo && caracterValido(hijo.rasgos));
+  assert.deepEqual(front.difuntos.find((d) => d.linajeId === 'abuela').rasgos, ['inquieto', 'perezoso']);
+});

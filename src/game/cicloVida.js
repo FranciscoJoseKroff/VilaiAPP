@@ -1,5 +1,5 @@
 import { semillaDe, aleatorio } from './tiempo.js';
-import { caracterValido, completarCaracter } from './caracter.js';
+import { caracterValido, completarCaracter, heredarCaracter } from './caracter.js';
 
 export const CICLO_VIDA = Object.freeze({
   ninez: 6,
@@ -161,6 +161,8 @@ export function avanzarAnioVida(aldea, opciones = {}) {
       linajeId: fallecido.linajeId,
       nombre: fallecido.nombre || 'Un aldeano',
       rasgo: fallecido.rasgo || 'polivalente',
+      // El carácter queda registrado para contar la historia de la familia (herencia, biografía).
+      rasgos: fallecido.rasgos,
       padres: fallecido.padres,
       familiaId: fallecido.familiaId,
       edadAnios: fallecido.edadAnios,
@@ -232,6 +234,10 @@ export function avanzarAnioVida(aldea, opciones = {}) {
       trabajo: 'libre',
       modoTrabajo: 'automatico',
       rasgo,
+      rasgos: heredarCaracter(
+        [primerPadre.rasgos, segundoPadre.rasgos],
+        (clave) => aleatorio(semilla, `nacimiento:caracter:${anio}:${clave}`)
+      ),
       estado: 'descansando',
       pensamientoActual: 'Acaba de nacer.',
       objetivoEdificioId: null,

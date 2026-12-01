@@ -73,6 +73,8 @@ const difuntoSchema = new mongoose.Schema({
   linajeId: { type: String, required: true },
   nombre: { type: String, required: true },
   rasgo: { type: String },
+  // Carácter al morir (ver caracter.js); vacío en los difuntos anteriores a la fase A1.
+  rasgos: { type: [String], default: [] },
   padres: { type: [String], default: [] },
   familiaId: { type: String },
   edadAnios: { type: Number, min: 0 },
