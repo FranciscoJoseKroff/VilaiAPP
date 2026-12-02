@@ -3,4 +3,5 @@
 -heuristica del estado del sistema
 -el link de verificacion de correo no funciona
 -el boton de cerrar sesion no funciona
--
+-barra de sonido
+-mejorar el rendimiento de la escena de la aldea

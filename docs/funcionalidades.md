@@ -61,7 +61,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código en el commit 
 | Funcionalidad | Detalle | Dónde |
 |---|---|---|
 | Metas | 10 metas (5 principales, 4 secundarias, 1 periódica) con recompensas; cinta de la meta actual sobre la escena | `src/metas/metas.js`, `useMetas.js`, `PanelMetas.js`, `CintaMeta.js` |
-| Logros | 14 logros (primer hogar, defensor, forjador, cronista…); algunos dan reliquias | `backend/src/utils/logros.js`, `src/app/logros.js` |
+| Logros | 12 logros (primer hogar, defensor, forjador, cronista…); algunos dan reliquias | `backend/src/utils/logros.js`, `src/app/logros.js` |
 | Estadísticas | Contadores (eventos defendidos y aceptados, edificios, llegadas, investigaciones) y series por año con gráficos SVG | `src/game/estadisticas.js`, `src/app/estadisticas.js` |
 | Crónica | Registro de lo que pasa en la aldea, en una hoja plegable | `CronicaSheet.js` |
 | Onboarding | Tutorial inicial en un modal | `OnboardingModal.js` |
