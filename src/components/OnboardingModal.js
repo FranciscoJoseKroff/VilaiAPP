@@ -7,7 +7,7 @@ import { AppIcon } from './icons';
 const PASOS = [
   { icono: 'account-group', titulo: 'La aldea crece sola', texto: 'Los aldeanos llegan cuando juntan suficiente comida.' },
   { icono: 'home-variant', titulo: 'Construye casas', texto: 'Las casas aumentan la población máxima de tu aldea.' },
-  { icono: 'hammer-wrench', titulo: 'Mejora tus edificios', texto: 'Cada nivel cuesta 1,6 veces más que el anterior.' },
+  { icono: 'hammer-wrench', titulo: 'Mejora tus edificios', texto: 'Cada nivel cuesta un 15 % más que el anterior.' },
 ];
 
 export function OnboardingModal({ visible, onClose }) {
