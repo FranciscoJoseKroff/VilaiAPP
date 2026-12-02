@@ -18,7 +18,7 @@ export const ResourceChip = memo(function ResourceChip({ resource, amount = 0, c
   const animarCantidad = diferenciaAnterior / Math.max(1, capacidad) > 0.02;
   const advertencia = capacidad > 0 && porcentaje >= 0.8 && !lleno;
   const etiqueta = RESOURCE_ICONS[resource]?.label || resource;
-  const tasaTexto = `${rate >= 0 ? '+' : ''}${Number(rate).toFixed(1)}/s`;
+  const tasaTexto = `${rate >= 0 ? '+' : ''}${Number(rate).toFixed(1).replace('.', ',')}/s`;
   const factorEstacional = Number(seasonFactor ?? 1);
   const indicadorEstacional = factorEstacional !== 1 ? (factorEstacional > 1 ? '▲ por la estación' : '▼ por la estación') : '';
   const [cambioGrande, setCambioGrande] = useState(null);

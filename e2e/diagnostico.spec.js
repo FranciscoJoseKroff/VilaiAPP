@@ -42,15 +42,19 @@ test('un 400 de guardado no se confunde con desconexión ni entra en reintentos'
   await page.waitForTimeout(11_000);
   // Tras un 400 la app no reintenta el mismo guardado (eso solo pasa sin red, cada 1,5 s): vuelve al
   // último estado del servidor y el autoguardado normal sigue cada 5 s.
-  expect(momentosRechazo.length).toBeGreaterThanOrEqual(1);
-  momentosRechazo.slice(1).forEach((momento, indice) => {
-    expect(momento - momentosRechazo[indice]).toBeGreaterThanOrEqual(4000);
+  // El primer rechazo es el guardado manual al construir; el autoguardado corre cada 5 s con su propio
+  // reloj, así que el siguiente puede llegar entre 0 y 5 s después. Lo que no debe haber es un bucle de
+  // reintentos (cada 1,5 s): entre autoguardados rechazados pasan ~5 s.
+  expect(momentosRechazo.length).toBeGreaterThanOrEqual(2);
+  momentosRechazo.slice(2).forEach((momento, indice) => {
+    expect(momento - momentosRechazo[indice + 1]).toBeGreaterThanOrEqual(4000);
   });
   expect(resincronizaciones).toBeGreaterThanOrEqual(1);
 
   await page.getByRole('button', { name: 'Abrir ajustes' }).click();
   await expect(page.getByText('Conexión: Conectado')).toBeVisible();
-  await expect(page.getByText(/API 400: Datos de la aldea inválidos: aldeanos\.0\.estado tiene un valor no válido/)).toBeVisible();
+  // Cada rechazo queda en el diagnóstico (uno por autoguardado): basta con ver el primero.
+  await expect(page.getByText(/API 400: Datos de la aldea inválidos: aldeanos\.0\.estado tiene un valor no válido/).first()).toBeVisible();
   await expect(page.getByText('Sin conexión, reintentando...')).toBeHidden();
   expect(erroresPagina).toEqual([]);
 });

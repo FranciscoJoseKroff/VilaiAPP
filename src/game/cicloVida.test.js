@@ -301,3 +301,12 @@ test('al crecer, el pensamiento de niño se reemplaza (también en aldeas ya gua
   const cumple = avanzarAnioVida({ ...aldea, aldeanos: [{ _id: 'x', nombre: 'Rio', edadAnios: 5, esperanza: 70 }] });
   assert.equal(asegurarAldeaVida(cumple).aldeanos[0].pensamientoActual, 'Ya es adulto y busca dónde ayudar.');
 });
+
+test('nombreLibre no repite el nombre de alguien vivo y solo numera si se agotan los 40', async () => {
+  const { nombreLibre, NOMBRES_NACIMIENTO } = await import('./cicloVida.js');
+  assert.equal(nombreLibre(0, []), NOMBRES_NACIMIENTO[0]);
+  // Si el que toca está ocupado, pasa al siguiente libre (antes: «Ana 2»).
+  assert.equal(nombreLibre(0, [NOMBRES_NACIMIENTO[0]]), NOMBRES_NACIMIENTO[1]);
+  assert.equal(nombreLibre(0, [...NOMBRES_NACIMIENTO]), `${NOMBRES_NACIMIENTO[0]} 2`);
+  assert.equal(nombreLibre(0.999, [NOMBRES_NACIMIENTO.at(-1)]), NOMBRES_NACIMIENTO[0]);
+});

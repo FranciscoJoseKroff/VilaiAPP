@@ -5,7 +5,6 @@ import { useGame } from '../../context/GameContext';
 import { aportePorOficio, razonPrincipal } from '../../game/format';
 import { AppIcon } from '../../components/icons';
 import { useRouter } from 'expo-router';
-import { aldeanosStore } from '../../simulacion/villagerStore';
 import PixelPanel from '../../components/pixel/PixelPanel';
 import { AvatarAldeano } from '../../components/AvatarAldeano';
 import { EtapaVidaIcon, datosEtapaVida } from '../../components/EtapaVidaIcon';
@@ -28,6 +27,7 @@ const TRABAJOS = {
 const OFICIOS_RESUMEN = ['lenador', 'agricultor', 'minero', 'guardia', 'libre'];
 const FILTROS = ['todos', 'lenador', 'agricultor', 'minero', 'guardia', 'libre'];
 const SIN_ALDEANOS = [];
+const TIPOS_CRONICA_ALDEANOS = ['aldeano', 'nacimiento', 'fallecimiento', 'etapa_vida'];
 const FACTORES = [
   { id: 'necesidad', nombre: 'Necesidad', icono: 'alert-outline' },
   { id: 'saturacion', nombre: 'Saturación', icono: 'account-group' },
@@ -132,10 +132,13 @@ export default function AldeanosTab() {
     return () => window.removeEventListener('keydown', alPresionar);
   }, [seleccionado]);
   const [opcionExpandida, setOpcionExpandida] = useState(null);
-  const [cronicaAldeanos, setCronicaAldeanos] = useState(() => aldeanosStore.getCronica());
   const [cronicaAbierta, setCronicaAbierta] = useState(false);
   const aldeanos = game.aldea?.aldeanos || SIN_ALDEANOS;
-  useEffect(() => aldeanosStore.subscribe(() => setCronicaAldeanos(aldeanosStore.getCronica())), []);
+  // Entradas de la crónica guardada que hablan de aldeanos. Antes se leía la crónica de la simulación
+  // visual (solo bendiciones, se perdía al recargar) y en el año 45 seguía diciendo «empieza aquí».
+  const cronicaGuardada = game.aldea?.cronica;
+  const cronicaAldeanos = useMemo(() => (Array.isArray(cronicaGuardada) ? cronicaGuardada : [])
+    .filter((entrada) => TIPOS_CRONICA_ALDEANOS.includes(entrada.tipo)), [cronicaGuardada]);
 
   const contadores = aldeanos.reduce((total, aldeano) => {
     const oficio = aldeano.trabajo || 'libre';
@@ -217,11 +220,11 @@ export default function AldeanosTab() {
           <AppIcon name={cronicaAbierta ? 'chevron-up' : 'chevron-down'} size={22} color={theme.colors.acento} />
         </Pressable>
         {!cronicaAbierta ? null : cronicaAldeanos.length ? cronicaAldeanos.slice().reverse().slice(0, 50).map((entrada, indice) => (
-          <View key={`${entrada.fecha}-${indice}`} style={styles.chronicleEntry}>
+          <View key={`${entrada.anio}-${indice}`} style={styles.chronicleEntry}>
             {entrada.aldeano || entrada.tipo === 'aldeano' ? (
               <AvatarAldeano aldeano={{ nombre: entrada.texto.replace(/^Llegó\s+/i, '') }} indice={indice} size={32} />
             ) : <View style={styles.chronicleDot} />}
-            <Text style={styles.chronicleText}>{entrada.texto}</Text>
+            <Text style={styles.chronicleText}>{entrada.anio ? `Año ${entrada.anio} · ` : ''}{entrada.texto}</Text>
           </View>
         )) : <Text style={styles.chronicleEmpty}>La historia de los aldeanos empieza aquí.</Text>}
       </View>

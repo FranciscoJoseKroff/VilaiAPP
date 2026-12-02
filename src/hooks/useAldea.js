@@ -11,7 +11,7 @@ import { migrarInvestigacion } from '../game/migracionInvestigacion';
 import { incrementarContador } from '../game/estadisticas.js';
 import { aplicarLogros } from '../game/logros.js';
 import { estacionEn, semillaDe, aleatorio } from '../game/tiempo';
-import { NOMBRES_NACIMIENTO } from '../game/cicloVida';
+import { nombreLibre } from '../game/cicloVida';
 import { crearAldeanoVida, profesionDeTrabajo, sincronizarAldeanoConVida } from '../simulacion/mundo';
 import { aldeanosStore } from '../simulacion/villagerStore';
 import { simularAldeanos } from '../simulacion/simularAldeanos';
@@ -221,7 +221,8 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
         umbralPoblacion = Math.round(umbralPoblacion * factorCrecimiento * 10) / 10;
         const semilla = semillaDe(String(estado._id ?? estado.id ?? 'aldea'));
         const numeroLlegada = aldeanos.length;
-        const nombreNuevo = NOMBRES_NACIMIENTO[Math.floor(aleatorio(semilla, `nombre:${numeroLlegada}`) * NOMBRES_NACIMIENTO.length)];
+        // Sin repetir el nombre de alguien vivo (antes podían quedar dos «Lucas» iguales).
+        const nombreNuevo = nombreLibre(aleatorio(semilla, `nombre:${numeroLlegada}`), aldeanos.map((aldeano) => aldeano.nombre));
         const rasgos = Object.keys(catalogoRef.current?.rasgosAldeano || { polivalente: {} });
         aldeanos = [...aldeanos, {
           nombre: nombreNuevo,
@@ -311,7 +312,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     const actualizada = dispararEventoDelAnio(actual, catalogoRef.current || {});
     const nombresEvento = {
       bestias: 'Bestias en el lindero',
-      helada: 'Helada nocturna',
+      helada: 'Helada invernal',
       recaudador: 'Recaudador del camino',
     };
     return guardarAccionDemo(actualizada, `Evento del año: ${nombresEvento[actualizada.eventoNocturno.tipo]}`);

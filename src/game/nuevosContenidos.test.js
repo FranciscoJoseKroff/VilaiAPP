@@ -70,3 +70,11 @@ test('incendio solo selecciona aserraderos, casas y graneros para daño', () => 
   afectados.forEach((edificio) => { edificio.integridad -= 28; });
   assert.deepEqual(edificios.slice(3).map(({ integridad }) => integridad), [100, 100, 100]);
 });
+
+test('un evento solo daña los edificios que anuncia (sin objetivos, no daña nada)', () => {
+  const soloCasa = [{ tipoId: 'casa', integridad: 100 }];
+  // Helada: «Daño en granjas y hornos». Antes, sin granjas, dañaba la casa.
+  assert.deepEqual(seleccionarEdificiosAfectados(soloCasa, 'helada', {}), []);
+  assert.deepEqual(seleccionarEdificiosAfectados([...soloCasa, { tipoId: 'granja', integridad: 100 }], 'helada', {}).map((e) => e.tipoId), ['granja']);
+  assert.deepEqual(seleccionarEdificiosAfectados(soloCasa, 'bestias', {}).map((e) => e.tipoId), ['casa']);
+});

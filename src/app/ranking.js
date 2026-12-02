@@ -90,7 +90,13 @@ export default function RankingScreen() {
             #{FORMATO.format(tuPosicion.posicion)} · {tuPosicion.apodo} · {FORMATO.format(tuPosicion.valor)} {tipoActivo.unidad}
           </Text>
         ) : (
-          <Text style={styles.subtitle}>Aún no apareces. Elige un apodo y activa «Aparecer en el ranking» en Ajustes.</Text>
+          // Antes pedía «elige un apodo» aunque ya lo tuvieras (QA de compañeros). Una aldea de demostración
+          // (escenario o modo demo) nunca aparece, y eso también se explica.
+          <Text style={styles.subtitle}>
+            {game.aldea?.marcaDemo
+              ? 'Tu aldea es de demostración (escenario o modo demo), así que no entra al ranking.'
+              : 'Aún no apareces. Activa «Aparecer en el ranking» en Ajustes; si no tienes apodo, guárdalo primero.'}
+          </Text>
         )}
       </View>
 

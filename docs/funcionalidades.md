@@ -43,6 +43,8 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 ### Ciclo de vida, linaje y biografía
 - Etapas niño (hasta los 6 años), adulto y anciano (desde los 50); esperanza de vida de 62 a 82 años.
 - **Nacimientos** (25 % de probabilidad al año, deterministas) y **muertes**; los niños consumen comida. Se guardan los últimos 200 difuntos (`cicloVida.js`).
+- **Nombres:** banco de 40 nombres; un aldeano nuevo nunca repite el nombre de alguien vivo (`nombreLibre`, igual en front y servidor).
+- **Crónica de los aldeanos** en la pestaña Aldeanos: llegadas, nacimientos, muertes y cambios de etapa, con su año.
 - **Linaje:** árbol familiar con padres, hijos y fallecidos (pantalla `src/app/linaje.js`).
 - **Biografía:** texto generado sin azar ni LLM a partir de sus datos, su especialidad, su carácter (y de qué padre lo heredó), su familia y la crónica (`src/game/biografia.js`).
 
@@ -58,7 +60,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 - **1 año = 180 s**, con 4 estaciones: primavera (0–40 s, +comida), verano (40–80, +madera), otoño (80–120, +comida y trigo) e invierno (120–180, producción ×0,8).
 - **6 edades** elegidas de forma determinista: Calma, Abundancia, Hielo, Ceniza, Sombras y Descubrimientos. Cada una cambia la producción, el daño de los eventos, la eficacia de los guardias y qué eventos son más probables. Completar una edad entrega **1 reliquia**.
-- **Evento del año** al entrar al invierno: bestias, helada, recaudador o **incendio**. El jugador defiende (pagando recursos) o acepta el daño (`EventoModal.js`, `eventEffects.js`).
+- **Evento del año** al entrar al invierno (solo si la aldea ya tiene un edificio): bestias, helada invernal, recaudador o **incendio**. El jugador defiende (pagando recursos) o acepta el daño, que solo cae en los edificios que el evento anuncia (`EventoModal.js`, `eventEffects.js`).
 - La interfaz cambia de tono según la estación (`useTemaTiempo.js`).
 
 ## 5. Investigación
@@ -126,4 +128,4 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - Las 8 mejoras de `mejoras.txt` están aplicadas; el enlace de verificación de correo falta probarlo con un correo real.
 - Árbol de investigación **T4 a T8** (tiempo de investigación, doctrinas, refundar colonia) y la idea **E2** (voz de los aldeanos con LLM).
 - El APK con EAS Build.
-- Seguimiento del QA de la versión publicada: `docs/QA_VERCEL_2026-12-02.md`.
+- Seguimiento del QA: `docs/QA_VERCEL_2026-12-02.md` (versión publicada) y `docs/QA_LOCAL_2026-12-02.md` (pulido).

@@ -15,6 +15,8 @@ import { useProgramarAvisosAusencia } from '../servicios/notificaciones';
 // Para la crónica: "Se construyó la primera taberna" / "el primer molino".
 const EDIFICIOS_FEMENINOS = new Set(['granja', 'casa', 'mina', 'taberna', 'biblioteca', 'torreVigilancia']);
 const FORMATO_ENTERO = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 });
+// "¡Casa construida!" / "¡Molino construido!": el participio concuerda con el género del edificio.
+const participio = (tipoId, raiz) => `${raiz}${EDIFICIOS_FEMENINOS.has(tipoId) ? 'a' : 'o'}`;
 
 function aplicarDecisionesAutomaticas(aldea, catalogo) {
   if (!aldea) return aldea;
@@ -199,7 +201,7 @@ export function GameProvider({ children }) {
       edificios: [...aldea.edificios, nuevo],
     }, 'edificiosConstruidos'), game.catalogo?.logros);
     game.setAldea(actualizada);
-    setMensajeSeguro(`¡${info.nombre} construido!`);
+    setMensajeSeguro(`¡${info.nombre} ${participio(tipoId, 'construid')}!`);
     game.guardar(actualizada, auth.token);
   }
 
@@ -219,7 +221,7 @@ export function GameProvider({ children }) {
       if (info.efectoTasaSecundario) { const r = info.efectoTasaSecundario.recurso; const nueva = info.efectoTasaSecundario.base * nuevoNivel; tasas[r] = redondearADecima((tasas[r] || 0) - edificioActual.contribucionTasaSecundaria + nueva); edificio.contribucionTasaSecundaria = nueva; }
       if (info.efectoPoblacion) { const nueva = info.efectoPoblacion * nuevoNivel; poblacionMaxima += nueva - edificioActual.contribucionPoblacion; edificio.contribucionPoblacion = nueva; }
       const actualizada = aplicarLogros({ ...actual, recursos, tasasGeneracion: tasas, poblacionMaxima, edificios: actual.edificios.map((e) => e.tipoId === tipoId ? edificio : e) }, game.catalogo?.logros);
-      game.setAldea(actualizada); setMensajeSeguro(`¡${info.nombre} mejorado a Nivel ${nuevoNivel}!`); game.guardar(actualizada, auth.token);
+      game.setAldea(actualizada); setMensajeSeguro(`¡${info.nombre} ${participio(tipoId, 'mejorad')} a nivel ${nuevoNivel}!`); game.guardar(actualizada, auth.token);
     } catch (e) { setMensajeSeguro(e.message); }
   }
 
@@ -263,7 +265,7 @@ export function GameProvider({ children }) {
 
   const repararEdificio = useCallback((tipoId) => {
     const actual = game.aldeaRef.current; const edificio = actual?.edificios.find((e) => e.tipoId === tipoId); if (!actual || !edificio) return; const integridad = edificio.integridad ?? 100; if (integridad >= 100) return; const costo = { madera: Math.ceil((100 - integridad) / 20) * 8 }; if (!puedePagar(actual.recursos, costo)) { game.setMensaje('No hay madera suficiente para reparar el edificio.'); return; }
-    const recursos = { ...actual.recursos, madera: actual.recursos.madera - costo.madera }; const edificios = actual.edificios.map((e) => e.tipoId === tipoId ? { ...e, integridad: 100 } : e); const actualizada = { ...actual, recursos, edificios }; game.setAldea(actualizada); game.setMensaje(`${tipoId} reparado.`); game.guardar(actualizada, auth.token);
+    const recursos = { ...actual.recursos, madera: actual.recursos.madera - costo.madera }; const edificios = actual.edificios.map((e) => e.tipoId === tipoId ? { ...e, integridad: 100 } : e); const actualizada = { ...actual, recursos, edificios }; game.setAldea(actualizada); game.setMensaje(`${game.catalogo?.tiposEdificio?.[tipoId]?.nombre || tipoId} ${participio(tipoId, 'reparad')}.`); game.guardar(actualizada, auth.token);
   }, [auth.token, game]);
 
   const resolverEventoNocturno = useCallback((defender) => {
@@ -303,9 +305,12 @@ export function GameProvider({ children }) {
         afectados.forEach((objetivo) => {
           objetivo.integridad = Math.max(0, (objetivo.integridad ?? 100) - dano);
         });
-        resultado = `${afectados.map((objetivo) => `${objetivo.tipoId} al ${objetivo.integridad}%`).join(', ')} de integridad. Puedes repararlos.`;
+        // Nombre del catálogo y no el id interno («casa»); «repararla(s)/repararlo(s)» según cuántos y su género.
+        const nombres = afectados.map((objetivo) => `${game.catalogo?.tiposEdificio?.[objetivo.tipoId]?.nombre || objetivo.tipoId} al ${objetivo.integridad} %`);
+        const pronombre = `${afectados.every((objetivo) => EDIFICIOS_FEMENINOS.has(objetivo.tipoId)) ? 'la' : 'lo'}${afectados.length > 1 ? 's' : ''}`;
+        resultado = `Daños: ${nombres.join(', ')} de integridad. Puedes reparar${pronombre} en Construir.`;
       } else {
-        resultado = 'No había edificios vulnerables que pudieran alcanzar las llamas.';
+        resultado = 'No había edificios que el evento pudiera dañar.';
       }
     } else {
       // Se informa lo que de verdad se perdió: antes decía "Perdiste 15 madera" aunque hubiera 0.

@@ -137,7 +137,9 @@ async function guardarAldea(req, res) {
 
     res.json({ aldea });
   } catch (error) {
-    if (error instanceof mongoose.Error.ValidationError) {
+    // CastError: un campo con un tipo imposible (p. ej. un edificio que no es objeto). Es un error del
+    // cliente, igual que una validación: antes respondía 500 (visto en los logs de producción).
+    if (error instanceof mongoose.Error.ValidationError || error instanceof mongoose.Error.CastError) {
       console.error('Error de validación al guardar la aldea:', error.message);
       return res.status(400).json({ error: 'Datos de la aldea inválidos', detalle: error.message });
     }

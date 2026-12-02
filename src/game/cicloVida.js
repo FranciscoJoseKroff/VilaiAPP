@@ -18,7 +18,28 @@ export const RASGOS_NACIMIENTO = Object.freeze([
 export const NOMBRES_NACIMIENTO = Object.freeze([
   'Ana', 'Pedro', 'Sofía', 'Lucas', 'Valentina',
   'Mateo', 'Camila', 'Diego', 'Javiera', 'Tomás',
+  'Isidora', 'Benjamín', 'Florencia', 'Vicente', 'Martina',
+  'Joaquín', 'Antonia', 'Agustín', 'Catalina', 'Matías',
+  'Fernanda', 'Cristóbal', 'Josefa', 'Gaspar', 'Trinidad',
+  'Emilia', 'Felipe', 'Renata', 'Ignacio', 'Amanda',
+  'Bastián', 'Constanza', 'Gabriel', 'Rocío', 'Simón',
+  'Elena', 'Nicolás', 'Paz', 'Andrés', 'Olivia',
 ]);
+
+// Nombre para un aldeano nuevo: parte de una posición del banco (azar en [0, 1), determinista) y toma el
+// primero que no use nadie vivo. Antes eran 10 nombres con sufijo («Lucas 2») y se repetían enseguida.
+// Solo si los 40 están ocupados se agrega un número.
+export function nombreLibre(azar, ocupados) {
+  const usados = new Set(ocupados);
+  const inicio = Math.floor(azar * NOMBRES_NACIMIENTO.length);
+  for (let paso = 0; paso < NOMBRES_NACIMIENTO.length; paso += 1) {
+    const nombre = NOMBRES_NACIMIENTO[(inicio + paso) % NOMBRES_NACIMIENTO.length];
+    if (!usados.has(nombre)) return nombre;
+  }
+  let sufijo = 2;
+  while (usados.has(`${NOMBRES_NACIMIENTO[inicio]} ${sufijo}`)) sufijo += 1;
+  return `${NOMBRES_NACIMIENTO[inicio]} ${sufijo}`;
+}
 // shortcut: se guardan los últimos 200 difuntos; subir el tope si las partidas largas lo necesitan.
 export const MAX_DIFUNTOS = 200;
 export const NOMBRES_ETAPA = Object.freeze({
@@ -209,15 +230,7 @@ export function avanzarAnioVida(aldea, opciones = {}) {
       : RASGOS_NACIMIENTO[
         Math.floor(aleatorio(semilla, `nacimiento:rasgo:${anio}`) * RASGOS_NACIMIENTO.length)
       ];
-    const nombreBase = NOMBRES_NACIMIENTO[
-      Math.floor(aleatorio(semilla, `nacimiento:nombre:${anio}`) * NOMBRES_NACIMIENTO.length)
-    ];
-    let nombre = nombreBase;
-    let sufijo = 2;
-    while (resultado.aldeanos.some((aldeano) => aldeano.nombre === nombre)) {
-      nombre = `${nombreBase} ${sufijo}`;
-      sufijo += 1;
-    }
+    const nombre = nombreLibre(aleatorio(semilla, `nacimiento:nombre:${anio}`), resultado.aldeanos.map((aldeano) => aldeano.nombre));
     const id = `nacimiento-${anio}`;
     const recienNacido = {
       id,
@@ -257,15 +270,7 @@ export function avanzarAnioVida(aldea, opciones = {}) {
     const llegadasNecesarias = 3 - resultado.aldeanos.length;
     for (let indice = 0; indice < llegadasNecesarias; indice += 1) {
       const identidad = `forastero-${anio}-${indice}`;
-      const nombreBase = NOMBRES_NACIMIENTO[
-        Math.floor(aleatorio(semilla, `forastero:nombre:${anio}:${indice}`) * NOMBRES_NACIMIENTO.length)
-      ];
-      let nombre = nombreBase;
-      let sufijo = 2;
-      while (resultado.aldeanos.some((aldeano) => aldeano.nombre === nombre)) {
-        nombre = `${nombreBase} ${sufijo}`;
-        sufijo += 1;
-      }
+      const nombre = nombreLibre(aleatorio(semilla, `forastero:nombre:${anio}:${indice}`), resultado.aldeanos.map((aldeano) => aldeano.nombre));
       const rasgo = RASGOS_NACIMIENTO[
         Math.floor(aleatorio(semilla, `forastero:rasgo:${anio}:${indice}`) * RASGOS_NACIMIENTO.length)
       ];

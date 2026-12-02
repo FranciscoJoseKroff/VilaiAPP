@@ -182,7 +182,7 @@ const ARBOL_INVESTIGACION = [
 ];
 const EVENTOS_NOCTURNOS = {
   bestias: { nombre: 'Bestias en el lindero', costoDefensa: { madera: 20, comida: 10 }, dano: 24 },
-  helada: { nombre: 'Helada nocturna', costoDefensa: { madera: 25 }, dano: 20 },
+  helada: { nombre: 'Helada invernal', costoDefensa: { madera: 25 }, dano: 20 },
   recaudador: { nombre: 'Recaudador del camino', costoDefensa: { comida: 15, madera: 10 }, dano: 0, perdidaMadera: 20 },
   incendio: { nombre: 'Incendio', descripcion: 'Las llamas amenazan el aserradero, las casas y el granero.', costoDefensa: { madera: 30 }, dano: 28, edificiosObjetivo: ['aserradero', 'casa', 'granero'] },
 };

@@ -118,11 +118,11 @@ export function describirEdificio(info) {
       .join(' · ')} por nivel`;
   }
   if (info.receta) {
-    return `${nombres[info.receta.entrada]} → ${nombres[info.receta.salida]} · ${info.receta.tasa}/s por nivel`;
+    return `${nombres[info.receta.entrada]} → ${nombres[info.receta.salida]} · ${numeroBonito(info.receta.tasa)}/s por nivel`;
   }
   if (info.produccionPorMinero) return 'Los mineros consumen pan para extraer hierro.';
   if (info.efectoTasaSecundario) return `Produce ${info.efectoTasa.recurso} y ${info.efectoTasaSecundario.recurso}.`;
-  if (info.efectoTasa) return `Produce ${info.efectoTasa.recurso} · ${info.efectoTasa.base}/s por nivel`;
+  if (info.efectoTasa) return `Produce ${info.efectoTasa.recurso} · ${numeroBonito(info.efectoTasa.base)}/s por nivel`;
   if (info.efectoPoblacion) return `Aumenta la población máxima en ${info.efectoPoblacion} por nivel.`;
   return 'Desbloquea investigación para la aldea.';
 }
@@ -136,10 +136,10 @@ export function aportePorOficio(aldeano, aldea, catalogo, capacidades) {
   const produccion = catalogo.produccionTrabajador ?? 0.2;
 
   if (trabajo === 'lenador') {
-    return `+${(produccion * (1 + bono)).toFixed(2)} madera/s`;
+    return `+${numeroBonito(produccion * (1 + bono))} madera/s`;
   }
   if (trabajo === 'agricultor') {
-    return `+${(produccion * (1 + bono)).toFixed(2)} comida/s`;
+    return `+${numeroBonito(produccion * (1 + bono))} comida/s`;
   }
   if (trabajo === 'minero') {
     const mina = aldea.edificios.find((edificio) => edificio.tipoId === 'mina');
@@ -148,14 +148,14 @@ export function aportePorOficio(aldeano, aldea, catalogo, capacidades) {
     if ((aldea.recursos.hierro || 0) >= capacidades.hierro) return 'Almacén de hierro lleno';
     const receta = catalogo.tiposEdificio.mina.produccionPorMinero;
     const metalurgia = efectosActivos(aldea, catalogo.arbol || []).multiplicadorRecurso.hierro || 1;
-    return `+${(receta.produccion * mina.nivel * (1 + bono) * metalurgia).toFixed(2)} hierro/s`;
+    return `+${numeroBonito(receta.produccion * mina.nivel * (1 + bono) * metalurgia)} hierro/s`;
   }
   return 'Sin producción directa';
 }
 
 export function textoTasa(tasa, estaLleno) {
   if (estaLleno && tasa === 0) return 'Almacén lleno';
-  return `${tasa > 0 ? '+' : ''}${tasa.toFixed(1)}/s`;
+  return `${tasa > 0 ? '+' : ''}${tasa.toFixed(1).replace('.', ',')}/s`;
 }
 
 export function razonPrincipal(decision, catalogo = {}) {

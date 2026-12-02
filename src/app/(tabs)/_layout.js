@@ -224,7 +224,8 @@ const styles = StyleSheet.create({
   brandMark: { alignItems: 'center', gap: theme.spacing[16] }, brandText: { color: theme.colors.acento, fontSize: theme.typography.sizes.hero, fontWeight: theme.typography.weights.heavy, letterSpacing: 6 }, loadingMessage: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, textAlign: 'center', maxWidth: 320 },
   gear: { position: 'absolute', top: 8, right: 12, zIndex: 30, width: 44, height: 44, borderRadius: theme.radius[16], alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.superficieAlta, borderWidth: 1, borderColor: theme.colors.borde },
   gearText: { color: theme.colors.textoPrimario, fontSize: 20 },
-  demoBadgeContainer: { position: 'absolute', top: 8, left: 0, right: 0, zIndex: 30, alignItems: 'center' },
+  // Abajo a la izquierda, sobre la cinta de metas: arriba tapaba la estación y el año del HUD en teléfonos.
+  demoBadgeContainer: { position: 'absolute', left: 12, bottom: 140, zIndex: 30 },
   demoBadge: { overflow: 'hidden', borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.acento, backgroundColor: theme.colors.superficie, color: theme.colors.acento, fontSize: theme.typography.sizes.small, fontWeight: theme.typography.weights.bold, paddingHorizontal: theme.spacing[12], paddingVertical: theme.spacing[8] },
   tabBar: { backgroundColor: theme.colors.superficie, borderTopColor: theme.colors.borde, height: 72, paddingTop: 6, paddingBottom: 8 },
   tabLabel: { fontSize: 14, fontWeight: theme.typography.weights.semibold },

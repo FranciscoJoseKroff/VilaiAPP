@@ -9,7 +9,7 @@ export function EncabezadoPestana({ titulo, detalle }) {
     <View style={styles.encabezado}>
       <View style={styles.filaTitulo}>
         <Text accessibilityRole="header" style={styles.titulo} numberOfLines={1}>{titulo}</Text>
-        {detalle ? <Text style={styles.detalle} numberOfLines={1}>{detalle}</Text> : null}
+        {detalle ? <Text style={styles.detalle}>{detalle}</Text> : null}
       </View>
       <FilaRecursos />
     </View>
@@ -31,7 +31,8 @@ export const estilosEncabezado = StyleSheet.create({
 
 const styles = StyleSheet.create({
   encabezado: estilosEncabezado.franja,
-  filaTitulo: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8], paddingRight: 52 },
-  titulo: { fontFamily: theme.typography.titulo.fontFamily, fontSize: 16, lineHeight: 24, color: theme.colors.textoPrimario, flexShrink: 1 },
-  detalle: { ...theme.typography.cuerpo, color: theme.colors.textoSecundario, flexShrink: 1 },
+  // flexWrap: en teléfonos angostos el detalle baja a otra línea en vez de cortar el título («Aldean…»).
+  filaTitulo: { minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.spacing[8], paddingRight: 52 },
+  titulo: { fontFamily: theme.typography.titulo.fontFamily, fontSize: 16, lineHeight: 24, color: theme.colors.textoPrimario },
+  detalle: { ...theme.typography.cuerpo, color: theme.colors.textoSecundario },
 });

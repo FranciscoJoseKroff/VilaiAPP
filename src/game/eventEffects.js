@@ -3,5 +3,7 @@ export function seleccionarEdificiosAfectados(edificios, tipoEvento, evento) {
   const objetivos = evento?.edificiosObjetivo
     || (tipoEvento === 'helada' ? ['granja', 'horno'] : ['casa', 'aserradero', 'mina']);
   const vulnerables = lista.filter((edificio) => objetivos.includes(edificio.tipoId));
-  return tipoEvento === 'incendio' ? vulnerables : [vulnerables[0] || lista[0]].filter(Boolean);
+  // Solo daña los edificios que el evento anuncia. Antes, si no había ninguno, dañaba el primero de la
+  // lista (una helada sin granjas rompía la casa, aunque el aviso dijera «Daño en granjas y hornos»).
+  return tipoEvento === 'incendio' ? vulnerables : vulnerables.slice(0, 1);
 }

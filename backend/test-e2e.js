@@ -292,6 +292,14 @@ async function main() {
   assert.match(recursosExcesivos.body.error, /capacidad actual/);
   console.log('OK: anti-trampas rechaza avances de años y recursos fuera de capacidad');
 
+  // Datos con tipos imposibles (vistos en producción): 400 con el detalle, no 500.
+  for (const campo of ['edificios', 'aldeanos']) {
+    const malFormado = await put('/api/aldea', { ...guardado.body.aldea, [campo]: ['no soy un objeto'] }, token);
+    assert.strictEqual(malFormado.status, 400, `${campo}: ${malFormado.status}`);
+    assert.match(malFormado.body.error, /Datos de la aldea inválidos/);
+  }
+  console.log('OK: un guardado con tipos imposibles responde 400');
+
   const decisionPrueba = {
     anio: 2,
     segundos: 120,
