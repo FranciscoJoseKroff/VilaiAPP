@@ -152,14 +152,15 @@ export default function AldeanosTab() {
     game.ponerTodosAuto();
   };
 
+  // Solo abre la ficha de esta pestaña. Antes también saltaba al mapa (/?villager=…) y quedaban
+  // dos fichas abiertas a la vez; la de la escena se abre tocando al aldeano en el mapa.
   const abrirAldea = useCallback((aldeano, indice) => {
-    router.push({ pathname: '/', params: { villager: String(aldeano._id || aldeano.id || indice) } });
     setSeleccionado({ aldeano, indice });
     const elegida = aldeano.decision?.elegida;
     setOpcionExpandida(elegida && elegida !== 'libre'
       ? elegida
       : aldeano.decision?.opciones?.[0]?.trabajo || null);
-  }, [router]);
+  }, []);
 
   const nombreRasgo = (aldeano) => game.catalogo.rasgosAldeano?.[aldeano.rasgo]?.nombre || 'Polivalente';
   const efectoRasgo = (aldeano) => {
