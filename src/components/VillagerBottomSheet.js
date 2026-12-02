@@ -1,5 +1,5 @@
-import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { theme } from '../theme';
 import { AppIcon } from './icons';
@@ -26,6 +26,14 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
     cerrar: () => sheet.current?.close(),
   }), []);
 
+  // En web, Escape cierra la hoja (antes solo se cerraba arrastrándola hacia abajo).
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !aldeano) return undefined;
+    const alPresionar = (evento) => { if (evento.key === 'Escape') sheet.current?.close(); };
+    window.addEventListener('keydown', alPresionar);
+    return () => window.removeEventListener('keydown', alPresionar);
+  }, [aldeano]);
+
   if (!aldeano) return null;
   const necesidades = aldeano.necesidades || {};
   const especialidad = catalogo?.rasgosAldeano?.[aldeano.rasgo]?.nombre;
@@ -42,6 +50,9 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
         <View style={styles.header}>
           <AvatarAldeano aldeano={aldeano} size={64} />
           <Text style={styles.name}>{aldeano.nombre || 'Aldeano'}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cerrar la ficha del aldeano" style={styles.cerrar} onPress={() => sheet.current?.close()}>
+            <AppIcon name="close" size={24} color={theme.colors.textoPrimario} />
+          </Pressable>
         </View>
         {/* Etiqueta propia: sin ella el lector leía «19 años · · Sin oficio» (el ícono y la etapa quedaban fuera). */}
         <Text style={styles.meta} accessibilityLabel={`${edad} años, ${datosEtapaVida(aldeano).nombre}, ${nombreProfesion}`}>{edad} años · <EtapaVidaIcon aldeano={aldeano} mostrarNombre /> · {nombreProfesion}</Text>
@@ -70,10 +81,11 @@ const styles = StyleSheet.create({
   handle: { backgroundColor: theme.colors.borde, width: 44 },
   content: { paddingHorizontal: theme.spacing[16], paddingBottom: theme.spacing[32] },
   header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[12], minHeight: 64 },
-  name: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.title, fontWeight: theme.typography.weights.bold },
+  name: { flex: 1, color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.title, fontWeight: theme.typography.weights.bold },
+  cerrar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10] },
   meta: { color: theme.colors.textoSecundario, marginTop: 4 },
   especialidad: { color: theme.colors.acento, fontWeight: theme.typography.weights.bold, fontSize: theme.typography.sizes.normal, marginTop: theme.spacing[12] },
-  activityTitle: { color: theme.colors.acento, fontWeight: theme.typography.weights.bold, marginTop: theme.spacing[20] },
+  activityTitle: { color: theme.colors.acento, fontWeight: theme.typography.weights.bold, marginTop: theme.spacing[24] },
   activity: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, marginTop: 8, borderRadius: theme.radius[10], backgroundColor: theme.colors.superficieAlta, padding: 10 },
   activityText: { flex: 1, color: theme.colors.textoPrimario },
   bar: { marginTop: theme.spacing[12] },
@@ -82,7 +94,7 @@ const styles = StyleSheet.create({
   barValue: { color: theme.colors.textoPrimario },
   track: { height: 8, marginTop: 4, overflow: 'hidden', borderRadius: 4, backgroundColor: theme.colors.borde },
   fill: { height: '100%', borderRadius: 4 },
-  section: { color: theme.colors.acento, fontWeight: theme.typography.weights.bold, marginTop: theme.spacing[20], marginBottom: 8 },
+  section: { color: theme.colors.acento, fontWeight: theme.typography.weights.bold, marginTop: theme.spacing[24], marginBottom: 8 },
   jobs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   jobActive: { borderColor: theme.colors.acento, backgroundColor: theme.colors.superficieAlta },
   jobText: { color: theme.colors.textoPrimario },

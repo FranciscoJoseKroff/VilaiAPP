@@ -9,6 +9,7 @@ import InvestigacionBottomSheet from '../../components/InvestigacionBottomSheet'
 import { EncabezadoPestana } from '../../components/EncabezadoPestana';
 import { efectoDescripcion, formatearCosto, textoRequisito } from '../../game/format';
 import { costoDe, efectosActivos, nivelDe, puedeInvestigar } from '../../game/investigacion';
+export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
 const RAMAS = [
   { id: 'economia', nombre: 'Economía', color: theme.colors.exito },

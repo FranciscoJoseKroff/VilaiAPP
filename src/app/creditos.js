@@ -2,6 +2,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { router } from 'expo-router';
 import { theme } from '../../theme';
 import { CREDITOS } from '../data/creditos';
+export { ErrorPantalla as ErrorBoundary } from '../components/ErrorBoundaryGlobal';
 
 function CreditosCategoria({ titulo, elementos }) {
   return (
@@ -25,6 +26,7 @@ function CreditosCategoria({ titulo, elementos }) {
 }
 
 export default function CreditosScreen() {
+  if (typeof window !== 'undefined' && window.location.search.includes('fallarPrueba')) throw new Error('fallo de prueba QA'); // TEMPORAL
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Pressable accessibilityRole="button" accessibilityLabel="Volver a ajustes" onPress={() => router.back()}>

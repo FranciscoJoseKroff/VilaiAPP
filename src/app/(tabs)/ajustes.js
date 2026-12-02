@@ -13,6 +13,7 @@ import { CALIDADES_GRAFICAS } from '../../game/calidadGrafica';
 import { DiagnosticoPanel } from '../../components/DiagnosticoPanel';
 import { HerramientasPartida } from '../../components/HerramientasPartida';
 import { useAvisosAusencia } from '../../servicios/notificaciones';
+export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
 const NIVELES_VOLUMEN = ['bajo', 'medio', 'alto'];
 const ESCENARIOS_PRESENTACION = [

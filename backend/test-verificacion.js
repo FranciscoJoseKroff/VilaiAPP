@@ -79,9 +79,22 @@ async function main() {
   const reenvio = await fetch(`${base}/reenviar-verificacion`, json({}, otro.token));
   assert.deepStrictEqual(await reenvio.json(), { emailVerificado: false, enviado: true });
   assert.notStrictEqual(enviados[2].enlace, enviados[1].enlace);
-  assert.strictEqual((await fetch(enviados[1].enlace)).status, 400, 'el enlace anterior deja de servir');
+  assert.strictEqual((await fetch(enviados[1].enlace)).status, 400, 'el enlace vencido sigue vencido tras reenviar');
   assert.strictEqual((await fetch(enviados[2].enlace)).status, 200);
   console.log('OK: el enlace vence a las 24 h y el reenvío entrega uno nuevo');
+
+  // 4b. Tras reenviar, el enlace del primer correo (aún vigente) también verifica, y después ninguno sirve.
+  const eva = await (await fetch(`${base}/registro`, json({ email: 'eva@ejemplo.cl', password: '123456' }))).json();
+  await esperarCorreos(4);
+  await Usuario.updateOne({ email: 'eva@ejemplo.cl' }, { $set: { ultimoEnvioVerificacion: new Date(Date.now() - 120000) } });
+  assert.deepStrictEqual(await (await fetch(`${base}/reenviar-verificacion`, json({}, eva.token))).json(), { emailVerificado: false, enviado: true });
+  await esperarCorreos(5);
+  assert.strictEqual((await fetch(enviados[3].enlace)).status, 200, 'el enlace del primer correo sigue sirviendo');
+  assert.strictEqual((await perfil(eva.token)).emailVerificado, true);
+  assert.strictEqual((await fetch(enviados[4].enlace)).status, 400, 'ya verificado: el enlace nuevo no sirve');
+  const evaGuardada = await Usuario.findOne({ email: 'eva@ejemplo.cl' }).select('+verificacionTokensAnteriores').lean();
+  assert.strictEqual(evaGuardada.verificacionTokensAnteriores, undefined);
+  console.log('OK: tras reenviar, el enlace anterior aún vigente también verifica');
 
   // 5. Si Brevo falla o no está configurado, el registro igual funciona.
   brevoFalla = true;

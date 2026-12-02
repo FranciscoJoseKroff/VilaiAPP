@@ -12,6 +12,7 @@ import PixelBar from '../../components/pixel/PixelBar';
 import PixelButton from '../../components/pixel/PixelButton';
 import { EncabezadoPestana } from '../../components/EncabezadoPestana';
 import { AppIcon } from '../../components/icons';
+export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
 export default function ConstruirTab() {
   const game = useGame();

@@ -17,7 +17,9 @@ import { CelebracionParticulas } from './CelebracionParticulas';
 
 const LAST_ACTIVE_KEY = 'vilai_last_active';
 
-export function GameFeedback() {
+// `enPausa`: mientras el tutorial está abierto no se abre ningún otro modal.
+// Orden: tutorial → informe «Mientras no estabas» → evento del año (antes se apilaban los tres).
+export function GameFeedback({ enPausa = false }) {
   const game = useGame();
   const toast = useToast();
   const haptics = useHapticsFeedback();
@@ -146,12 +148,12 @@ export function GameFeedback() {
   }, [game.mensaje]);
 
   useEffect(() => {
-    if (!game.resumenOffline || offlineHandled.current) return;
+    if (enPausa || !game.resumenOffline || offlineHandled.current) return;
     if (!armarInformeAusencia({ resumenTiempo: game.resumenTiempo, resumenOffline: game.resumenOffline }).mostrar) return;
     offlineHandled.current = true;
     const temporizador = setTimeout(() => setOfflineVisible(true), 0);
     return () => clearTimeout(temporizador);
-  }, [game.resumenOffline, game.resumenTiempo]);
+  }, [enPausa, game.resumenOffline, game.resumenTiempo]);
 
   useEffect(() => {
     if (!offlineVisible || !game.resumenOffline?.logrosDesbloqueados?.length) return;
@@ -218,7 +220,7 @@ export function GameFeedback() {
   return <>
     {game.error?.startsWith('Sin conexión') ? <View style={styles.network}><AppIcon name="wifi-off" size={16} color={theme.colors.aviso} /><Text style={styles.networkText}>{game.error}</Text></View> : null}
     <EventoModal
-      visible={Boolean(eventoActual && eventoModal)}
+      visible={Boolean(eventoActual && eventoModal && !offlineVisible && !enPausa)}
       tipo={tipoModal}
       evento={eventoModal}
       recursos={game.aldea?.recursos || {}}

@@ -5,6 +5,7 @@ import { theme } from '../../theme';
 import { AppIcon } from '../components/icons';
 import { useGame } from '../context/GameContext';
 import { apiFetch } from '../api/client';
+export { ErrorPantalla as ErrorBoundary } from '../components/ErrorBoundaryGlobal';
 
 const TIPOS = [
   { id: 'anios', titulo: 'Años', unidad: 'años' },

@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   subtitle: { color: theme.colors.textoPrimario, fontWeight: theme.typography.weights.bold, marginTop: theme.spacing[16], marginBottom: theme.spacing[8] },
   label: { color: theme.colors.textoSecundario, marginTop: theme.spacing[4] },
   value: { color: theme.colors.textoPrimario },
-  errorLine: { color: theme.colors.aviso, fontSize: theme.typography.sizes.small, marginTop: theme.spacing[6] },
+  errorLine: { color: theme.colors.aviso, fontSize: theme.typography.sizes.small, marginTop: theme.spacing[8] },
   action: { minHeight: 44, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[10], padding: theme.spacing[8], marginTop: theme.spacing[12] },
   actionText: { color: theme.colors.textoPrimario, fontWeight: theme.typography.weights.bold },
   copy: { minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.acento, borderRadius: theme.radius[10], padding: theme.spacing[12], marginTop: theme.spacing[16] },

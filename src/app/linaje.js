@@ -7,6 +7,7 @@ import { arbolLinaje } from '../game/linaje';
 import { NOMBRES_ETAPA, etapaVida } from '../game/cicloVida';
 import { AvatarAldeano } from '../components/AvatarAldeano';
 import { AppIcon } from '../components/icons';
+export { ErrorPantalla as ErrorBoundary } from '../components/ErrorBoundaryGlobal';
 
 // Más allá de esta profundidad la sangría deja de crecer, para que no se aplaste en un teléfono.
 const SANGRIA_MAXIMA = 5;

@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../../theme';
 import { useGame } from '../../context/GameContext';
 import { aportePorOficio, razonPrincipal } from '../../game/format';
@@ -14,6 +14,7 @@ import { EncabezadoPestana } from '../../components/EncabezadoPestana';
 import { FamiliaAldeano } from '../../components/FamiliaAldeano';
 import { BiografiaAldeano } from '../../components/BiografiaAldeano';
 import { CaracterAldeano } from '../../components/CaracterAldeano';
+export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
 const TRABAJOS = {
   automatico: { nombre: 'Auto', icono: 'robot-outline' },
@@ -123,6 +124,13 @@ export default function AldeanosTab() {
   const router = useRouter();
   const [filtro, setFiltro] = useState('todos');
   const [seleccionado, setSeleccionado] = useState(null);
+  // En web el Modal no se cierra con Escape por sí solo.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !seleccionado) return undefined;
+    const alPresionar = (evento) => { if (evento.key === 'Escape') setSeleccionado(null); };
+    window.addEventListener('keydown', alPresionar);
+    return () => window.removeEventListener('keydown', alPresionar);
+  }, [seleccionado]);
   const [opcionExpandida, setOpcionExpandida] = useState(null);
   const [cronicaAldeanos, setCronicaAldeanos] = useState(() => aldeanosStore.getCronica());
   const [cronicaAbierta, setCronicaAbierta] = useState(false);
@@ -302,7 +310,12 @@ export default function AldeanosTab() {
           >
             <View style={styles.handle} />
             {aldeanoSeleccionado ? <>
-              <Text style={styles.sheetName} numberOfLines={2} ellipsizeMode="tail">{aldeanoSeleccionado.nombre}</Text>
+              <View style={styles.sheetHeader}>
+                <Text style={styles.sheetName} numberOfLines={2} ellipsizeMode="tail">{aldeanoSeleccionado.nombre}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Cerrar la ficha del aldeano" style={styles.sheetClose} onPress={() => setSeleccionado(null)}>
+                  <AppIcon name="close" size={24} color={theme.colors.textoPrimario} />
+                </Pressable>
+              </View>
               <Text style={styles.thought}>“{aldeanoSeleccionado.pensamientoActual || 'Disfrutando del poblado.'}”</Text>
               <Text style={styles.sheetSection}>Especialidad: {nombreRasgo(aldeanoSeleccionado)}</Text>
               <Text style={styles.traitEffect}>{efectoRasgo(aldeanoSeleccionado)}</Text>
@@ -399,7 +412,7 @@ export default function AldeanosTab() {
 }
 
 const styles = StyleSheet.create({
-  linajeButton: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: theme.spacing[12], marginBottom: theme.spacing[12], borderRadius: theme.radius[12], borderWidth: 1, borderColor: theme.colors.borde, backgroundColor: theme.colors.superficie },
+  linajeButton: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: theme.spacing[12], marginBottom: theme.spacing[12], borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.borde, backgroundColor: theme.colors.superficie },
   linajeText: { flex: 1, color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },
   screen: { flex: 1, backgroundColor: theme.colors.fondo },
   listContent: { padding: theme.spacing[12], paddingBottom: 88 },
@@ -431,7 +444,9 @@ const styles = StyleSheet.create({
   progressHeading: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', marginTop: theme.spacing[16] }, progressLabel: { color: theme.colors.textoPrimario, fontSize: 14, fontWeight: theme.typography.weights.bold }, progressValue: { color: theme.colors.textoSecundario, fontSize: 14 }, progressTrack: { alignSelf: 'stretch', height: 8, borderRadius: theme.radius[6], backgroundColor: theme.colors.superficieAlta, overflow: 'hidden', marginTop: 6 }, progressFill: { height: '100%', backgroundColor: theme.colors.acento },
   noResults: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, textAlign: 'center', paddingVertical: theme.spacing[24] }, message: { color: theme.colors.textoPrimario, backgroundColor: theme.colors.superficieAlta, padding: theme.spacing[12], borderRadius: theme.radius[10], marginTop: theme.spacing[8], fontSize: 14 },
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' }, sheet: { maxHeight: '82%', backgroundColor: theme.colors.superficie, borderTopLeftRadius: theme.radius[16], borderTopRightRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde }, sheetContent: { padding: theme.spacing[16], paddingBottom: theme.spacing[24] }, handle: { width: 44, height: 4, borderRadius: theme.radius[6], alignSelf: 'center', backgroundColor: theme.colors.placeholder, marginBottom: theme.spacing[12] },
-  sheetName: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.large, fontWeight: theme.typography.weights.heavy }, thought: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, marginTop: theme.spacing[8], marginBottom: theme.spacing[12], fontStyle: 'italic' },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8] },
+  sheetName: { flex: 1, color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.large, fontWeight: theme.typography.weights.heavy }, thought: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, marginTop: theme.spacing[8], marginBottom: theme.spacing[12], fontStyle: 'italic' },
+  sheetClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sheetSection: { color: theme.colors.acento, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold, marginTop: theme.spacing[8] }, traitEffect: { color: theme.colors.textoSecundario, fontSize: 14, marginTop: 4, marginBottom: theme.spacing[8] },
   analysis: { marginTop: theme.spacing[8] }, decisionMessage: { color: theme.colors.textoPrimario, backgroundColor: theme.colors.superficieAlta, padding: theme.spacing[12], borderRadius: theme.radius[10], marginTop: theme.spacing[8], fontSize: 14, lineHeight: 20 }, decisionSummary: { color: theme.colors.textoPrimario, fontSize: 14, lineHeight: 20, marginBottom: theme.spacing[4] },
   optionBlock: { marginTop: theme.spacing[8] }, scoreOption: { minHeight: 50, justifyContent: 'center', borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[10], paddingHorizontal: theme.spacing[12], paddingVertical: theme.spacing[8] }, scoreOptionSelected: { borderColor: theme.colors.acento, backgroundColor: theme.colors.superficieAlta }, scoreHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing[8], marginBottom: theme.spacing[8] }, scoreNameGroup: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8] }, scoreName: { color: theme.colors.textoPrimario, fontSize: 14, fontWeight: theme.typography.weights.semibold, flexShrink: 1 }, chosenTag: { color: theme.colors.acento, fontSize: 14, fontWeight: theme.typography.weights.bold }, scoreValue: { color: theme.colors.textoSecundario, fontSize: 14, fontVariant: ['tabular-nums'] }, scoreValueSelected: { color: theme.colors.acento, fontWeight: theme.typography.weights.bold }, scoreTrack: { height: 8, borderRadius: theme.radius[6], overflow: 'hidden', backgroundColor: theme.colors.fondo }, scoreFill: { height: '100%', backgroundColor: theme.colors.textoSecundario }, scoreFillSelected: { backgroundColor: theme.colors.acento },

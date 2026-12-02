@@ -25,6 +25,13 @@ const usuarioSchema = new mongoose.Schema(
     chatSilenciado: { type: Boolean, default: false },
     verificacionTokenHash: { type: String, select: false },
     verificacionExpira: { type: Date, select: false },
+    // Hasta 3 enlaces de correos anteriores, cada uno con su vencimiento: al reenviar, el enlace del
+    // primer correo del hilo seguía siendo el que se abría y respondía "no válido" (QA 2 dic 2026).
+    verificacionTokensAnteriores: {
+      type: [{ _id: false, hash: String, expira: Date }],
+      select: false,
+      default: undefined,
+    },
     ultimoEnvioVerificacion: { type: Date, select: false },
   },
   { timestamps: true }
@@ -40,6 +47,7 @@ usuarioSchema.index(
 );
 usuarioSchema.index({ rankingVisible: 1, apodo: 1 });
 usuarioSchema.index({ verificacionTokenHash: 1 }, { sparse: true });
+usuarioSchema.index({ 'verificacionTokensAnteriores.hash': 1 }, { sparse: true });
 usuarioSchema.index({ googleId: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model('Usuario', usuarioSchema);

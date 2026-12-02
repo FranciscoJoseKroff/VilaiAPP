@@ -6,6 +6,7 @@ import { useGame } from '../context/GameContext';
 import { progresoLogro } from '../game/logros';
 import GameIcon from '../components/GameIcon';
 import { AppIcon } from '../components/icons';
+export { ErrorPantalla as ErrorBoundary } from '../components/ErrorBoundaryGlobal';
 
 const FORMATO = new Intl.NumberFormat('es-ES');
 
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[12], width: '100%', minHeight: 130, padding: theme.spacing[12], borderRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde, backgroundColor: theme.colors.superficie },
   cardHalf: { width: '49%' },
   cardUnlocked: { borderColor: theme.colors.acento },
-  iconFrame: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[12], backgroundColor: theme.colors.superficieAlta },
+  iconFrame: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10], backgroundColor: theme.colors.superficieAlta },
   iconFrameUnlocked: { backgroundColor: theme.colors.etiquetaBosque },
   cardCopy: { flex: 1, gap: 5 },
   cardTitle: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },

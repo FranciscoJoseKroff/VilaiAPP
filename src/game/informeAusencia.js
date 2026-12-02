@@ -27,8 +27,9 @@ export function armarInformeAusencia({ resumenTiempo, resumenOffline, aldea } = 
     : null;
 
   return {
-    // Se muestra si la ausencia fue larga o si alcanzó a pasar un año del juego.
-    mostrar: segundosAusente > MINIMO_SEGUNDOS_INFORME || anios >= 1,
+    // Solo si la ausencia fue larga: con "o pasó un año", unos segundos que cruzaban el cambio de año
+    // (179 s → 181 s) mostraban el informe con "menos de 1 min", p. ej. al pulsar Reintentar (QA 2 dic).
+    mostrar: segundosAusente > MINIMO_SEGUNDOS_INFORME,
     tiempo: formatearAusencia(segundosAusente),
     anios,
     cambioEdad: edadAnterior && edadNueva && edadAnterior !== edadNueva ? { de: edadAnterior, a: edadNueva } : null,

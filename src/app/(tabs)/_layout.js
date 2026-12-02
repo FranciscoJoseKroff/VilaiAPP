@@ -175,7 +175,8 @@ export default function TabsLayout() {
           <Text style={styles.demoBadge}>MODO DEMO</Text>
         </View>
       ) : null}
-      <GameFeedback />
+      {/* También en pausa mientras se consulta si el tutorial ya se vio (AsyncStorage es asíncrono). */}
+      <GameFeedback enPausa={mostrarOnboarding || !onboardingComprobado} />
       <OnboardingModal visible={mostrarOnboarding} onClose={() => setMostrarOnboarding(false)} />
       {pathname === '/' ? null : (
         <Pressable

@@ -53,6 +53,14 @@ test('una ausencia corta sin años no muestra el informe', () => {
   assert.equal(informe.evento, null);
 });
 
+test('unos segundos que cruzan el cambio de año no muestran el informe', () => {
+  const informe = armarInformeAusencia({
+    resumenTiempo: { segundos: 4, anios: 1, cambios: [] },
+    resumenOffline: { segundosAusente: 4, recursosGenerados: {} },
+  });
+  assert.equal(informe.mostrar, false);
+});
+
 test('tolera respuestas antiguas sin resumenTiempo', () => {
   const informe = armarInformeAusencia({ resumenOffline: { segundosAusente: 7200, recursosGenerados: { madera: 10 } } });
   assert.equal(informe.mostrar, true);

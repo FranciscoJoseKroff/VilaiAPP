@@ -15,6 +15,7 @@ import { HudAldea } from '../../components/HudAldea';
 import { CronicaSheet } from '../../components/CronicaSheet';
 import { CintaMeta } from '../../components/CintaMeta';
 import Animated from 'react-native-reanimated';
+export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
 // Carga diferida: en web, Skia lee global.CanvasKit al evaluar el módulo, y Expo Router
 // evalúa las rutas antes de que LoadSkiaWeb (en _layout) termine. Importarla aquí la vuelve tarde.
@@ -147,9 +148,12 @@ export default function AldeaTab() {
           onSeleccionarAldeano={seleccionarAldeano}
         >
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.08, backgroundColor: temaTiempo.edadTint }]} />
-          <View pointerEvents="none" style={styles.letrero}>
-            <Text accessibilityRole="header" style={styles.letreroTexto}>Tu aldea despierta</Text>
-          </View>
+          {/* Solo el primer año: es la bienvenida, no un título fijo (el QA lo vio en el año 26). */}
+          {Number(aldea?.ciclo?.dia || 1) <= 1 ? (
+            <View pointerEvents="none" style={styles.letrero}>
+              <Text accessibilityRole="header" style={styles.letreroTexto}>Tu aldea despierta</Text>
+            </View>
+          ) : null}
           <CintaMeta style={styles.cinta} />
         </PixelVillage>
       </Suspense>

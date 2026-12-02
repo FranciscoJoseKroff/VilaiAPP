@@ -234,16 +234,22 @@ async function verificarCorreo(req, res) {
     return res.status(400).type('html').send(paginaResultado(false, 'El enlace no es válido.'));
   }
   try {
-    const usuario = await Usuario.findOne({ verificacionTokenHash: hashToken(token) }).select('+verificacionExpira');
+    const hash = hashToken(token);
+    const usuario = await Usuario.findOne({ $or: [{ verificacionTokenHash: hash }, { 'verificacionTokensAnteriores.hash': hash }] })
+      .select('+verificacionTokenHash +verificacionExpira +verificacionTokensAnteriores');
     if (!usuario) {
       return res.status(400).type('html').send(paginaResultado(false, 'El enlace no es válido o ya se usó. Pide uno nuevo desde Ajustes.'));
     }
-    if (!usuario.verificacionExpira || usuario.verificacionExpira < new Date()) {
+    const expira = usuario.verificacionTokenHash === hash
+      ? usuario.verificacionExpira
+      : usuario.verificacionTokensAnteriores.find((anterior) => anterior.hash === hash)?.expira;
+    if (!expira || expira < new Date()) {
       return res.status(400).type('html').send(paginaResultado(false, 'El enlace venció. Pide uno nuevo desde Ajustes en la app.'));
     }
     usuario.emailVerificado = true;
     usuario.verificacionTokenHash = undefined;
     usuario.verificacionExpira = undefined;
+    usuario.verificacionTokensAnteriores = undefined;
     await usuario.save();
     return res.type('html').send(paginaResultado(true, 'Ya puedes volver a tu aldea.'));
   } catch (error) {
@@ -252,17 +258,24 @@ async function verificarCorreo(req, res) {
   }
 }
 
-// POST /api/auth/reenviar-verificacion — genera un enlace nuevo (el anterior deja de servir).
+// POST /api/auth/reenviar-verificacion — genera un enlace nuevo; los anteriores siguen sirviendo hasta vencer.
 async function reenviarVerificacion(req, res) {
   try {
-    const usuario = await Usuario.findById(req.usuarioId).select('+ultimoEnvioVerificacion');
+    const usuario = await Usuario.findById(req.usuarioId)
+      .select('+ultimoEnvioVerificacion +verificacionTokenHash +verificacionExpira +verificacionTokensAnteriores');
     if (!usuario) return res.status(404).json({ error: 'No se encontró el usuario.' });
     if (usuario.emailVerificado) return res.json({ emailVerificado: true, enviado: false });
     if (usuario.ultimoEnvioVerificacion && Date.now() - usuario.ultimoEnvioVerificacion.getTime() < ESPERA_REENVIO_MS) {
       return res.status(429).json({ error: 'Ya te enviamos un correo hace poco. Espera un minuto.' });
     }
     const { token, ...verificacion } = crearTokenVerificacion();
-    Object.assign(usuario, verificacion, { ultimoEnvioVerificacion: new Date() });
+    // El enlace anterior sigue sirviendo hasta su propio vencimiento (máximo 3 anteriores).
+    const ahora = new Date();
+    const anteriores = [
+      { hash: usuario.verificacionTokenHash, expira: usuario.verificacionExpira },
+      ...(usuario.verificacionTokensAnteriores || []),
+    ].filter((anterior) => anterior.hash && anterior.expira > ahora).slice(0, 3);
+    Object.assign(usuario, verificacion, { verificacionTokensAnteriores: anteriores, ultimoEnvioVerificacion: ahora });
     await usuario.save();
     const enviado = await enviarCorreoVerificacion({ email: usuario.email, nombre: usuario.nombre, token });
     if (!enviado) return res.status(503).json({ error: 'No se pudo enviar el correo. Inténtalo más tarde.' });
@@ -304,7 +317,7 @@ async function iniciarSesionGoogle(req, res) {
       return res.status(409).json({ error: 'Ese correo ya está vinculado a otra cuenta de Google.' });
     } else if (!usuario.googleId || !usuario.emailVerificado) {
       // Google ya comprobó el correo: vale como verificación.
-      Object.assign(usuario, { googleId: datos.sub, emailVerificado: true, verificacionTokenHash: undefined, verificacionExpira: undefined });
+      Object.assign(usuario, { googleId: datos.sub, emailVerificado: true, verificacionTokenHash: undefined, verificacionExpira: undefined, verificacionTokensAnteriores: undefined });
       await usuario.save();
     }
     return res.status(creada ? 201 : 200).json({ token: generarToken(usuario._id), usuario: datosPublicos(usuario) });
