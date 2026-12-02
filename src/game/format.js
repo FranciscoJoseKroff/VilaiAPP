@@ -63,7 +63,7 @@ export function efectoDescripcion(nodo, nivel = 1) {
       case 'iaIntervaloSegundos':
         return `${valorConSigno(valor * nivelActual, ' s')} al intervalo de la IA`;
       case 'iaBonoRasgo':
-        return `${valorConSigno(valor * nivelActual * 100, ' %')} para rasgos de aldeanos`;
+        return `${valorConSigno(valor * nivelActual * 100, ' %')} a la preferencia por la especialidad`;
       case 'bonoRasgoProduccion':
         return `${valorConSigno(valor * nivelActual * 100, ' %')} de producción por rasgos${efecto.recurso ? ` de ${recurso}` : ''}`;
       case 'pronosticoEdadAnios':

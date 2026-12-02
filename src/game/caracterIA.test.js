@@ -64,3 +64,32 @@ test('el inquieto cambia de oficio más que los demás, pero no en cada decisió
   // Con inercia × 0,5 y variedad × 2 cambia ~23 de 99 veces aquí; con × 0 y × 3 eran 51 (casi siempre).
   assert(inquieto < 40, `cambió ${inquieto} de 99 veces`);
 });
+
+test('A1b: iaBonoRasgo de la investigación suma al factor de especialidad (front y back iguales)', () => {
+  // Nodo de prueba: hoy ningún nodo del árbol real usa iaBonoRasgo (lo traerá "mentores", T4).
+  const arbol = [...catalogo.arbol, { id: 'mentoresPrueba', efectos: [{ tipo: 'iaBonoRasgo', valor: 0.05 }] }];
+  const conArbol = { ...catalogo, arbol };
+  const maderero = { ...aldeano([]), rasgo: 'maderero' };
+  const factorRasgo = (tecnologias) => {
+    const caso = aldea({ madera: 40, comida: 60 }, [maderero], { tecnologias });
+    const lenador = evaluarOpciones(caso, maderero, 0, conArbol).find((o) => o.trabajo === 'lenador');
+    assert.deepEqual(lenador, cerebroBack.evaluarOpciones(caso, maderero, 0, conArbol).find((o) => o.trabajo === 'lenador'));
+    return lenador.factores.rasgo;
+  };
+  assert.equal(factorRasgo({}), 0.28);
+  assert(Math.abs(factorRasgo({ mentoresPrueba: 2 }) - 0.38) < 1e-9);
+});
+
+test('la especialidad empuja a trabajar mientras quepa el recurso, no con el almacén lleno', () => {
+  const hortelano = { ...aldeano([]), rasgo: 'hortelano' };
+  const opcionAgricultor = (comida) => {
+    const caso = aldea({ madera: 250, comida }, [hortelano]);
+    const resultado = decidir(caso, hortelano, 0, catalogo);
+    assert.deepEqual(resultado, cerebroBack.decidir(caso, hortelano, 0, catalogo));
+    return { eleccion: resultado.eleccion.trabajo, rasgo: resultado.opciones.find((o) => o.trabajo === 'agricultor').factores.rasgo };
+  };
+  // Sobre el objetivo de la IA (40 % de 250) pero con espacio: sigue cultivando.
+  assert.deepEqual(opcionAgricultor(200), { eleccion: 'agricultor', rasgo: 0.28 });
+  // Granero lleno: descansa.
+  assert.deepEqual(opcionAgricultor(250), { eleccion: 'libre', rasgo: 0 });
+});

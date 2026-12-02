@@ -88,6 +88,8 @@ function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
   const claveVariedad = `${identidad}:${ciclo.dia || 1}:${ciclo.segundos || 0}`;
   const semillaVariedad = semillaDe(claveVariedad);
   const clamp = (valor) => Math.max(0, Math.min(1, valor));
+  const RECURSO_DE = { lenador: 'madera', agricultor: 'comida', minero: 'hierro' };
+  const hayEspacio = (trabajo) => RECURSO_DE[trabajo] != null && (recursos[RECURSO_DE[trabajo]] || 0) < capacidades[RECURSO_DE[trabajo]];
   const crearOpcion = (trabajo, estado, pensamiento, necesidad, saturacionK) => {
     const denominador = 1 + conteos[trabajo] * saturacionK;
     const contextoEdad = pesosEdad[trabajo] || 0;
@@ -100,7 +102,10 @@ function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
     const factores = {
       necesidad,
       saturacion: (necesidad / denominador - necesidad) * multSaturacion,
-      rasgo: trabajoPreferido === trabajo ? 0.28 : 0,
+      // La investigación (iaBonoRasgo) suma al peso de la especialidad; se calcula solo en investigacion.js.
+      // Cuenta si hace falta el recurso o si aún cabe en el almacén: antes un hortelano cultivaba con el granero lleno.
+      // (Solo con necesidad > 0 la aldea se estancaba: producción −26 %, población 6,2 → 4,4 en simular-poblacion.)
+      rasgo: trabajoPreferido === trabajo && (necesidad > 0 || hayEspacio(trabajo)) ? 0.28 + efectos.iaBonoRasgo : 0,
       inercia: aldeano.trabajo === trabajo && aldeano.trabajo !== 'libre' ? 0.10 * multInercia : 0,
       variedad: (aleatorio(semillaVariedad, trabajo) - 0.5) * 0.1 * multVariedad,
       contexto: contextoEdad + contextoEstacion,

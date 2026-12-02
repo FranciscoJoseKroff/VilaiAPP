@@ -70,7 +70,7 @@ function bonosActivosTexto(efectos) {
   if (efectos.guardiaEficacia) bonos.push(`${numeroBonito(efectos.guardiaEficacia)} de eficacia de guardia`);
   if (efectos.avisoEventoSegundos) bonos.push(`${numeroBonito(efectos.avisoEventoSegundos)} s de aviso de eventos`);
   if (efectos.iaIntervaloSegundos) bonos.push(`${efectos.iaIntervaloSegundos > 0 ? '+' : '−'}${numeroBonito(Math.abs(efectos.iaIntervaloSegundos))} s al intervalo de la IA`);
-  if (efectos.iaBonoRasgo) bonos.push(`${porcentaje(efectos.iaBonoRasgo)} para rasgos de aldeanos`);
+  if (efectos.iaBonoRasgo) bonos.push(`${porcentaje(efectos.iaBonoRasgo)} a la preferencia por la especialidad`);
   if (efectos.pronosticoEdadAnios) bonos.push(`${numeroBonito(efectos.pronosticoEdadAnios)} años de pronóstico de edades`);
   if (efectos.velocidadInvestigacion !== 1) bonos.push(`Velocidad de investigación ×${numeroBonito(efectos.velocidadInvestigacion)}`);
   if (efectos.costoInvestigacion !== 1) bonos.push(`Costo de investigación ×${numeroBonito(efectos.costoInvestigacion)}`);
