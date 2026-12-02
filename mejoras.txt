@@ -1,0 +1,6 @@
+-Que se pueda volver en el tutorial
+-que no se inicien los ataques hasta que construyes tu primer edificio
+-heuristica del estado del sistema
+-el link de verificacion de correo no funciona
+-el boton de cerrar sesion no funciona
+-
