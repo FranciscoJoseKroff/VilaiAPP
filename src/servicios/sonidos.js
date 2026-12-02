@@ -4,12 +4,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { configureAudioMode, configureSfx, preloadSfx, playSfx, releaseSfx, unlockSfx } from '../audio/sfx';
 
 const AJUSTES_AUDIO_KEY = 'vilai_ajustes_audio';
-const VOLUMENES = { bajo: 0.35, medio: 0.65, alto: 1 };
+// Volumen de 0 a 100. Antes eran 3 niveles: quien guardó uno de ellos conserva su volumen.
+const VOLUMENES_ANTIGUOS = { bajo: 35, medio: 65, alto: 100 };
+const VOLUMEN_INICIAL = 35;
+export function normalizarVolumen(valor) {
+  const numero = VOLUMENES_ANTIGUOS[valor] ?? Number(valor);
+  return Number.isFinite(numero) ? Math.round(Math.max(0, Math.min(100, numero))) : null;
+}
 const SonidoContext = createContext(null);
 
 export function SonidoProvider({ children }) {
   const [habilitado, setHabilitado] = useState(true);
-  const [volumen, setVolumen] = useState('bajo');
+  const [volumen, setVolumen] = useState(VOLUMEN_INICIAL);
 
   useEffect(() => {
     AsyncStorage.getItem(AJUSTES_AUDIO_KEY)
@@ -17,7 +23,8 @@ export function SonidoProvider({ children }) {
         if (!guardado) return;
         const ajustes = JSON.parse(guardado);
         if (typeof ajustes.habilitado === 'boolean') setHabilitado(ajustes.habilitado);
-        if (VOLUMENES[ajustes.volumen]) setVolumen(ajustes.volumen);
+        const volumenGuardado = normalizarVolumen(ajustes.volumen);
+        if (volumenGuardado != null) setVolumen(volumenGuardado);
       })
       .catch(() => {});
   }, []);
@@ -29,7 +36,7 @@ export function SonidoProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    configureSfx({ enabled: habilitado, volume: VOLUMENES[volumen] });
+    configureSfx({ enabled: habilitado, volume: volumen / 100 });
   }, [habilitado, volumen]);
 
   const guardarAjustes = useCallback(async (siguienteHabilitado, siguienteVolumen) => {
@@ -48,9 +55,10 @@ export function SonidoProvider({ children }) {
   }, [guardarAjustes, volumen]);
 
   const setVolumenPersistido = useCallback((valor) => {
-    if (!VOLUMENES[valor]) return;
-    setVolumen(valor);
-    guardarAjustes(habilitado, valor);
+    const siguiente = normalizarVolumen(valor);
+    if (siguiente == null) return;
+    setVolumen(siguiente);
+    guardarAjustes(habilitado, siguiente);
   }, [guardarAjustes, habilitado]);
 
   useEffect(() => {

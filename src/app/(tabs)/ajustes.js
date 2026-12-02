@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import { theme } from '../../../theme';
 import { useGame } from '../../context/GameContext';
@@ -12,10 +12,11 @@ import { useCalidadGrafica } from '../../context/CalidadGraficaContext';
 import { CALIDADES_GRAFICAS } from '../../game/calidadGrafica';
 import { DiagnosticoPanel } from '../../components/DiagnosticoPanel';
 import { HerramientasPartida } from '../../components/HerramientasPartida';
+import { BarraVolumen } from '../../components/BarraVolumen';
 import { useAvisosAusencia } from '../../servicios/notificaciones';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
-const NIVELES_VOLUMEN = ['bajo', 'medio', 'alto'];
+const PREGUNTA_CIERRE = '¿Quieres salir y volver a la pantalla de entrada?';
 const ESCENARIOS_PRESENTACION = [
   {
     id: 'aldea-viva',
@@ -36,6 +37,15 @@ const ESCENARIOS_PRESENTACION = [
 
 export default function AjustesScreen() {
   const game = useGame();
+  // En la web, Alert.alert con botones no muestra nada (React Native Web no lo implementa):
+  // por eso "Cerrar sesión" no hacía nada en Vercel. Ahí se confirma con el diálogo del navegador.
+  const confirmarCierreSesion = () => {
+    if (Platform.OS === 'web') {
+      if (window.confirm(PREGUNTA_CIERRE)) game.cerrarSesion();
+      return;
+    }
+    Alert.alert('Cerrar sesión', PREGUNTA_CIERRE, [{ text: 'Cancelar', style: 'cancel' }, { text: 'Cerrar sesión', style: 'destructive', onPress: game.cerrarSesion }]);
+  };
   const calidadGrafica = useCalidadGrafica();
   const haptics = useHapticsFeedback();
   const sonido = useSonido();
@@ -251,13 +261,7 @@ export default function AjustesScreen() {
       </View>
       <View style={styles.card}>
         <Text style={styles.label}>Volumen</Text>
-        <View style={styles.volumeButtons}>
-          {NIVELES_VOLUMEN.map((nivel) => (
-            <Pressable key={nivel} disabled={!sonido.habilitado} accessibilityRole="button" accessibilityState={{ selected: sonido.volumen === nivel }} accessibilityLabel={`Volumen ${nivel}`} style={[styles.volumeOption, sonido.volumen === nivel && styles.volumeOptionActive]} onPress={() => sonido.setVolumen(nivel)}>
-              <Text style={[styles.volumeOptionText, sonido.volumen === nivel && styles.volumeOptionTextActive]}>{nivel[0].toUpperCase() + nivel.slice(1)}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <BarraVolumen valor={sonido.volumen} onCambiar={sonido.setVolumen} deshabilitada={!sonido.habilitado} />
       </View>
 
       <View style={styles.cardRow}>
@@ -397,11 +401,7 @@ export default function AjustesScreen() {
       </View>
       <View>
         <Text style={styles.sectionTitle}>Copia de partida</Text>
-        <HerramientasPartida
-          aldea={game.aldea}
-          catalogo={game.catalogo}
-          importarPartida={game.importarPartida}
-        />
+        <HerramientasPartida aldea={game.aldea} />
       </View>
 
       <Pressable
@@ -461,7 +461,7 @@ export default function AjustesScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel="Abrir créditos" style={styles.credits} onPress={() => router.push('/creditos')}>
         <Text style={styles.creditsText}>Créditos</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Cerrar sesión" style={styles.logout} onPress={() => Alert.alert('Cerrar sesión', '¿Quieres salir y volver a la pantalla de entrada?', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Cerrar sesión', style: 'destructive', onPress: game.cerrarSesion }])}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Cerrar sesión" style={styles.logout} onPress={confirmarCierreSesion}>
         <Text style={styles.logoutText}>Cerrar sesión</Text>
       </Pressable>
     </ScrollView>
@@ -499,11 +499,6 @@ const styles = StyleSheet.create({
   confirmButtonText: { color: theme.colors.fondo, fontWeight: theme.typography.weights.bold, textAlign: 'center' },
   scenarioError: { color: theme.colors.peligro, marginTop: theme.spacing[8] },
   disabled: { opacity: 0.5 },
-  volumeButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[8], marginTop: theme.spacing[12] },
-  volumeOption: { minWidth: 72, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[10], backgroundColor: theme.colors.superficieAlta },
-  volumeOptionActive: { borderColor: theme.colors.acento, backgroundColor: theme.colors.acento },
-  volumeOptionText: { color: theme.colors.textoPrimario, fontWeight: theme.typography.weights.bold },
-  volumeOptionTextActive: { color: theme.colors.fondo },
   qualityOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[8], marginTop: theme.spacing[12] },
   qualityOption: { flex: 1, minWidth: 72, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[10], backgroundColor: theme.colors.superficieAlta, paddingHorizontal: theme.spacing[8] },
   qualityOptionActive: { borderColor: theme.colors.acento, backgroundColor: theme.colors.acento },

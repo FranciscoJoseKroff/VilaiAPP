@@ -5,6 +5,7 @@ import { AppIcon } from './icons';
 import { FilaRecursos } from './FilaRecursos';
 import { estilosEncabezado } from './EncabezadoPestana';
 import PixelBar from './pixel/PixelBar';
+import { useDiagnostico } from '../diagnostico/useDiagnostico';
 
 // Barra fija de la pantalla Aldea: estación y año, accesos rápidos y recursos siempre visibles.
 // paddingRight deja libre el engranaje de ajustes, que (tabs)/_layout dibuja en posición absoluta.
@@ -22,7 +23,10 @@ export const HudAldea = memo(function HudAldea({ estacion, onCronica, onEstadist
         >
           {angosto ? null : <AppIcon name={estacion.icono} size={20} color={estacion.advertencia ? theme.colors.aviso : theme.colors.acento} />}
           <View style={styles.estacionTexto}>
-            <Text style={styles.estacionTitulo} numberOfLines={1}>{estacion.titulo}</Text>
+            <View style={styles.estacionFila}>
+              <Text style={[styles.estacionTitulo, styles.flex]} numberOfLines={1}>{estacion.titulo}</Text>
+              <EstadoGuardado />
+            </View>
             <View style={styles.estacionFila}>
               <Text style={styles.estacionAnio}>AÑO {estacion.anio}</Text>
               <View style={styles.flex}><PixelBar value={estacion.progreso} segments={8} continuous color={estacion.advertencia ? 'aviso' : 'acento'} height={10} /></View>
@@ -39,6 +43,24 @@ export const HudAldea = memo(function HudAldea({ estacion, onCronica, onEstadist
     </View>
   );
 });
+
+// Estado del sistema (heurística 1 de Nielsen): el guardado automático era invisible.
+// Lee el registro de diagnóstico, que ya se actualiza con cada guardado y cada fallo de red,
+// así que solo este ícono se vuelve a dibujar, no el HUD entero.
+function EstadoGuardado() {
+  const { conexion, ultimoGuardado } = useDiagnostico();
+  const hora = ultimoGuardado ? new Date(ultimoGuardado).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : null;
+  const [icono, color, etiqueta] = conexion === 'Sin conexión'
+    ? ['cloud-off-outline', theme.colors.aviso, 'Sin conexión: el progreso se guardará al reconectar']
+    : hora
+      ? ['cloud-check-outline', theme.colors.exito, `Partida guardada a las ${hora}`]
+      : ['cloud-outline', theme.colors.textoSecundario, 'Conectando con el servidor'];
+  return (
+    <View accessible accessibilityRole="text" accessibilityLabel={etiqueta}>
+      <AppIcon name={icono} size={16} color={color} />
+    </View>
+  );
+}
 
 function BotonHud({ icono, etiqueta, onPress }) {
   return (
