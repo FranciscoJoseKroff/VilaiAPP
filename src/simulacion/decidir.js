@@ -25,6 +25,14 @@ function tieneTrabajos(mundo, profesion) {
   return (mundo.edificios || []).some((edificio) => edificio.tipoId === tipos[profesion] && edificio.completo !== false);
 }
 
+// Noche de la escena: los últimos 15 s del año (fin del invierno). Antes era todo el invierno más
+// los primeros 20 s (resto del sistema de día y noche): el 44 % del tiempo todos dormían quietos,
+// aunque la aldea siga produciendo en invierno. Solo afecta la animación, no la producción.
+export const INICIO_NOCHE = 165;
+export function esNoche(hora) {
+  return Number(hora) >= INICIO_NOCHE;
+}
+
 export function decidir(aldeano, mundo = {}) {
   const necesidades = aldeano.necesidades || {};
   const hambre = normalize(necesidades.hambre);
@@ -32,7 +40,7 @@ export function decidir(aldeano, mundo = {}) {
   const animo = normalize(necesidades.animo);
   const rasgos = Array.isArray(aldeano.rasgos) ? aldeano.rasgos : [];
   const hora = normalize(mundo.hora);
-  const noche = hora >= 120 || hora < 20;
+  const noche = esNoche(hora);
   const cargando = normalize(aldeano.carga) > 0;
   const opciones = [];
 

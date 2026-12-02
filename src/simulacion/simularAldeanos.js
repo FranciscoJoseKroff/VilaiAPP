@@ -1,4 +1,4 @@
-import { decidir } from './decidir.js';
+import { decidir, esNoche } from './decidir.js';
 import { buscarRuta, caminoLibre } from './pathfinding.js';
 import { MAPA, medidasEdificio, posicionEdificio } from './mundo.js';
 
@@ -67,7 +67,7 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
   for (let indice = 0; indice < individuales.length; indice += 1) {
     const aldeano = individuales[indice];
     const hora = Number(mundo.hora || 0);
-    const noche = hora >= 120 || hora < 20;
+    const noche = esNoche(hora);
     aplicarNecesidades(aldeano, deltaSegundos, noche);
     if (aldeano.progresoDecision == null || aldeano.progresoDecision >= 2) {
       const decision = decidir(aldeano, { ...mundo, hora, random: mundo.random });
@@ -89,6 +89,17 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
     } else if (aldeano.accion === 'descansar') {
       aldeano.necesidades.energia = Math.min(100, aldeano.necesidades.energia + 4 * deltaSegundos);
       aldeano.necesidades.animo = Math.min(100, aldeano.necesidades.animo + 0.1 * deltaSegundos);
+    } else if (aldeano.accion === 'trabajar' || (aldeano.accion === 'ir_al_trabajo' && trabajo && distancia(aldeano.posicion, trabajo) <= 12)) {
+      // Va antes que "ir_al_trabajo": quien ya llegó a su puesto sigue con esa acción, y como esa rama
+      // estaba primero, nunca se llegaba a esta y no se veía la animación de trabajar.
+      aldeano.estadoVida = 'trabajar';
+      aldeano.progresoTrabajo = (aldeano.progresoTrabajo || 0) + deltaSegundos;
+      if (aldeano.progresoTrabajo >= 10) {
+        const bonus = Math.max(0.8, aldeano.necesidades.animo / 100);
+        aldeano.carga = 2 * bonus;
+        aldeano.progresoTrabajo = 0;
+        aldeano.accion = 'llevar_recurso';
+      }
     } else if (aldeano.accion === 'ir_al_trabajo' && trabajo) {
       const destino = trabajo;
       if (caminoLibre(aldeano.posicion, destino, edificios, 8, 6)) {
@@ -110,15 +121,6 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
       if (distancia(aldeano.posicion, aldeano.destino) <= 8 && aldeano.carga > 0) {
         // Solo animación: la producción la calcula simulation.js por `trabajo`, igual que el servidor.
         aldeano.carga = 0;
-      }
-    } else if (aldeano.accion === 'trabajar' || (aldeano.accion === 'ir_al_trabajo' && trabajo && distancia(aldeano.posicion, trabajo) <= 12)) {
-      aldeano.estadoVida = 'trabajar';
-      aldeano.progresoTrabajo = (aldeano.progresoTrabajo || 0) + deltaSegundos;
-      if (aldeano.progresoTrabajo >= 10) {
-        const bonus = Math.max(0.8, aldeano.necesidades.animo / 100);
-        aldeano.carga = 2 * bonus;
-        aldeano.progresoTrabajo = 0;
-        aldeano.accion = 'llevar_recurso';
       }
     }
 

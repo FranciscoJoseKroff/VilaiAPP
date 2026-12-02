@@ -26,8 +26,13 @@ test('energia baja predispone a descansar', () => {
   assert.equal(decidir(aldeano({ energia: 5 }), mundo).accion, 'descansar');
 });
 
-test('de noche descansa aunque tenga trabajo', () => {
-  assert.equal(decidir(aldeano({ energia: 80 }), { ...mundo, hora: 130 }).accion, 'descansar');
+test('de noche (fin del año) descansa aunque tenga trabajo', () => {
+  assert.equal(decidir(aldeano({ energia: 80 }), { ...mundo, hora: 170 }).accion, 'descansar');
+});
+
+test('en invierno, antes de la noche, sigue trabajando', () => {
+  assert.equal(decidir(aldeano({ energia: 80 }), { ...mundo, hora: 130 }).accion, 'ir_al_trabajo');
+  assert.equal(decidir(aldeano({ energia: 80 }), { ...mundo, hora: 5 }).accion, 'ir_al_trabajo');
 });
 
 test('el rasgo perezoso reduce la preferencia por trabajar', () => {

@@ -35,6 +35,8 @@ test('dos leñadores llegan al aserradero sin quedar uno encima del otro', () =>
   }
   const [a, b] = store.getState();
   const objetivo = { edificio: aserradero, indice: 0 };
+  // Al llegar se ve trabajando (antes la rama del viaje tapaba a la de trabajar).
+  assert.ok([a, b].some((aldeano) => aldeano.estadoVida === 'trabajar' || aldeano.carga > 0), 'nadie llegó a trabajar');
   assert.ok(Math.hypot(a.posicion.x - b.posicion.x, a.posicion.y - b.posicion.y) >= 10, 'quedaron encimados');
   for (const [aldeano, puesto] of [[a, 0], [b, 1]]) {
     const destino = puestoDeTrabajo(objetivo, puesto);
