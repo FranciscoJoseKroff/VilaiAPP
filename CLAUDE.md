@@ -1,6 +1,6 @@
 # Vilai · contexto del proyecto para Claude Code
 
-> Este archivo resume el proyecto para que cualquier asistente (Claude Code, Copilot) trabaje con el mismo contexto. Se armó a partir de las conversaciones de desarrollo y de la última revisión del código (zip del 1 de noviembre de 2026), no de una auditoría completa del repositorio actual. **Verifica con `git log` y leyendo el código antes de afirmar que algo existe o no existe.**
+> Este archivo resume el proyecto para que cualquier asistente (Claude Code, Copilot) trabaje con el mismo contexto. Se armó a partir de las conversaciones de desarrollo y se actualizó el 2 de diciembre de 2026 leyendo el código (commit `639b06e`). El inventario completo de funcionalidades está en `docs/funcionalidades.md`. **Verifica con `git log` y leyendo el código antes de afirmar que algo existe o no existe.**
 
 ## 1. Qué es
 
@@ -27,26 +27,35 @@
 |---|---|
 | App | Expo **SDK 58**, React Native 0.88, React 19, **Expo Router**, JavaScript (sin TypeScript) |
 | Escena | `@shopify/react-native-skia` (necesita `public/canvaskit.wasm` en web) |
-| Animación y UI | Reanimated + worklets, `expo-audio`, `react-native-svg`, `@gorhom/bottom-sheet`, DiceBear (avatares), `expo-secure-store` |
-| Servidor | Node.js (`engines` 24.x), Express, Mongoose, JWT + bcrypt, `helmet`, `express-rate-limit` |
+| Animación y UI | Reanimated + worklets, `expo-audio`, `react-native-svg`, `@gorhom/bottom-sheet`, DiceBear (avatares), `expo-secure-store`, `expo-haptics`, `expo-notifications`, `expo-clipboard` |
+| Tiempo real e inicio con Google (app) | `socket.io-client`, `@react-native-google-signin/google-signin` |
+| Servidor | Node.js (`engines` 24.x), Express, Mongoose, JWT + bcrypt, `helmet`, `express-rate-limit`, `socket.io`, `google-auth-library`, Brevo (correo) |
 | Base de datos | MongoDB Atlas (plan gratuito) |
 
 ```
 VilaiAPP/
-├── src/app/            Expo Router: _layout, (tabs)/{index,aldeanos,construir,investigacion,ajustes}, creditos
-├── src/components/     PixelPanel/PixelButton/PixelBar, CostChips, BuildingCard, PixelVillage (Skia), GameFeedback…
-├── src/screens/        LoginScreen
-├── src/game/           Lógica compartida: tiempo, cerebro (IA), investigacion, simulation, frases, format
-├── src/simulacion/     Simulación visual de aldeanos (decidir, mundo, villagerStore)
-├── src/hooks/useAldea  Estado, tick de 1 s y guardado
-├── src/context/        GameContext
+├── src/app/            Expo Router: _layout, (tabs)/{index,aldeanos,construir,investigacion,ajustes},
+│                       chat, ranking, logros, estadisticas, linaje, creditos
+├── src/components/     pixel/ (PixelPanel, PixelButton, PixelBar…), scene/, BuildingCard, PixelVillage (Skia),
+│                       VillagerBottomSheet, CaracterAldeano, BiografiaAldeano, FamiliaAldeano, PanelMetas, DiagnosticoPanel…
+├── src/screens/        LoginScreen, InvestigacionScreen
+├── src/game/           Lógica compartida: tiempo, cerebro (IA), caracter, cicloVida, investigacion, simulation,
+│                       linaje, biografia, logros, estadisticas, pronostico, informeAusencia, copiaPartida…
+├── src/simulacion/     Simulación visual de aldeanos (decidir, mundo, pathfinding, villagerStore, aldeanoEnums)
+├── src/metas/          Metas (principales, secundarias y periódicas)
+├── src/hooks/          useAldea (estado, tick de 1 s y guardado), useAuth, useMetas, useReducedMotion…
+├── src/context/        GameContext, CalidadGrafica, Haptics, Toast
+├── src/servicios/      sonidos, notificaciones, háptica, Google (nativo y web)
+├── src/api/            client.js, reintentos.js
+├── src/diagnostico/    Registro de errores para el panel de diagnóstico
 ├── src/data/           gameIcons.js, creditos.js
-├── src/audio/          sfx.js
-├── theme.js            Tokens de color y tipografía
-├── backend/            API REST (src/{server.js,controllers,models,routes,utils})
-├── fixtures/ scripts/  Vectores de paridad y scripts de verificación
+├── src/theme/ theme.js Tokens de color, tipografía, espaciado, radios y sombras
+├── backend/            API REST (src/{server.js,config,controllers,middleware,models,routes,utils})
+├── database/           Avance NoSQL: esquema $jsonSchema, seed, índices y 15 consultas
+├── fixtures/ scripts/  Vectores de paridad y scripts de verificación y generación
 ├── e2e/                Pruebas Playwright
-└── docs/               prompts por fases (01- a 07-), wireframes, logo, bd-nosql.md, img/bd/   (bitacora.md está en la raíz)
+└── docs/               prompts por fases (01- a 07-), funcionalidades.md, wireframes, logo, bd-nosql.md, img/bd/
+                        (bitacora.md está en la raíz)
 ```
 
 Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
@@ -68,18 +77,24 @@ Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
 
 - **Tiempo:** 1 año = 180 s. Estaciones: primavera (0–40 s), verano (40–80), otoño (80–120), invierno (120–180), cada una con multiplicadores de producción (el invierno equivale a la antigua "noche": ×0,8). El **evento del año** se genera al entrar al invierno (segundo 120).
 - **Edades:** Calma, Abundancia, Hielo, Ceniza, Sombras y Descubrimientos (6 a 14 años cada una), con modificadores de producción, pesos de eventos y daño. Al completarse una edad se entrega **1 reliquia**.
-- **Eventos:** bestias, helada, recaudador. Se resuelven solo en el front (`resolverEventoNocturno`).
-- **Recursos:** madera, comida, oro, hierro, trigo, harina, pan. **Edificios (9):** aserradero, granja, casa, granero, almacén, molino, horno, mina, observatorio (más el Centro de Investigación).
+- **Eventos:** bestias, helada, recaudador e incendio. Se resuelven solo en el front (`resolverEventoNocturno`): defender pagando recursos o aceptar el daño.
+- **Recursos:** madera, comida, oro, hierro, trigo, harina, pan (cadena trigo → harina → pan). **Edificios (13):** aserradero, granja, casa, Centro de Investigación, granero, almacén, molino, horno, mina de hierro, observatorio antiguo, taberna (+producción general), biblioteca (acelera la investigación) y torre de vigilancia (anticipa eventos y mejora a los guardias).
 - **IA de aldeanos (utilidad):** cada 10 s un aldeano en modo automático puntúa leñador, agricultor, minero y guardia: `puntaje = necesidad / (1 + k·conteo) + rasgo + contexto + inercia + variedad`; si el mejor es menor a 0,2 queda libre. Guarda `aldeano.decision` con los factores (se muestra en el panel "Por qué lo hizo"). El pensamiento sale de un banco de frases determinista (`frases.js`).
-- **Rasgos:** maderero, hortelano, minero nato, polivalente.
+- **Especialidad (`aldeano.rasgo`):** maderero, hortelano, minero nato, guardián, polivalente.
+- **Carácter (`aldeano.rasgos`, distinto de `rasgo`):** 2 rasgos de 6 (trabajador, perezoso, valiente, sociable, glotón, inquieto), con pares incompatibles. Modifican la IA con efectos cerrados (`bonoTodos`, `bonoTrabajo`, `multSaturacion`, `multInercia`, `multVariedad`) y se heredan. Vive en `caracter.js` (front y back, con paridad).
+- **Ciclo de vida:** niño hasta los 6 años, anciano desde los 50, esperanza de 62 a 82; 25 % de probabilidad de nacimiento al año (determinista); los niños consumen comida; `aldea.difuntos` guarda los últimos 200. De ahí salen el **linaje** (árbol familiar) y la **biografía** (frases deterministas, sin LLM).
 - **Árbol de investigación:** catálogo de datos (`ARBOL_INVESTIGACION`) servido por `/api/catalogo`, con tipos de efecto cerrados (producción, capacidad, daño de eventos, etc.). Nodos actuales: herramientas, logística, defensa, metalurgia y planos antiguos.
-- **Crónica**, **estadísticas** y **progreso offline** (máximo 8 h, calculado por el servidor al abrir la app).
+- **Progresión:** 10 metas (5 principales, 4 secundarias, 1 periódica), 14 logros (algunos dan reliquias) y estadísticas (contadores y series por año con gráficos SVG).
+- **Crónica** y **progreso offline** (máximo 8 h, calculado por el servidor al abrir la app), con el informe "Mientras no estabas" y avisos locales en Android (`pronostico.js`, `notificaciones.js`).
+- **Social:** chat global (Socket.IO solo avisa; enviar, reportar y moderar van por la API REST; moderadores pueden ocultar, restaurar y silenciar) y ranking por años, reliquias o población (solo con apodo y ranking visible; excluye aldeas demo y sospechosas).
+- **Antitrampas:** `antiTrampas.js` compara cada guardado con el anterior; rechaza lo imposible o marca la aldea como `sospechosa`.
+- **Herramientas de presentación:** escenarios `aldea-viva`, `invierno-helada` y `cambio-de-edad` (marcan la aldea como demo), modo demostración (5 toques en la versión, en Ajustes), copia de partida (exportar e importar, máximo 1 MB), panel de diagnóstico y calidad gráfica con medición de FPS.
 
 ## 6. Estado del trabajo
 
-**Aplicado:** mejora UX/UI (fases 0–9), sistema de tiempo (años, estaciones, edades), IA de aldeanos (IA-1 a IA-4), árbol de investigación **T1 a T3**, interfaz fresca (UI-1 a UI-6, con sonidos pendientes), seguridad del servidor (D1), bitácora, README y logo e íconos propios (se entregan como archivos para copiar).
+**Aplicado:** mejora UX/UI (fases 0–9), sistema de tiempo (años, estaciones, edades), IA de aldeanos (IA-1 a IA-4), árbol de investigación **T1 a T3**, interfaz fresca (UI-1 a UI-6) con sonidos sintetizados, seguridad del servidor (D1), bitácora, README, logo e íconos propios, y de las ideas extra de `docs/07-`: **E1** (escenarios y modo demostración), **E3** (estadísticas), **E4** (logros), **E5** (ranking), **E6** (contenido nuevo: taberna, biblioteca, torre de vigilancia, incendio), **E7** (ciclo de vida y generaciones) y **E8** (pruebas e2e, calidad gráfica, diagnóstico y partida portátil). Además, fuera del plan original: verificación de correo, inicio con Google, política de privacidad, chat en tiempo real con moderación, carácter de los aldeanos, linaje, biografía, informe "Mientras no estabas" y avisos locales, y el avance de base de datos NoSQL (`database/`, `docs/bd-nosql.md`).
 
-**No aplicado:** árbol **T4 a T8** (nodos como atalayas, tiempo de investigación, doctrinas, refundar colonia), ideas extra E2 a E8 (voz con LLM, estadísticas ampliadas, logros, ranking, contenido nuevo, ciclo de vida, robustez). **En curso:** E1a (escenarios de demostración); en el último plan Copilot preguntó cómo representar las atalayas y se eligió no incluirlas.
+**No aplicado:** árbol **T4 a T8** (tiempo de investigación, doctrinas, refundar colonia; las atalayas como nodo se descartaron) y **E2** (voz de los aldeanos con LLM; la biografía usa frases deterministas). Pendientes anotados en `mejoras.txt`: volver atrás en el tutorial, que los ataques no empiecen hasta construir el primer edificio, una heurística del estado del sistema y arreglar el enlace de verificación de correo.
 
 **Despliegue:** MongoDB Atlas configurado (clúster `Cluster0`, AWS São Paulo, base `vilai_dev` para desarrollo y `vilai_beta` para el servidor; usuarios `vilai_dev_user` y `vilai_app` con `readWrite` solo sobre su base; el usuario administrador antiguo debía borrarse). **Desplegado el 1 de diciembre de 2026:** API en Render (`vilai-api`, https://vilai-api.onrender.com, plan gratis, se duerme a los 15 min; secretos solo en el panel; `CORS_ORIGINS` con los dominios de Vercel) y web en Vercel (proyecto `vilai`, https://vilai-six.vercel.app, `EXPO_PUBLIC_API_URL` en el panel). Vercel y Render redespliegan solos con cada push a `main` (Render solo si cambia `backend/**`, por su filtro de build). Correo de verificación con Brevo (`BREVO_API_KEY` y `CORREO_REMITENTE` en Render). **Falta el APK** (`eas build -p android --profile preview`, perfil en `eas.json`). Hay una guía en `docs/06-despliegue-y-seguridad.md`.
 
@@ -91,7 +106,8 @@ Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
 - Pocos commits en el historial (los primeros fueron masivos).
 - Faltan `src/constants/` (los tokens están en `theme.js`), `FlatList` en las listas largas (solo `aldeanos.js` la usa). (Los campos de texto usan `bordeCampo`, 4,1:1; corregido el 1 de diciembre de 2026.)
 - El aviso `useNativeDriver` en la consola web es inofensivo (en web cae a JavaScript).
-- La app necesita el servidor para iniciar sesión: sin despliegue, la defensa se hace con el servidor local en la misma red que el teléfono.
+- **El enlace de verificación de correo no funciona** (anotado en `mejoras.txt`, sin diagnosticar).
+- La app necesita el servidor para iniciar sesión. El servidor de Render se duerme a los 15 min y la primera carga puede tardar hasta un minuto: despiértalo antes de la defensa (o usa el servidor local en la misma red que el teléfono).
 
 ## 8. Comandos y configuración
 
@@ -107,13 +123,21 @@ npx expo export -p web && npx serve -s dist          # probar el build de produc
 npx expo-doctor && npx expo lint
 ```
 
-- **Servidor (`backend/.env`):** `MONGODB_URI` (con el nombre de la base), `JWT_SECRET` (32 caracteres o más en producción), `PORT`, `CORS_ORIGINS`, `NODE_ENV`. El servidor se niega a arrancar sin los secretos.
-- **App (`.env` en la raíz):** `EXPO_PUBLIC_API_URL`, por ejemplo `http://IP_LOCAL:4000/api` para probar desde el teléfono.
+- **Servidor (`backend/.env`):** `MONGODB_URI` (con el nombre de la base), `JWT_SECRET` (32 caracteres o más en producción), `PORT`, `CORS_ORIGINS`, `NODE_ENV`; opcionales `BREVO_API_KEY`, `CORREO_REMITENTE`, `URL_PUBLICA_API` (correo de verificación) y `GOOGLE_CLIENT_ID` (sin él, `/api/auth/google` responde 503). El servidor se niega a arrancar sin los secretos.
+- **App (`.env.local` en la raíz):** `EXPO_PUBLIC_API_URL`, por ejemplo `http://IP_LOCAL:4000/api` para probar desde el teléfono, y opcional `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (muestra «Continuar con Google»; no funciona en Expo Go).
 - **Seguridad del servidor:** `helmet`, `trust proxy`, límite de 20 intentos fallidos de login cada 15 min por IP, límite de 240 por minuto **por usuario** en `/api/aldea` (después de verificar el token), límite de 300 por minuto por IP en las rutas públicas, cuerpo JSON de hasta 1 MB, CORS por lista. `PUT /api/aldea` responde 400 con el detalle ante errores de validación y 500 ante el resto.
-- **Rutas principales:** `POST /api/auth/registro`, `POST /api/auth/login`, `GET /api/aldea`, `PUT /api/aldea`, `GET /api/catalogo`, `GET /api/salud`.
+- **Límites extra:** chat (1 mensaje cada 3 s, 120 consultas y 20 reportes por minuto por usuario), ranking, perfil (el apodo se cambia una vez al día) y escenarios, todos por usuario.
+- **Rutas:**
+  - Auth: `POST /api/auth/registro`, `POST /api/auth/login`, `POST /api/auth/google`, `GET` y `PATCH /api/auth/perfil`, `GET /api/auth/verificar`, `POST /api/auth/reenviar-verificacion`.
+  - Aldea: `GET` y `PUT /api/aldea`, `POST /api/aldea/escenario`, `POST /api/aldea/marca-demo`, `POST /api/aldea/importar`.
+  - Catálogo: `GET /api/catalogo`, `GET /api/catalogo/:tipoId/mejora/:nivelActual`.
+  - Chat: `GET` y `POST /api/chat`, `POST /api/chat/:id/reportar`; solo moderadores: `DELETE /api/chat/:id`, `POST /api/chat/:id/restaurar`, `POST /api/chat/silenciar/:usuarioId`.
+  - Otras: `GET /api/ranking`, `GET /api/salud`.
 
 ## 9. Referencias en el repositorio
 
 - `bitacora.md` (en la raíz): identidad, flujo, evidencia, justificación y bitácora de IA.
+- `docs/funcionalidades.md`: inventario de todas las funcionalidades con el archivo donde vive cada una.
+- `mejoras.txt` (en la raíz): pendientes anotados por Francisco.
 - `docs/01-` a `docs/07-`: guías de prompts por fases (UX/UI, tiempo, IA, árbol, interfaz, despliegue, mejoras extra).
 - `.github/copilot-instructions.md`: reglas para Copilot (mismas que la sección 4).
