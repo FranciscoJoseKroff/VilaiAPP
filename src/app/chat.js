@@ -54,7 +54,7 @@ function Mensaje({ mensaje, moderador, abierto, onAbrir, onAccion }) {
 }
 
 export default function ChatScreen() {
-  const { token } = useGame();
+  const { token, cerrarSesion } = useGame();
   const [mensajes, setMensajes] = useState([]);
   const [moderador, setModerador] = useState(false);
   const [impedimento, setImpedimento] = useState(null);
@@ -96,10 +96,21 @@ export default function ChatScreen() {
     socket.on('connect', () => { setConectado(true); setSeCayo(false); cargar(); });
     // Socket.IO reconecta solo; aquí solo se informa.
     socket.on('disconnect', () => { setConectado(false); setSeCayo(true); });
+    // Si el servidor rechaza el token (cuenta borrada o sesión vencida) Socket.IO no reintenta:
+    // antes el chat quedaba en «Conectando…» para siempre.
+    socket.on('connect_error', (error) => {
+      if (error.message === 'No autorizado') {
+        socket.disconnect();
+        // El login vive en el layout de las pestañas: el chat está apilado encima, así que se vuelve a la raíz.
+        cerrarSesion().then(() => router.replace('/'));
+        return;
+      }
+      setSeCayo(true);
+    });
     socket.on('mensaje', (mensaje) => mezclar([mensaje]));
     socket.on('mensaje-retirado', ({ id }) => setMensajes((actuales) => actuales.filter((m) => m.id !== id)));
     return () => socket.disconnect();
-  }, [token, cargar, mezclar]));
+  }, [token, cargar, mezclar, cerrarSesion]));
 
   const enviar = async () => {
     const limpio = texto.trim();

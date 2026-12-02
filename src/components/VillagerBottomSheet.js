@@ -6,7 +6,7 @@ import { AppIcon } from './icons';
 import PixelBar from './pixel/PixelBar';
 import PixelButton from './pixel/PixelButton';
 import { AvatarAldeano } from './AvatarAldeano';
-import { EtapaVidaIcon } from './EtapaVidaIcon';
+import { EtapaVidaIcon, datosEtapaVida } from './EtapaVidaIcon';
 import { FamiliaAldeano } from './FamiliaAldeano';
 import { BiografiaAldeano } from './BiografiaAldeano';
 import { CaracterAldeano } from './CaracterAldeano';
@@ -30,6 +30,8 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
   const necesidades = aldeano.necesidades || {};
   const especialidad = catalogo?.rasgosAldeano?.[aldeano.rasgo]?.nombre;
   const profesion = aldeano.profesion || aldeano.trabajo || 'sin_oficio';
+  const edad = Number(aldeano.edadAnios ?? aldeano.edad ?? 18);
+  const nombreProfesion = NOMBRES_PROFESION[profesion] || profesion;
   const bendicionDisponible = oro >= 10;
 
   return (
@@ -41,7 +43,8 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
           <AvatarAldeano aldeano={aldeano} size={64} />
           <Text style={styles.name}>{aldeano.nombre || 'Aldeano'}</Text>
         </View>
-        <Text style={styles.meta}>{Number(aldeano.edadAnios ?? aldeano.edad ?? 18)} años · <EtapaVidaIcon aldeano={aldeano} mostrarNombre /> · {NOMBRES_PROFESION[profesion] || profesion}</Text>
+        {/* Etiqueta propia: sin ella el lector leía «19 años · · Sin oficio» (el ícono y la etapa quedaban fuera). */}
+        <Text style={styles.meta} accessibilityLabel={`${edad} años, ${datosEtapaVida(aldeano).nombre}, ${nombreProfesion}`}>{edad} años · <EtapaVidaIcon aldeano={aldeano} mostrarNombre /> · {nombreProfesion}</Text>
         {especialidad ? <Text style={styles.especialidad}>Especialidad: {especialidad}</Text> : null}
         <CaracterAldeano aldeano={aldeano} catalogo={catalogo} />
         <Text style={styles.activityTitle}>Ahora mismo</Text>
