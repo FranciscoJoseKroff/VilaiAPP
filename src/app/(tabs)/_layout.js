@@ -206,7 +206,10 @@ export default function TabsLayout() {
         <Tabs.Screen name="aldeanos" options={{ title: 'Aldeanos', tabBarIcon: ({ color }) => <AppIcon name="account-group" size={20} color={color} /> }} />
         <Tabs.Screen name="construir" options={{ title: 'Construir', tabBarBadge: puedeConstruir ? '!' : undefined, tabBarBadgeStyle: styles.tabBadge, tabBarAccessibilityLabel: puedeConstruir ? 'Construir, hay edificios que puedes pagar' : 'Construir', tabBarIcon: ({ color }) => <AppIcon name="hammer-wrench" size={20} color={color} /> }} />
         <Tabs.Screen name="investigacion" options={{ title: 'Investigación', tabBarBadge: puedeInvestigarAlgo ? '!' : undefined, tabBarBadgeStyle: styles.tabBadge, tabBarAccessibilityLabel: puedeInvestigarAlgo ? 'Investigación, hay investigaciones disponibles' : 'Investigación', tabBarIcon: ({ color }) => <AppIcon name={game.arbolDesbloqueado ? 'flask' : 'lock'} size={20} color={color} /> }} />
-        <Tabs.Screen name="ajustes" options={{ tabBarButton: () => null, title: 'Ajustes' }} />
+        {/* Ajustes se abre con el engranaje, no desde la barra. tabBarButton: () => null ocultaba el botón pero
+            dejaba su espacio (un hueco a la derecha que cortaba los nombres); display: 'none' quita también ese
+            espacio. No se usa href: null porque en esta versión deja la ruta /ajustes inaccesible. */}
+        <Tabs.Screen name="ajustes" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: 'Ajustes' }} />
       </Tabs>
       </MetaDestacadaContext.Provider>
     </SafeAreaView>
