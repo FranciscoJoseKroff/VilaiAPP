@@ -26,7 +26,6 @@ function CreditosCategoria({ titulo, elementos }) {
 }
 
 export default function CreditosScreen() {
-  if (typeof window !== 'undefined' && window.location.search.includes('fallarPrueba')) throw new Error('fallo de prueba QA'); // TEMPORAL
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Pressable accessibilityRole="button" accessibilityLabel="Volver a ajustes" onPress={() => router.back()}>
