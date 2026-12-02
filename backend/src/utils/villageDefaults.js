@@ -157,7 +157,7 @@ const ARBOL_INVESTIGACION = [
   },
   {
     id: 'defensa', rama: 'defensa', nombre: 'Guardia comunal',
-    descripcion: 'Reduce el daño de los eventos nocturnos.', icono: 'shield', maxNivel: null,
+    descripcion: 'Reduce el daño de los eventos del invierno.', icono: 'shield', maxNivel: null,
     costoBase: { madera: 70, hierro: 15, pan: 10 }, factorCosto: 1.8, costoReliquias: 0,
     requiere: [{ id: 'metalurgia', nivel: 1 }], requiereEdificio: [], permanente: false, posicion: { fila: 1, columna: 2 },
     efectos: [{ tipo: 'reduccionDanoEventos', valor: 0.1 }],
@@ -191,7 +191,7 @@ const LOGROS = [
   { id: 'aldeaDeDiez', nombre: 'Pequeña comunidad', descripcion: 'Reúne a diez aldeanos en tu aldea.', icono: 'village', meta: { tipo: 'aldeanos', valor: 10 }, premioReliquias: 0 },
   { id: 'primeraEdad', nombre: 'El tiempo pasa', descripcion: 'Sobrevive a tu primera edad.', icono: 'crown', meta: { tipo: 'edades', valor: 1 }, premioReliquias: 0 },
   { id: 'tresEdades', nombre: 'Eras de la aldea', descripcion: 'Sobrevive a tres edades.', icono: 'ages', meta: { tipo: 'edades', valor: 3 }, premioReliquias: 0 },
-  { id: 'defensor', nombre: 'Defensor del hogar', descripcion: 'Defiende cinco eventos nocturnos.', icono: 'shield', meta: { tipo: 'eventosDefendidos', valor: 5 }, premioReliquias: 1 },
+  { id: 'defensor', nombre: 'Defensor del hogar', descripcion: 'Defiende cinco eventos del invierno.', icono: 'shield', meta: { tipo: 'eventosDefendidos', valor: 5 }, premioReliquias: 1 },
   { id: 'metalurgico', nombre: 'Forjador', descripcion: 'Investiga Metalurgia.', icono: 'anvil', meta: { tipo: 'tecnologia', id: 'metalurgia', valor: 1 }, premioReliquias: 0 },
   { id: 'sabio', nombre: 'Sabiduría compartida', descripcion: 'Investiga tres nodos del árbol.', icono: 'bookCover', meta: { tipo: 'nodosInvestigados', valor: 3 }, premioReliquias: 1 },
   { id: 'constructor', nombre: 'Manos constructoras', descripcion: 'Construye quince edificios.', icono: 'hammer', meta: { tipo: 'edificiosConstruidos', valor: 15 }, premioReliquias: 0 },
@@ -219,7 +219,8 @@ function costoSiguienteNivel(tipoId, nivelActual) {
   const factor = Math.pow(1.15, nivelActual);
   const costo = {};
   for (const [recurso, valor] of Object.entries(info.costoBase)) {
-    costo[recurso] = redondearADecima(valor * factor);
+    // Hacia arriba y a enteros: en pantalla se veían costos como "Madera 66.1".
+    costo[recurso] = Math.ceil(valor * factor - 1e-9);
   }
   return costo;
 }

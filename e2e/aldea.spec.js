@@ -20,11 +20,11 @@ test('registra, inicia sesión, construye y conserva la aldea tras recargar', as
   try {
     vigilarPagina(registro);
     await registro.goto('/');
-    await registro.getByRole('button', { name: 'Cambiar a registro' }).click();
-    await registro.getByLabel('Nombre').fill('Prueba E2E');
+    await registro.getByRole('tab', { name: 'Crear cuenta nueva' }).click();
+    await registro.getByLabel('Nombre', { exact: true }).fill('Prueba E2E');
     await registro.getByLabel('Correo electrónico').fill(correo);
     await registro.getByRole('textbox', { name: 'Contraseña' }).fill(contrasena);
-    await registro.getByRole('button', { name: 'Crear cuenta' }).click();
+    await registro.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
     await expect(registro.getByText('Tu aldea despierta')).toBeVisible();
     await expect(registro.locator('canvas').first()).toBeVisible();
     await registro.getByRole('button', { name: 'Saltar' }).click();
@@ -34,7 +34,7 @@ test('registra, inicia sesión, construye y conserva la aldea tras recargar', as
     await sesion.goto('/');
     await sesion.getByLabel('Correo electrónico').fill(correo);
     await sesion.getByRole('textbox', { name: 'Contraseña' }).fill(contrasena);
-    await sesion.getByRole('button', { name: 'Entrar' }).click();
+    await sesion.getByRole('button', { name: 'Entrar', exact: true }).click();
     await expect(sesion.getByText('Tu aldea despierta')).toBeVisible();
     await expect(sesion.locator('canvas').first()).toBeVisible();
     await sesion.getByRole('button', { name: 'Saltar' }).click();

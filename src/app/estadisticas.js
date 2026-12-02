@@ -66,12 +66,15 @@ export default function EstadisticasScreen() {
   const seleccionado = indiceSeleccionado == null ? puntos[puntos.length - 1] : puntos[indiceSeleccionado];
   const anioActual = Number(game.aldea?.ciclo?.dia || 1);
   const edadesSuperadas = Math.max(0, Number(game.aldea?.edad?.numero || 1) - 1);
+  const plural = (valor, singular, varios) => (Number(valor) === 1 ? singular : varios);
+  const reliquias = Number(game.aldea?.legado?.reliquias || 0);
+  const defendidos = Number(estadisticas.contadores?.eventosDefendidos || 0);
   const tarjetas = [
     { titulo: 'Años', valor: FORMATO.format(anioActual), detalle: 'año actual', icono: 'calendar-range' },
-    { titulo: 'Edades superadas', valor: FORMATO.format(edadesSuperadas), detalle: 'transiciones completadas', icono: 'weather-sunset' },
-    { titulo: 'Reliquias', valor: FORMATO.format(Number(game.aldea?.legado?.reliquias || 0)), detalle: 'halladas en las ruinas', icono: 'diamond-stone' },
+    { titulo: 'Edades superadas', valor: FORMATO.format(edadesSuperadas), detalle: plural(edadesSuperadas, 'transición completada', 'transiciones completadas'), icono: 'weather-sunset' },
+    { titulo: 'Reliquias', valor: FORMATO.format(reliquias), detalle: plural(reliquias, 'hallada en las ruinas', 'halladas en las ruinas'), icono: 'diamond-stone' },
     { titulo: 'Aldeanos', valor: FORMATO.format(game.aldea?.aldeanos?.length || 0), detalle: 'en la aldea', icono: 'account-group' },
-    { titulo: 'Eventos defendidos', valor: FORMATO.format(Number(estadisticas.contadores?.eventosDefendidos || 0)), detalle: 'noches protegidas', icono: 'shield-check' },
+    { titulo: 'Eventos defendidos', valor: FORMATO.format(defendidos), detalle: plural(defendidos, 'invierno protegido', 'inviernos protegidos'), icono: 'shield-check' },
   ];
   const edadesPresentes = [...new Set(puntos.map((punto) => punto.e))];
   const resumenAccesible = puntos.length

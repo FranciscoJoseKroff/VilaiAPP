@@ -23,11 +23,11 @@ test('mide FPS en la escena web para cada calidad gráfica', async ({ page }) =>
   const erroresPagina = [];
   page.on('pageerror', (error) => erroresPagina.push(error.message));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Cambiar a registro' }).click();
-  await page.getByLabel('Nombre').fill('Prueba calidad');
+  await page.getByRole('tab', { name: 'Crear cuenta nueva' }).click();
+  await page.getByLabel('Nombre', { exact: true }).fill('Prueba calidad');
   await page.getByLabel('Correo electrónico').fill(correo);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('prueba-calidad-123');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByText('Tu aldea despierta')).toBeVisible();
   await page.getByRole('button', { name: 'Saltar' }).click();
 

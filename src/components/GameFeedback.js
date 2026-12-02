@@ -276,7 +276,7 @@ function OfflineModal({ visible, informe, catalogo, onRecoger }) {
 
           <SeccionInforme titulo="El tiempo">
             <LineaInforme icono="calendar-clock">
-              {informe.anios > 0 ? `Pasaron ${informe.anios} año${informe.anios === 1 ? '' : 's'} en la aldea.` : 'No alcanzó a pasar un año completo.'}
+              {informe.anios > 0 ? (informe.anios === 1 ? 'Pasó 1 año en la aldea.' : `Pasaron ${informe.anios} años en la aldea.`) : 'No alcanzó a pasar un año completo.'}
             </LineaInforme>
             {informe.cambioEdad ? <LineaInforme icono="weather-sunset">La aldea dejó atrás la {informe.cambioEdad.de} y entró en la {informe.cambioEdad.a}.</LineaInforme> : null}
             {informe.edades.map((c, i) => <LineaInforme key={`e${i}`} icono="weather-sunset-up">Año {c.anio}: {c.texto}.</LineaInforme>)}

@@ -130,7 +130,7 @@ export function describirEdificio(info) {
 export function aportePorOficio(aldeano, aldea, catalogo, capacidades) {
   const trabajo = aldeano.trabajo;
   if (!trabajo || trabajo === 'libre') return 'Sin oficio asignado';
-  if (trabajo === 'guardia') return 'Reduce el daño de los eventos nocturnos';
+  if (trabajo === 'guardia') return 'Reduce el daño de los eventos del invierno';
   const rasgo = catalogo.rasgosAldeano?.[aldeano.rasgo] || catalogo.rasgosAldeano?.polivalente;
   const bono = rasgo && (!rasgo.trabajo || rasgo.trabajo === trabajo) ? rasgo.bono : 0;
   const produccion = catalogo.produccionTrabajador ?? 0.2;

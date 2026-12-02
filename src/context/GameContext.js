@@ -12,6 +12,10 @@ import { seleccionarEdificiosAfectados } from '../game/eventEffects.js';
 import { etapaVida } from '../game/cicloVida.js';
 import { useProgramarAvisosAusencia } from '../servicios/notificaciones';
 
+// Para la crónica: "Se construyó la primera taberna" / "el primer molino".
+const EDIFICIOS_FEMENINOS = new Set(['granja', 'casa', 'mina', 'taberna', 'biblioteca', 'torreVigilancia']);
+const FORMATO_ENTERO = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 });
+
 function aplicarDecisionesAutomaticas(aldea, catalogo) {
   if (!aldea) return aldea;
   const aldeanos = (aldea.aldeanos || []).map((aldeano) => ({ ...aldeano }));
@@ -183,7 +187,7 @@ export function GameProvider({ children }) {
     if (info.efectoPoblacion) { nuevo.contribucionPoblacion = info.efectoPoblacion; poblacionMaxima += info.efectoPoblacion; }
     const eraPrimeraVez = !aldea.edificios.some((edificio) => edificio.tipoId === tipoId);
     const cronicaConstruccion = eraPrimeraVez
-      ? [...(Array.isArray(aldea.cronica) ? aldea.cronica : []), { anio: Number(aldea.ciclo?.dia || 1), tipo: 'construccion', texto: `Se construyó el primer ${info.nombre.toLowerCase()}` }].slice(-50)
+      ? [...(Array.isArray(aldea.cronica) ? aldea.cronica : []), { anio: Number(aldea.ciclo?.dia || 1), tipo: 'construccion', texto: `Se construyó ${EDIFICIOS_FEMENINOS.has(tipoId) ? 'la primera' : 'el primer'} ${info.nombre.toLowerCase()}` }].slice(-50)
       : (aldea.cronica || []);
     const actualizada = aplicarLogros(incrementarContador({
       ...aldea,
@@ -274,7 +278,7 @@ export function GameProvider({ children }) {
     }
     const recursos = { ...actual.recursos };
     const edificios = actual.edificios.map((edificio) => ({ ...edificio }));
-    let resultado = 'La aldea resistió la noche.';
+    let resultado = 'La aldea resistió el invierno.';
     if (defender) {
       Object.entries(costo).forEach(([recurso, cantidad]) => {
         recursos[recurso] = redondearADecima(Math.max(0, (recursos[recurso] || 0) - cantidad));
@@ -304,9 +308,12 @@ export function GameProvider({ children }) {
         resultado = 'No había edificios vulnerables que pudieran alcanzar las llamas.';
       }
     } else {
-      const perdida = evento.perdidaMadera || 15;
-      recursos.madera = Math.max(0, (recursos.madera || 0) - perdida);
-      resultado = `Perdiste ${perdida} madera durante la noche.`;
+      // Se informa lo que de verdad se perdió: antes decía "Perdiste 15 madera" aunque hubiera 0.
+      const perdida = Math.min(evento.perdidaMadera || 15, Math.max(0, recursos.madera || 0));
+      recursos.madera = redondearADecima(Math.max(0, (recursos.madera || 0) - perdida));
+      resultado = perdida > 0
+        ? `Perdiste ${FORMATO_ENTERO.format(perdida)} de madera durante el invierno.`
+        : 'No había madera que perder: el invierno pasó sin más daños.';
     }
     const nombreEvento = evento.nombre || tipoEvento;
     const entradaEvento = { anio: Number(actual.ciclo?.dia || 1), tipo: 'evento', texto: defender ? `${nombreEvento}: el poblado defendió el invierno, sin daños` : `${nombreEvento}: ${resultado}` };

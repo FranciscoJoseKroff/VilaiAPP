@@ -8,7 +8,7 @@ import PixelButton from './pixel/PixelButton';
 import GameIcon from './GameIcon';
 
 export const ICONOS_EVENTO = { bestias: 'paw', helada: 'snowflake', recaudador: 'cash', incendio: 'fire' };
-export const TITULOS_EVENTO = { bestias: 'Bestias acechantes', helada: 'Helada nocturna', recaudador: 'Recaudador del camino', incendio: 'Incendio' };
+export const TITULOS_EVENTO = { bestias: 'Bestias en el lindero', helada: 'Helada nocturna', recaudador: 'Recaudador del camino', incendio: 'Incendio' };
 
 export function EventoModal({ evento, tipo, recursos, puedeDefender, onDefender, onAceptar, visible }) {
   const costo = evento?.costoDefensa || {};

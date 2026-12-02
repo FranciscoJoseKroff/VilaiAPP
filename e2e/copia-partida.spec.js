@@ -4,11 +4,11 @@ test('descarga, rechaza enums inválidos e importa una copia válida', async ({ 
   const erroresPagina = [];
   page.on('pageerror', (error) => erroresPagina.push(error.message));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Cambiar a registro' }).click();
-  await page.getByLabel('Nombre').fill('Copia E2E');
+  await page.getByRole('tab', { name: 'Crear cuenta nueva' }).click();
+  await page.getByLabel('Nombre', { exact: true }).fill('Copia E2E');
   await page.getByLabel('Correo electrónico').fill(`copia-${Date.now()}@vilai.test`);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('copia-partida-123');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByText('Tu aldea despierta')).toBeVisible();
   await page.getByRole('button', { name: 'Saltar' }).click();
   await page.getByRole('button', { name: 'Abrir ajustes' }).click();
@@ -29,8 +29,9 @@ test('descarga, rechaza enums inválidos e importa una copia válida', async ({ 
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(partidaInvalida)),
   });
-  await expect(page.getByRole('alert')).toContainText('aldeano 1');
-  await expect(page.getByRole('alert')).toContainText('no es válido');
+  // En el navegador de pruebas también puede aparecer el aviso de calidad gráfica (otro role="alert").
+  const errorImportacion = page.getByRole('alert').filter({ hasText: 'aldeano 1' });
+  await expect(errorImportacion).toContainText('no es válido');
 
   selector = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Importar partida JSON' }).click();

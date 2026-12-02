@@ -3,19 +3,21 @@ import { expect, test } from '@playwright/test';
 test('un 400 de guardado no se confunde con desconexión ni entra en reintentos', async ({ page }) => {
   const erroresPagina = [];
   let rechazarGuardados = false;
-  let guardadosRechazados = 0;
+  const momentosRechazo = [];
+  let resincronizaciones = 0;
   page.on('pageerror', (error) => erroresPagina.push(error.message));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Cambiar a registro' }).click();
-  await page.getByLabel('Nombre').fill('Diagnóstico');
+  await page.getByRole('tab', { name: 'Crear cuenta nueva' }).click();
+  await page.getByLabel('Nombre', { exact: true }).fill('Diagnóstico');
   await page.getByLabel('Correo electrónico').fill(`diagnostico-${Date.now()}@vilai.test`);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('diagnostico-e2e-123');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByText('Tu aldea despierta')).toBeVisible();
   await page.getByRole('button', { name: 'Saltar' }).click();
   await page.route('**/api/aldea', async (route) => {
+    if (rechazarGuardados && route.request().method() === 'GET') resincronizaciones += 1;
     if (rechazarGuardados && route.request().method() === 'PUT') {
-      guardadosRechazados += 1;
+      momentosRechazo.push(Date.now());
       await route.fulfill({
         status: 400,
         contentType: 'application/json',
@@ -38,7 +40,13 @@ test('un 400 de guardado no se confunde con desconexión ni entra en reintentos'
   await page.getByRole('button', { name: 'Construir Aserradero' }).click();
   await respuesta400;
   await page.waitForTimeout(11_000);
-  expect(guardadosRechazados).toBe(1);
+  // Tras un 400 la app no reintenta el mismo guardado (eso solo pasa sin red, cada 1,5 s): vuelve al
+  // último estado del servidor y el autoguardado normal sigue cada 5 s.
+  expect(momentosRechazo.length).toBeGreaterThanOrEqual(1);
+  momentosRechazo.slice(1).forEach((momento, indice) => {
+    expect(momento - momentosRechazo[indice]).toBeGreaterThanOrEqual(4000);
+  });
+  expect(resincronizaciones).toBeGreaterThanOrEqual(1);
 
   await page.getByRole('button', { name: 'Abrir ajustes' }).click();
   await expect(page.getByText('Conexión: Conectado')).toBeVisible();

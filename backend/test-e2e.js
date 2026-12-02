@@ -205,8 +205,8 @@ async function main() {
 
   const mejoraNivel2 = await (await fetch(`${base}/api/catalogo/aserradero/mejora/2`)).json();
   const mejoraNivel3 = await (await fetch(`${base}/api/catalogo/aserradero/mejora/3`)).json();
-  assert.strictEqual(mejoraNivel2.costo.madera, 26.5);
-  assert.strictEqual(mejoraNivel3.costo.madera, 30.4);
+  assert.strictEqual(mejoraNivel2.costo.madera, 27); // 26.45 → entero hacia arriba
+  assert.strictEqual(mejoraNivel3.costo.madera, 31); // 30.42 → entero hacia arriba
   assert.strictEqual(mejoraNivel3.nivelResultante, 4);
   console.log('OK: el precio se recalcula correctamente hasta la mejora a nivel 4');
 

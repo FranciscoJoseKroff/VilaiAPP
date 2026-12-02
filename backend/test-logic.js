@@ -83,7 +83,7 @@ async function correrTests() {
   const costoNivel1 = costoSiguienteNivel('aserradero', 1);
   assert.strictEqual(costoNivel1.madera, 23); // 20 * 1.15^1
   const costoNivel3 = costoSiguienteNivel('aserradero', 3);
-  assert.strictEqual(costoNivel3.madera, Math.round(20 * Math.pow(1.15, 3) * 10) / 10);
+  assert.strictEqual(costoNivel3.madera, 31); // 20 * 1.15^3 = 30.42 → entero hacia arriba
   const costoNivel50 = costoSiguienteNivel('aserradero', 50);
   assert(Number.isFinite(costoNivel50.madera) && costoNivel50.madera > costoNivel3.madera);
   const tiempoNivel2 = tiempoSiguienteNivel('aserradero', 2);
