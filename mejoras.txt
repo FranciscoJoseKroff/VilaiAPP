@@ -5,3 +5,4 @@
 -el boton de cerrar sesion no funciona
 -barra de sonido
 -mejorar el rendimiento de la escena de la aldea
+-quitar la opcion de importar json

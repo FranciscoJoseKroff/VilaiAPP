@@ -1,5 +1,6 @@
 import { decidir } from './decidir.js';
 import { buscarRuta, caminoLibre } from './pathfinding.js';
+import { MAPA, medidasEdificio, posicionEdificio } from './mundo.js';
 
 const MAX_INDIVIDUAL = 30;
 
@@ -15,26 +16,54 @@ function aplicarNecesidades(aldeano, segundos, noche) {
   aldeano.necesidades = necesidad;
 }
 
-function objetivoTrabajo(profesion, mundo) {
-  const tipos = { lenador: 'aserradero', granjero: 'granja', minero: 'mina' };
-  const tipo = tipos[profesion];
-  return (mundo.edificios || []).find((edificio) => edificio.tipoId === tipo && edificio.completo !== false);
+const TIPO_DE_PROFESION = { lenador: 'aserradero', granjero: 'granja', minero: 'mina' };
+const PUESTOS_POR_FILA = 4;
+const RADIO_PASEO = { x: 50, y: 30 };
+
+function objetivoTrabajo(profesion, edificios) {
+  const indice = edificios.findIndex((edificio) => edificio.tipoId === TIPO_DE_PROFESION[profesion] && edificio.completo !== false);
+  return indice < 0 ? null : { edificio: edificios[indice], indice };
 }
 
-function destinoDeEdificio(edificio) {
-  if (!edificio) return null;
-  return { x: Number(edificio.x || 240), y: Number(edificio.y || 300) };
+// Huella del edificio en coordenadas del mapa (y hacia arriba): de la base de la pared al techo.
+function huellaEdificio(edificio, indice) {
+  const { x, y } = posicionEdificio(edificio, indice);
+  const { ancho, alto } = medidasEdificio(edificio);
+  return { x: x - 5, y: y - 10 - alto, width: ancho + 10, height: alto + 12 };
+}
+
+// Cada trabajador tiene su puesto frente a la puerta (4 por fila, 14 px de separación), justo debajo
+// de la huella, para que no queden todos encima del mismo punto ni dentro del edificio.
+export function puestoDeTrabajo(objetivo, puesto) {
+  if (!objetivo) return null;
+  const huella = huellaEdificio(objetivo.edificio, objetivo.indice);
+  return {
+    x: huella.x + 1 + (puesto % PUESTOS_POR_FILA) * 14,
+    y: Math.max(10, huella.y - 8 - Math.floor(puesto / PUESTOS_POR_FILA) * 14),
+  };
+}
+
+const acotar = (valor, minimo, maximo) => Math.max(minimo, Math.min(maximo, valor));
+
+// Paseo: un punto cercano y dentro del mapa. `random` es mundo.random (aleatorio de tiempo.js, entre -5 y 5).
+function destinoDePaseo(aldeano, random) {
+  const id = aldeano.id || aldeano.nombre || 'aldeano';
+  const dx = (Number(random?.(`${id}:paseo-x`)) || 0) / 5 * RADIO_PASEO.x;
+  const dy = (Number(random?.(`${id}:paseo-y`)) || 0) / 5 * RADIO_PASEO.y;
+  if (!dx && !dy) return null;
+  return {
+    x: acotar(aldeano.posicion.x + dx, 16, MAPA.ancho - 28),
+    y: acotar(aldeano.posicion.y + dy, 40, MAPA.alto - 20),
+  };
 }
 
 export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
   const individuales = store.getState().slice(0, MAX_INDIVIDUAL);
   const agregados = Math.max(0, store.getState().length - individuales.length);
-  const edificios = (mundo.edificios || []).map((edificio) => ({
-    x: Number(edificio.x || 0),
-    y: Number(edificio.y || 0),
-    width: 72,
-    height: 72,
-  }));
+  // Mismo filtro e índices que el dibujo (PixelVillage), para que posicionEdificio coincida.
+  const edificiosMundo = (mundo.edificios || []).filter((edificio) => edificio?.tipoId);
+  const edificios = edificiosMundo.map(huellaEdificio);
+  const puestosOcupados = {};
   for (let indice = 0; indice < individuales.length; indice += 1) {
     const aldeano = individuales[indice];
     const hora = Number(mundo.hora || 0);
@@ -45,10 +74,14 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
       aldeano.accion = decision.accion;
       aldeano.estadoVida = decision.accion;
       aldeano.progresoDecision = 0;
+      if (decision.accion === 'vagar' && !aldeano.destino) aldeano.destino = destinoDePaseo(aldeano, mundo.random);
     }
     aldeano.progresoDecision += deltaSegundos;
 
-    const trabajo = objetivoTrabajo(aldeano.profesion, mundo);
+    const objetivo = objetivoTrabajo(aldeano.profesion, edificiosMundo);
+    const clavePuesto = objetivo ? `${objetivo.indice}` : null;
+    const puesto = clavePuesto == null ? 0 : (puestosOcupados[clavePuesto] = (puestosOcupados[clavePuesto] ?? -1) + 1);
+    const trabajo = puestoDeTrabajo(objetivo, puesto);
     if (aldeano.accion === 'comer' && mundo.recursos?.comida > 0) {
       mundo.recursos.comida = Math.max(0, mundo.recursos.comida - 0.05 * deltaSegundos);
       aldeano.necesidades.hambre = Math.max(0, aldeano.necesidades.hambre - 5 * deltaSegundos);
@@ -57,7 +90,7 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
       aldeano.necesidades.energia = Math.min(100, aldeano.necesidades.energia + 4 * deltaSegundos);
       aldeano.necesidades.animo = Math.min(100, aldeano.necesidades.animo + 0.1 * deltaSegundos);
     } else if (aldeano.accion === 'ir_al_trabajo' && trabajo) {
-      const destino = destinoDeEdificio(trabajo);
+      const destino = trabajo;
       if (caminoLibre(aldeano.posicion, destino, edificios, 8, 6)) {
         aldeano.destino = destino;
       } else {
@@ -73,12 +106,12 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
         aldeano.progresoDecision = 0;
       }
     } else if (aldeano.accion === 'llevar_recurso' && trabajo) {
-      aldeano.destino = destinoDeEdificio(trabajo);
+      aldeano.destino = trabajo;
       if (distancia(aldeano.posicion, aldeano.destino) <= 8 && aldeano.carga > 0) {
         // Solo animación: la producción la calcula simulation.js por `trabajo`, igual que el servidor.
         aldeano.carga = 0;
       }
-    } else if (aldeano.accion === 'trabajar' || (aldeano.accion === 'ir_al_trabajo' && trabajo && distancia(aldeano.posicion, destinoDeEdificio(trabajo)) <= 12)) {
+    } else if (aldeano.accion === 'trabajar' || (aldeano.accion === 'ir_al_trabajo' && trabajo && distancia(aldeano.posicion, trabajo) <= 12)) {
       aldeano.estadoVida = 'trabajar';
       aldeano.progresoTrabajo = (aldeano.progresoTrabajo || 0) + deltaSegundos;
       if (aldeano.progresoTrabajo >= 10) {
@@ -104,7 +137,7 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
         };
       }
       aldeano.destino = aldeano.destino && aldeano.accion === 'ir_al_trabajo' && trabajo
-        && distancia(aldeano.posicion, destinoDeEdificio(trabajo)) <= 12
+        && distancia(aldeano.posicion, trabajo) <= 12
         ? null : aldeano.destino;
     }
 

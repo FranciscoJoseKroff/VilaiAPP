@@ -3,6 +3,25 @@ import { asegurarAldeaVida } from '../game/cicloVida.js';
 
 export const PROFESIONES = ['lenador', 'granjero', 'minero', 'sin_oficio'];
 
+// Tamaño del mapa de la escena (coordenadas con y hacia arriba). PaisajeAldea lo reexporta.
+export const MAPA = { ancho: 760, alto: 360 };
+
+// Dónde se dibuja un edificio (esquina superior izquierda). La usan el dibujo (PixelVillage) y la
+// simulación visual: antes cada una tenía su propio valor de respaldo y los aldeanos caminaban
+// a un punto vacío (x 240, y 300) en vez de al edificio. `indice` es su posición entre los edificios con tipoId.
+export function posicionEdificio(edificio, indice) {
+  return {
+    x: Number(edificio.x || 40 + (indice % 8) * 92),
+    y: Number(edificio.y || 100 + (indice % 3) * 90),
+  };
+}
+
+// Ancho y alto de la pared del edificio tal como se dibuja (crece con el nivel; la torre es angosta y alta).
+export function medidasEdificio(edificio) {
+  const nivel = Math.max(1, Number(edificio.nivel || 1));
+  return edificio.tipoId === 'torreVigilancia' ? { ancho: 28, alto: 64 } : { ancho: 40 + nivel * 8, alto: 30 + nivel * 4 };
+}
+
 // `trabajo` (lo que decide la IA o el jugador y guarda el servidor) es la fuente de verdad.
 // `profesion` es solo la animación de la escena y siempre se deriva de él.
 const PROFESION_DE_TRABAJO = { lenador: 'lenador', agricultor: 'granjero', minero: 'minero' };

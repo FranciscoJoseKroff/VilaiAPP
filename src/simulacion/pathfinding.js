@@ -36,7 +36,10 @@ export function buscarRuta(origen, destino, edificios = [], tamano = 32, ancho =
       const punto = { x: siguiente.x * tamano, y: siguiente.y * tamano };
       if (siguiente.x < 0 || siguiente.y < 0 || punto.x > ancho || punto.y > alto) continue;
       const id = clave(siguiente.x, siguiente.y);
-      if (visitados.has(id) || edificios.some((edificio) => !puntoLibre(edificio, punto))) continue;
+      // La celda de destino siempre se permite: un puesto junto a un edificio cae, al redondear a la
+      // grilla de 32 px, dentro del margen del edificio, y la ruta fallaba aunque el puesto esté libre.
+      const esDestino = siguiente.x === hasta.x && siguiente.y === hasta.y;
+      if (visitados.has(id) || (!esDestino && edificios.some((edificio) => !puntoLibre(edificio, punto)))) continue;
       visitados.add(id);
       padres.set(id, actual);
       cola.push(siguiente);

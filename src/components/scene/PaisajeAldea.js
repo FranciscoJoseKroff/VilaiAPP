@@ -4,7 +4,9 @@ import { theme } from '../../../theme';
 
 // Paisaje estático de la escena (suelo, camino, estanque, bosque y detalles), en coordenadas del mapa.
 // El mapa de la simulación mide 760×360; el paisaje se extiende más allá para que nunca se vean bordes.
-export const MAPA = { ancho: 760, alto: 360 };
+import { MAPA } from '../../simulacion/mundo';
+
+export { MAPA };
 export const AREA_PAISAJE = { x0: -280, y0: -420, x1: 1040, y1: 780 };
 
 // Ruido determinista (no Math.random): la misma celda siempre da el mismo valor entre 0 y 1.

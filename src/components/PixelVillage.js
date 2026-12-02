@@ -2,6 +2,7 @@ import React, { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Canvas, Circle, Group, Rect } from '@shopify/react-native-skia';
 import { aldeanosStore } from '../simulacion/villagerStore';
+import { medidasEdificio, posicionEdificio } from '../simulacion/mundo';
 import { theme } from '../../theme';
 import { ParticulasAmbiente } from './scene/ParticulasAmbiente';
 import { MAPA, PaisajeAldea } from './scene/PaisajeAldea';
@@ -103,13 +104,12 @@ function Emote({ tipo }) {
 }
 
 function Edificio({ edificio, indice }) {
-  const x = Number(edificio.x || 40 + (indice % 8) * 92);
-  const y = MAPA.alto - Number(edificio.y || 100 + (indice % 3) * 90);
-  const nivel = Math.max(1, Number(edificio.nivel || 1));
+  const posicion = posicionEdificio(edificio, indice);
+  const x = posicion.x;
+  const y = MAPA.alto - posicion.y;
   const tipoId = edificio.tipoId;
   const torre = tipoId === 'torreVigilancia';
-  const ancho = torre ? 28 : 40 + nivel * 8;
-  const alto = torre ? 64 : 30 + nivel * 4;
+  const { ancho, alto } = medidasEdificio(edificio);
   const completo = edificio.completo !== false;
   const colores = {
     aserradero: ['#8b5a3c', '#d39a62'],
@@ -191,7 +191,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   // Centro de la aldea (promedio de aldeanos y edificios) en coordenadas del mapa.
   const puntos = [
     ...aldeanosEscena.map((aldeano) => [Number(aldeano.posicion?.x || 240), MAPA.alto - Number(aldeano.posicion?.y || 300)]),
-    ...edificios.map((edificio, indice) => [Number(edificio.x || 40 + (indice % 8) * 92), MAPA.alto - Number(edificio.y || 100 + (indice % 3) * 90)]),
+    ...edificios.map((edificio, indice) => { const p = posicionEdificio(edificio, indice); return [p.x, MAPA.alto - p.y]; }),
   ];
   const foco = puntos.length
     ? { x: puntos.reduce((total, [x]) => total + x, 0) / puntos.length, y: puntos.reduce((total, [, y]) => total + y, 0) / puntos.length }
