@@ -302,6 +302,9 @@ function avanzarAnioVida(aldea, opciones = {}) {
           + llegadasNecesarias,
       },
     };
+    // La garantía de continuidad (nunca menos de 3) puede traer forasteros aunque no haya casas:
+    // el máximo sube con ellos para que la aldea no quede "3 de 1" (igual que migracionPoblacion.js).
+    resultado.poblacionMaxima = Math.max(maximoPoblacion, resultado.aldeanos.length);
   }
   return resultado;
 }

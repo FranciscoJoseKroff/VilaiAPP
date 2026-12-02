@@ -94,6 +94,18 @@ async function guardarAldea(req, res) {
       }
       datos.cronica = combinada.slice(-50);
     }
+    // Los logros nunca se pierden: se unen con los ya guardados. Antes, un cliente con la lista vieja
+    // (otra pestaña u otro equipo) la vaciaba, y el siguiente GET los "desbloqueaba" de nuevo:
+    // crónica duplicada y reliquias de premio entregadas otra vez.
+    if (Array.isArray(datos.logros) && aldeaExistente) {
+      const unidos = (aldeaExistente.logros || []).map((logro) => ({ id: String(logro.id), anio: Number(logro.anio) }));
+      for (const logro of datos.logros) {
+        if (logro?.id && !unidos.some((existente) => existente.id === String(logro.id))) {
+          unidos.push({ id: String(logro.id), anio: Number(logro.anio) || Number(aldeaExistente.ciclo?.dia || 1) });
+        }
+      }
+      datos.logros = unidos;
+    }
     datos.poblacionRanking = Array.isArray(datos.aldeanos)
       ? datos.aldeanos.length
       : (aldeaExistente?.aldeanos || []).length;

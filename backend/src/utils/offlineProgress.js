@@ -63,6 +63,9 @@ function aplicarProgresoInactivo(aldea) {
     aldea.recursos[recurso] = estado.recursos[recurso] || 0;
     if (ganancia > 0) ganancias[recurso] = ganancia;
   }
+  if (Number(estado.poblacionMaxima || 0) > Number(aldea.poblacionMaxima || 0)) {
+    aldea.poblacionMaxima = estado.poblacionMaxima;
+  }
   if (aldea.ciclo) {
     aldea.ciclo.segundos = estado.ciclo.segundos;
     aldea.ciclo.dia = estado.ciclo.dia;

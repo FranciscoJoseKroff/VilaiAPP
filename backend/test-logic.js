@@ -741,6 +741,26 @@ async function correrTests() {
   assert.strictEqual(resGuardarTiempo.body.aldea.cronica[0].texto, 'Llegaron las sombras.');
   console.log('OK: el PUT conserva edad y crónica');
 
+  // Un cliente con la lista de logros vieja (otra pestaña u otro equipo) no puede borrar logros ya
+  // desbloqueados; si los borraba, el siguiente GET los volvía a escribir en la crónica.
+  const aldeaConLogros = {
+    edificios: [], ultimoGuardado: new Date(), multiplicadores: { generacion: 1 },
+    recursos: { madera: 0, comida: 0, oro: 0 }, ciclo: { segundos: 0, dia: 25 },
+    logros: [{ id: 'primerAldeano', anio: 25 }, { id: 'primeraEdad', anio: 25 }],
+    toObject() { return { ...this }; },
+  };
+  Aldea.findOne = () => ({ select: async () => aldeaConLogros });
+  const resLogros = crearResFalso();
+  await villageController.guardarAldea({
+    usuarioId: 'usuario123',
+    body: { recursos: { madera: 0, comida: 0, oro: 0 }, logros: [{ id: 'sabio', anio: 26 }] },
+  }, resLogros);
+  assert.deepStrictEqual(
+    resLogros.body.aldea.logros.map((logro) => logro.id),
+    ['primerAldeano', 'primeraEdad', 'sabio'],
+  );
+  console.log('OK: el PUT une los logros y nunca borra los ya desbloqueados');
+
   for (const [edadId, edad] of Object.entries(EDADES)) {
     const conteo = { bestias: 0, helada: 0, recaudador: 0, incendio: 0 };
     const pesos = edad.pesosEventos;

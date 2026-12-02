@@ -22,6 +22,9 @@ async function main() {
 
   // Esperar un poco a que conecte y levante el server
   await new Promise((r) => setTimeout(r, 1500));
+  // Los índices (p. ej. el apodo único sin distinguir mayúsculas) se construyen en segundo plano;
+  // sin esperarlos, la prueba de apodo duplicado fallaba según lo rápido que fuera el equipo.
+  await Usuario.init();
 
   const base = 'http://localhost:4123';
 
