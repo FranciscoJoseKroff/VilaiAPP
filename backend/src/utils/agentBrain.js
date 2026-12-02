@@ -56,7 +56,9 @@ function decidirTrabajo(aldea, aldeano, indice = 0) {
 }
 
 function actualizarAgentes(aldea) {
-  if ((aldea.ciclo?.segundos || 0) % 10 !== 0) return;
+  // Math.floor: aldeas guardadas con segundos decimales (progreso offline antiguo) nunca caían en un
+  // múltiplo exacto de 10 y la IA dejaba de decidir para siempre. Igual en src/game/simulation.js.
+  if (Math.floor(Number(aldea.ciclo?.segundos) || 0) % 10 !== 0) return;
   for (let indice = 0; indice < (aldea.aldeanos || []).length; indice += 1) {
     const aldeano = aldea.aldeanos[indice];
     if (etapaVida(aldeano) === 'nino') {

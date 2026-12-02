@@ -35,24 +35,6 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
     width: 72,
     height: 72,
   }));
-  for (const aldeano of individuales) {
-    if (aldeano.profesion && aldeano.profesion !== 'sin_oficio') continue;
-    const disponibles = [
-      ['lenador', 'aserradero'],
-      ['granjero', 'granja'],
-      ['minero', 'mina'],
-    ];
-    for (const [profesion, tipo] of disponibles) {
-      const hayEdificio = (mundo.edificios || []).some((edificio) => edificio.tipoId === tipo && edificio.completo !== false);
-      const ocupados = individuales.filter((otro) => otro.profesion === profesion).length;
-      if (hayEdificio && ocupados < 5) {
-        aldeano.profesion = profesion;
-        aldeano.trabajo = profesion === 'granjero' ? 'agricultor' : profesion;
-        break;
-      }
-    }
-  }
-
   for (let indice = 0; indice < individuales.length; indice += 1) {
     const aldeano = individuales[indice];
     const hora = Number(mundo.hora || 0);
@@ -93,8 +75,7 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
     } else if (aldeano.accion === 'llevar_recurso' && trabajo) {
       aldeano.destino = destinoDeEdificio(trabajo);
       if (distancia(aldeano.posicion, aldeano.destino) <= 8 && aldeano.carga > 0) {
-        const recurso = aldeano.profesion === 'lenador' ? 'madera' : aldeano.profesion === 'minero' ? 'hierro' : 'comida';
-        store.agregarEntrega(recurso, aldeano.carga);
+        // Solo animación: la producción la calcula simulation.js por `trabajo`, igual que el servidor.
         aldeano.carga = 0;
       }
     } else if (aldeano.accion === 'trabajar' || (aldeano.accion === 'ir_al_trabajo' && trabajo && distancia(aldeano.posicion, destinoDeEdificio(trabajo)) <= 12)) {

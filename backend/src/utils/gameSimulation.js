@@ -38,7 +38,10 @@ function avanzarCiclo(estado, duracion) {
   const cruzoAnio = resultado.eventos.cruzoAnio;
   const efectosEdificios = calcularEfectosEdificios(estado, TIPOS_EDIFICIO);
 
-  if (anterior < SEGUNDOS_DIA && resultado.ciclo.segundos >= SEGUNDOS_DIA && !estado.eventoNocturno?.tipo) {
+  // Sin edificios no hay eventos: la aldea nueva (20 de madera) quedaba sin recursos para su primer
+  // aserradero si el primer invierno la atacaba. Igual en src/game/simulation.js.
+  const aldeaFundada = (estado.edificios || []).length > 0;
+  if (aldeaFundada && anterior < SEGUNDOS_DIA && resultado.ciclo.segundos >= SEGUNDOS_DIA && !estado.eventoNocturno?.tipo) {
     asegurarEdad(estado);
     const edad = EDADES[estado.edad?.id] || EDADES.calma;
     const seed = semillaDe(String(estado._id ?? estado.id ?? 'aldea'));

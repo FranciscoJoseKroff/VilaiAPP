@@ -40,6 +40,9 @@ function NodoInvestigacion({
   const configEstado = ESTADOS[estado] || ESTADOS.blocked;
   const colorEstado = COLOR_ESTADO[estado] || COLOR_ESTADO.blocked;
   const escala = valorPulso.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.045, 1] });
+  // Se declara antes del useEffect: su arreglo de dependencias se evalúa durante el render y en el
+  // build de producción (const real) usarla antes de declararla lanza ReferenceError.
+  const movimientoReducido = useReducedMotion();
 
   useEffect(() => {
     if (!pulso || movimientoReducido) return undefined;
@@ -53,7 +56,6 @@ function NodoInvestigacion({
   }, [movimientoReducido, pulso, valorPulso]);
 
   const etiquetaAccesible = `${nodo.nombre}, nivel ${nivelTexto}, ${configEstado.label}, costo ${costoTexto || 'sin costo'}${sugerido ? ', sugerido' : ''}`;
-  const movimientoReducido = useReducedMotion();
 
   return (
     <View style={styles.wrapper}>

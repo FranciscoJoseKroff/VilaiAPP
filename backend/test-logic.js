@@ -234,8 +234,12 @@ async function correrTests() {
     ciclo: { segundos: 119, dia: 1 },
     eventoNocturno: { tipo: null, dia: 0 },
     aldeanos: [],
-    edificios: [],
+    edificios: [{ tipoId: 'casa', nivel: 1 }],
   };
+  // Sin edificios no hay evento del año (la aldea nueva no puede quedar sin madera para empezar).
+  const sinEdificios = { ...JSON.parse(JSON.stringify(estadoAlAnochecer)), edificios: [] };
+  simularSegundo(sinEdificios);
+  assert.strictEqual(sinEdificios.eventoNocturno.tipo, null);
   simularSegundo(estadoAlAnochecer);
   assert.strictEqual(estadoAlAnochecer.ciclo.segundos, 120);
   assert(['bestias', 'helada', 'recaudador', 'incendio'].includes(estadoAlAnochecer.eventoNocturno.tipo));

@@ -10,13 +10,16 @@ const { aplicarProgresoInactivo } = require('../../backend/src/utils/offlineProg
 
 let catalogo;
 obtenerCatalogo({}, { json: (datos) => { catalogo = datos; } });
-const aldeaNueva = (id) => ({ ...JSON.parse(JSON.stringify(crearAldeaPorDefecto(id))), _id: id });
+// Con un edificio: las aldeas sin edificios no reciben el evento del año.
+const aldeaNueva = (id) => ({
+  ...JSON.parse(JSON.stringify(crearAldeaPorDefecto(id))), _id: id, edificios: [{ tipoId: 'casa', nivel: 1 }],
+});
 
 test('el evento pronosticado es el mismo que genera el progreso offline del servidor', () => {
   for (const id of ['aldea-a', 'aldea-b', 'aldea-c']) {
     const aldea = aldeaNueva(id);
     const { evento } = pronosticarAusencia(aldea, catalogo);
-    const servidor = { ...crearAldeaPorDefecto(id), _id: id, ultimoGuardado: new Date(Date.now() - 3600 * 1000) };
+    const servidor = { ...crearAldeaPorDefecto(id), _id: id, edificios: [{ tipoId: 'casa', nivel: 1 }], ultimoGuardado: new Date(Date.now() - 3600 * 1000) };
     aplicarProgresoInactivo(servidor);
     assert.equal(evento.tipo, servidor.eventoNocturno.tipo, id);
     assert.equal(evento.anio, servidor.eventoNocturno.dia, id);
@@ -61,4 +64,12 @@ test('arma hasta 3 avisos ordenados por hora', () => {
   assert.equal(avisos[0].titulo, 'Llega una helada');
   assert.equal(avisos[1].cuerpo, 'Ya no cabe más madera: la producción se detuvo.');
   assert.deepEqual(avisosDeAusencia({ lleno: null, evento: null, topeSegundos: 100 }).map((a) => a.id), ['tope']);
+});
+
+test('una aldea sin edificios no recibe el evento del año, ni en el pronóstico ni en el servidor', () => {
+  const aldea = { ...aldeaNueva('aldea-sin-edificios'), edificios: [] };
+  assert.equal(pronosticarAusencia(aldea, catalogo).evento, null);
+  const servidor = { ...crearAldeaPorDefecto('aldea-sin-edificios'), _id: 'aldea-sin-edificios', ultimoGuardado: new Date(Date.now() - 3600 * 1000) };
+  aplicarProgresoInactivo(servidor);
+  assert.equal(servidor.eventoNocturno.tipo, null);
 });

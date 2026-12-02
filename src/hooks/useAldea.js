@@ -12,7 +12,7 @@ import { incrementarContador } from '../game/estadisticas.js';
 import { aplicarLogros } from '../game/logros.js';
 import { estacionEn, semillaDe, aleatorio } from '../game/tiempo';
 import { NOMBRES_NACIMIENTO } from '../game/cicloVida';
-import { crearAldeanoVida, sincronizarAldeanoConVida } from '../simulacion/mundo';
+import { crearAldeanoVida, profesionDeTrabajo, sincronizarAldeanoConVida } from '../simulacion/mundo';
 import { aldeanosStore } from '../simulacion/villagerStore';
 import { simularAldeanos } from '../simulacion/simularAldeanos';
 import { prepararAldeaParaGuardar } from '../simulacion/aldeanoEnums';
@@ -209,10 +209,9 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
         const nombre = catalogoRef.current?.arbol?.find((nodo) => nodo.id === tecnologiaCompletada)?.nombre || tecnologiaCompletada;
         setMensaje(`Investigación completada: ${nombre}.`);
       }
+      // Las entregas de la escena ya no suman recursos (se contaban aparte de la producción por oficio
+      // y sin tope de capacidad, lo que podía hacer que el servidor rechazara el guardado).
       const recursos = { ...simulado.recursos };
-      for (const [recurso, cantidadEntregada] of Object.entries(aldeanosStoreRef.current.consumirEntregas())) {
-        recursos[recurso] = (recursos[recurso] || 0) + cantidadEntregada;
-      }
 
       let aldeanos = simulado.aldeanos.map((aldeano) => ({ ...aldeano }));
       let umbralPoblacion = estado.umbralPoblacion;
@@ -341,7 +340,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
   }, [aldeaIniciada]);
 
   const aldeanosPersistidos = (aldea?.aldeanos || [])
-    .map((aldeano) => `${aldeano.id || aldeano._id}:${aldeano.profesion || aldeano.trabajo}`)
+    .map((aldeano) => `${aldeano.id || aldeano._id}:${aldeano.trabajo}`)
     .join('|');
   useEffect(() => {
     if (!aldea) return;
@@ -385,8 +384,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
               edadAnios: vivo.edadAnios ?? aldeano.edadAnios,
               esperanza: vivo.esperanza ?? aldeano.esperanza,
               rasgos: vivo.rasgos,
-              profesion: vivo.profesion,
-              trabajo: vivo.trabajo,
+              profesion: profesionDeTrabajo(aldeano.trabajo),
             } : aldeano;
           }),
         };

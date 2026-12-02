@@ -49,12 +49,14 @@ export default function AldeaTab() {
   const edadInfo = game.catalogo?.edades?.[aldea.edad?.id] || game.catalogo?.edades?.calma;
   const aldeanoSeleccionado = aldeanosVida.find((aldeano) => String(aldeano.id) === aldeanoSeleccionadoId) || null;
   const edificiosDisponibles = (aldea.edificios || []).map((edificio) => String(edificio.tipoId));
+  // Igual que en la pestaña Aldeanos: leñador, granjero y guardia no necesitan edificio
+  // (el servidor y simulation.js producen por oficio); solo el minero necesita la mina.
   const trabajosDisponibles = [
-    ['lenador', 'aserradero', 'Leñador'],
-    ['granjero', 'granja', 'Granjero'],
+    ['lenador', null, 'Leñador'],
+    ['granjero', null, 'Granjero'],
     ['minero', 'mina', 'Minero'],
-    ['guardia', 'torre', 'Guardia'],
-  ].filter(([, edificio]) => edificiosDisponibles.includes(edificio)).map(([id, , nombre]) => ({ id, nombre }));
+    ['guardia', null, 'Guardia'],
+  ].filter(([, edificio]) => !edificio || edificiosDisponibles.includes(edificio)).map(([id, , nombre]) => ({ id, nombre }));
 
   const estadoEstacion = {
     titulo: tituloEstacion,

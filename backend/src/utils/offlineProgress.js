@@ -18,7 +18,8 @@ function aObjeto(valor) {
 function aplicarProgresoInactivo(aldea) {
   const ahora = new Date();
   const segundosTranscurridos = Math.max(0, (ahora - new Date(aldea.ultimoGuardado)) / 1000);
-  const segundosAplicados = Math.min(segundosTranscurridos, TOPE_SEGUNDOS_OFFLINE);
+  // Solo segundos enteros: un último paso fraccionario dejaba ciclo.segundos con decimales.
+  const segundosAplicados = Math.floor(Math.min(segundosTranscurridos, TOPE_SEGUNDOS_OFFLINE));
 
   const recursosIniciales = aObjeto(aldea.recursos);
   const cicloInicial = aObjeto(aldea.ciclo);

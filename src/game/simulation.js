@@ -85,7 +85,6 @@ export function simularProduccionActiva(aldea, catalogo) {
   for (const aldeano of aldea.aldeanos) {
     const factorEdad = multiplicadorProduccion(aldeano);
     if (factorEdad <= 0) continue;
-    if (aldeano.necesidades) continue;
     if (aldeano.trabajo === 'lenador') {
       tasas.madera = (tasas.madera || 0) + (catalogo.produccionTrabajador ?? 0.2) * factorEdad * (1 + bonoDeOficio(aldeano, 'lenador'));
     } else if (aldeano.trabajo === 'agricultor') {
@@ -159,7 +158,10 @@ export function avanzarCicloActivo(aldea, catalogo) {
   let eventoPrevisto = { tipo: null, dia: 0, segundosRestantes: 0, ...(aldea.eventoPrevisto || {}) };
   const efectosEdificios = calcularEfectosEdificios(aldea, catalogo.tiposEdificio);
 
-  if (ciclo.segundos < duracionDia && siguiente.ciclo.segundos >= duracionDia && !eventoNocturno.tipo) {
+  // Sin edificios no hay eventos: la aldea nueva (20 de madera) quedaba sin recursos para su primer
+  // aserradero si el primer invierno la atacaba. Igual en backend/src/utils/gameSimulation.js.
+  const aldeaFundada = (aldea.edificios || []).length > 0;
+  if (aldeaFundada && ciclo.segundos < duracionDia && siguiente.ciclo.segundos >= duracionDia && !eventoNocturno.tipo) {
     const edadActual = catalogo.edades?.[aldea.edad?.id] || catalogo.edades?.calma || {};
     const seed = semillaDe(String(aldea._id ?? aldea.id ?? 'aldea'));
     const tipo = elegirEventoInvierno(seed, ciclo.dia, edadActual.pesosEventos);
@@ -287,7 +289,9 @@ export function pasosPorTickDemo(modoDemo, velocidad) {
 
 export function actualizarAgentesAutonomos(aldea, catalogo) {
   const preparados = asegurarAldeaVida(aldea).aldeanos;
-  if ((aldea.ciclo?.segundos || 0) % 10 !== 0) return preparados;
+  // Math.floor: aldeas guardadas con segundos decimales (progreso offline antiguo) nunca caían en un
+  // múltiplo exacto de 10 y la IA dejaba de decidir para siempre. Igual en backend/src/utils/agentBrain.js.
+  if (Math.floor(Number(aldea.ciclo?.segundos) || 0) % 10 !== 0) return preparados;
   const aldeanos = preparados.map((aldeano) => ({ ...aldeano }));
   const aldeaActualizada = { ...aldea, aldeanos };
   const redondear = (valor) => Math.round((valor + Number.EPSILON * Math.abs(valor)) * 100) / 100;
