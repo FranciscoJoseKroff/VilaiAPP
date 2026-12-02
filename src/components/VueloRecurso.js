@@ -1,4 +1,4 @@
-import React, { memo, useEffect } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StyleSheet, Text, View } from 'react-native';
 import { theme } from '../theme';
@@ -9,19 +9,24 @@ export const VueloRecurso = memo(function VueloRecurso({ cambios, onTerminar }) 
   const translateY = useSharedValue(45);
   const reducido = useReducedMotion();
   const estilo = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ translateY: translateY.value }] }));
+  // onTerminar llega como función nueva en cada render (cada tick de 1 s). Si fuera dependencia del efecto,
+  // la animación (1,03 s) se reiniciaba antes de terminar y el texto quedaba en pantalla para siempre (QA #18).
+  const terminarRef = useRef(onTerminar);
+  useEffect(() => { terminarRef.current = onTerminar; }, [onTerminar]);
 
   useEffect(() => {
+    const terminar = () => terminarRef.current?.();
     if (reducido) {
-      runOnJS(onTerminar)();
+      terminar();
       return;
     }
     opacity.value = 0;
     translateY.value = 45;
     opacity.value = withTiming(1, { duration: 180 });
     translateY.value = withTiming(-90, { duration: 850 }, (finished) => {
-      if (finished) opacity.value = withTiming(0, { duration: 180 }, () => runOnJS(onTerminar)());
+      if (finished) opacity.value = withTiming(0, { duration: 180 }, () => runOnJS(terminar)());
     });
-  }, [cambios, onTerminar, opacity, reducido, translateY]);
+  }, [cambios, opacity, reducido, translateY]);
 
   return (
     <View pointerEvents="none" style={styles.host}>

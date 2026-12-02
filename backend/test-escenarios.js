@@ -63,7 +63,10 @@ assert.equal(invierno.edad.id, 'hielo');
 assert.equal(invierno.ciclo.segundos, 105);
 assert.equal(estacionEn(invierno.ciclo.segundos).restante, 15);
 assert.equal(invierno.aldeanos.length, 10);
-assert.equal(invierno.edificios.length, 0);
+assert.equal(invierno.edificios.length, 3);
+// A los 15 s entra el invierno y, como la aldea tiene edificios, llega el evento del año.
+for (let segundo = 0; segundo < 16; segundo += 1) simularSegundo(invierno, 1);
+assert.ok(invierno.eventoNocturno?.tipo, 'el escenario de invierno debe disparar el evento del año');
 
 const cambioDeEdad = ESCENARIOS['cambio-de-edad'](usuarioId);
 const reliquiasAntes = cambioDeEdad.legado.reliquias;

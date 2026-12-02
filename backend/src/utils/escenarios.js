@@ -130,10 +130,17 @@ function crearAldeaViva(usuarioId) {
   return asegurarAldeaVida(aldea);
 }
 
+// Unos pocos edificios: sin ellos no hay eventos (QA 2 dic, la aldea nueva no se ataca) y el escenario ya
+// no mostraba la helada. La granja es lo que la helada puede dañar.
+const EDIFICIOS_INVIERNO = [['casa', 2], ['granja', 1], ['aserradero', 1]];
+
 function crearInviernoHelada(usuarioId) {
   const inicial = crearAldeaPorDefecto(usuarioId);
+  const edificios = crearEdificios(EDIFICIOS_INVIERNO);
   return asegurarAldeaVida({
     ...inicial,
+    edificios,
+    tasasGeneracion: calcularTasas(edificios, inicial.tasasGeneracion),
     marcaDemo: false,
     recursos: { ...inicial.recursos, madera: 100, comida: 100 },
     poblacionMaxima: 10,

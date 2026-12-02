@@ -1,6 +1,6 @@
 # Vilai · Funcionalidades
 
-Inventario de todo lo que hace el juego, armado leyendo el código en el commit `639b06e` (2 de diciembre de 2026). Para cada funcionalidad se indica dónde vive, para poder mostrarla y explicarla en la defensa.
+Inventario de todo lo que hace el juego, armado leyendo el código (actualizado el 2 de diciembre de 2026, después del commit `6414be9`). Para cada funcionalidad se indica dónde vive, para poder mostrarla y explicarla en la defensa. **Se actualiza cada vez que se agrega o cambia una funcionalidad.**
 
 ---
 
@@ -9,10 +9,11 @@ Inventario de todo lo que hace el juego, armado leyendo el código en el commit 
 | Funcionalidad | Detalle | Dónde |
 |---|---|---|
 | Registro e inicio de sesión con correo | Contraseña con bcrypt, sesión con JWT guardado en `expo-secure-store` | `backend/src/controllers/authController.js`, `src/screens/LoginScreen.js`, `src/hooks/useAuth.js` |
-| Correo de verificación | Enlace enviado con Brevo; se puede reenviar desde Ajustes. Sin las variables de Brevo el registro sigue funcionando | `backend/src/utils/correo.js`, rutas `/api/auth/verificar` y `/api/auth/reenviar-verificacion` |
+| Correo de verificación | Enlace de un solo uso (24 h) enviado con Brevo; se puede reenviar desde Ajustes y los enlaces de correos anteriores siguen sirviendo hasta vencer (máximo 3). Sin las variables de Brevo el registro sigue funcionando | `backend/src/utils/correo.js`, rutas `/api/auth/verificar` y `/api/auth/reenviar-verificacion` |
 | «Continuar con Google» | En web y APK (no en Expo Go). El servidor valida el token con `google-auth-library` | `src/servicios/google.js`, `google.web.js`, `backend/src/utils/google.js` |
 | Perfil público | Apodo de 3 a 16 caracteres (cambio una vez al día, filtro de groserías) y opción de aparecer o no en el ranking | `PATCH /api/auth/perfil`, `backend/src/utils/apodos.js` |
 | Una aldea por cuenta | Se crea al registrarse con valores por defecto | `backend/src/utils/villageDefaults.js` |
+| Cerrar sesión | Desde Ajustes, con confirmación (en la web, el diálogo del navegador). Si la cuenta deja de existir, el chat cierra la sesión y vuelve al login | `src/app/(tabs)/ajustes.js`, `src/app/chat.js` |
 
 ## 2. Economía y construcción
 
@@ -22,14 +23,17 @@ Inventario de todo lo que hace el juego, armado leyendo el código en el commit 
 - Construcción y mejora por niveles con costo creciente (`GET /api/catalogo/:tipo/mejora/:nivel`), tarjetas con chips de costo e insignia en la pestaña cuando algo se puede construir (`src/game/construccion.js`, `BuildingCard.js`, `CostChips.js`).
 - **Población:** el máximo depende de las casas; llegan aldeanos automáticamente.
 - Las recompensas nunca pasan la capacidad del almacén; se avisa lo que no cupo (`src/game/recompensas.js`).
+- **Detalle de un recurso:** al tocar un recurso de la barra superior se ven su capacidad, su tasa y el efecto de la estación (`FilaRecursos.js`, `ResourceChip.js`); los cambios grandes aparecen como texto flotante (`TextoFlotante.js`).
+- **Detalle de un edificio:** al tocarlo en la escena se abre una hoja con su nivel, integridad, efecto y mejora en curso (`scene/EdificioBottomSheet.js`).
 
 ## 3. Aldeanos
 
 ### IA de oficios (utilidad)
 - Cada 10 s, un aldeano en modo **automático** puntúa leñador, agricultor, minero y guardia:
-  `puntaje = necesidad / (1 + k·conteo) + rasgo + contexto + inercia + variedad`. Si el mejor es menor a 0,2, queda libre.
+  `puntaje = necesidad / (1 + k·conteo) + especialidad + carácter + contexto + inercia + variedad`. Si el mejor es menor a 0,2, queda libre.
+- La especialidad solo empuja a trabajar si hace falta el recurso o si todavía cabe en el almacén (un hortelano no cultiva con el granero lleno), y la investigación puede subir su peso (`iaBonoRasgo`).
 - También se puede fijar el oficio en modo **manual**.
-- Panel **«Por qué lo hizo»** con los factores de la decisión y un pensamiento sacado de un banco de frases determinista (`cerebro.js`, `frases.js`).
+- Panel **«Por qué lo hizo»** con los factores de la decisión (necesidad, saturación, especialidad, carácter, contexto, inercia y variedad) y un pensamiento sacado de un banco de frases determinista dentro de `cerebro.js`.
 - La estación y la edad cambian los pesos de la IA (por ejemplo, en invierno sube la guardia).
 
 ### Especialidad y carácter
@@ -40,8 +44,15 @@ Inventario de todo lo que hace el juego, armado leyendo el código en el commit 
 - Etapas niño (hasta los 6 años), adulto y anciano (desde los 50); esperanza de vida de 62 a 82 años.
 - **Nacimientos** (25 % de probabilidad al año, deterministas) y **muertes**; los niños consumen comida. Se guardan los últimos 200 difuntos (`cicloVida.js`).
 - **Linaje:** árbol familiar con padres, hijos y fallecidos (pantalla `src/app/linaje.js`).
-- **Biografía:** texto generado sin azar ni LLM a partir de sus datos, su familia y la crónica (`src/game/biografia.js`).
-- Avatares pixel art con DiceBear y simulación visual del movimiento (vagar, trabajar…) en la escena Skia (`src/simulacion/`, `PixelVillage.js`).
+- **Biografía:** texto generado sin azar ni LLM a partir de sus datos, su especialidad, su carácter (y de qué padre lo heredó), su familia y la crónica (`src/game/biografia.js`).
+
+### Ficha del aldeano
+- Dos fichas: la de la **escena** (al tocar un aldeano en el mapa: «Ahora mismo», hambre, energía y ánimo, oficio, bendecir por 10 de oro, biografía, familia y últimas acciones) y la de la **pestaña Aldeanos** («Por qué lo hizo», carácter, historia, familia y asignar oficio). Las dos tienen botón ✕ y se cierran con Escape en la web (`VillagerBottomSheet.js`, `src/app/(tabs)/aldeanos.js`).
+
+### Escena de la aldea
+- Escena pixel art con Skia: paisaje por estación, edificios y aldeanos, con zoom, arrastre y avatares de DiceBear (`PixelVillage.js`).
+- **Simulación visual** (no se guarda ni afecta la producción): los trabajadores caminan a su edificio y se paran en puestos distintos frente a la puerta; los que no tienen trabajo pasean; descansan en la «noche» corta (los últimos 15 s del año) y se ven trabajando al llegar a su puesto (`src/simulacion/`).
+- **Rendimiento:** el paisaje (~7.000 rectángulos) se graba una vez por estación en un `Picture` de Skia, así la escena no bloquea la app en cada tick (`scene/PaisajeAldea.js`, `scene/paisajeRects.js`).
 
 ## 4. Tiempo, edades y eventos
 
@@ -53,7 +64,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código en el commit 
 ## 5. Investigación
 
 - Árbol de datos servido por `/api/catalogo`: herramientas calibradas, rutas de abastecimiento, guardia comunal (requiere metalurgia), metalurgia y planos antiguos.
-- Los efectos se calculan **solo** en `investigacion.js` (producción, capacidad, daño de eventos…).
+- Los efectos se calculan **solo** en `investigacion.js` (producción, capacidad, daño de eventos, peso de la especialidad en la IA…).
 - Pantalla con nodos, resumen de bonos en chips y hoja inferior de detalle (`InvestigacionScreen.js`, `NodoInvestigacion.js`, `InvestigacionBottomSheet.js`).
 
 ## 6. Progresión y objetivos
@@ -64,7 +75,8 @@ Inventario de todo lo que hace el juego, armado leyendo el código en el commit 
 | Logros | 12 logros (primer hogar, defensor, forjador, cronista…); algunos dan reliquias | `backend/src/utils/logros.js`, `src/app/logros.js` |
 | Estadísticas | Contadores (eventos defendidos y aceptados, edificios, llegadas, investigaciones) y series por año con gráficos SVG | `src/game/estadisticas.js`, `src/app/estadisticas.js` |
 | Crónica | Registro de lo que pasa en la aldea, en una hoja plegable | `CronicaSheet.js` |
-| Onboarding | Tutorial inicial en un modal | `OnboardingModal.js` |
+| Onboarding | Tutorial inicial de 3 pasos, con «Atrás», «Siguiente» y «Saltar» | `OnboardingModal.js` |
+| Celebraciones | Partículas al desbloquear logros o cambiar de edad (respetan «reducir animaciones») | `CelebracionParticulas.js`, `GameFeedback.js` |
 
 ## 7. Jugar sin estar: progreso offline
 
@@ -72,6 +84,8 @@ Inventario de todo lo que hace el juego, armado leyendo el código en el commit 
 - Informe **«Mientras no estabas»:** años y edades que pasaron, evento pendiente, nacimientos, muertes, recursos y logros (`informeAusencia.js`).
 - **Avisos locales (Android):** al salir se programan notificaciones para cuando se llene el almacén, llegue el evento del año o se cumplan las 8 h; se cancelan al volver (`pronostico.js`, `notificaciones.js`).
 - **Guardado automático** en la nube con política de guardado y reintentos ante fallos de red (`politicaGuardado.js`, `src/api/reintentos.js`).
+- **Estado del guardado visible:** un ícono de nube en el HUD indica «guardada a las HH:MM», «sin conexión» o «conectando» (heurística 1 de Nielsen) (`HudAldea.js`).
+- Los modales se muestran en orden: tutorial → «Mientras no estabas» → evento del año (`GameFeedback.js`).
 
 ## 8. Social
 
@@ -80,7 +94,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código en el commit 
 
 ## 9. Ajustes y accesibilidad
 
-- Sonido (8 efectos sintetizados) con volumen, vibración (háptica), avisos, **reducir animaciones** y **calidad gráfica** (alta, media, baja o automática, con medición de FPS durante 5 s).
+- Sonido (8 efectos sintetizados) con **barra de volumen** de 0 a 100 % (tocar, arrastrar o botones − y +; ajustable con lector de pantalla), vibración (háptica), avisos, **reducir animaciones** y **calidad gráfica** (alta, media, baja o automática, con medición de FPS durante 5 s) (`BarraVolumen.js`, `src/servicios/sonidos.js`).
 - Áreas táctiles de 44 pt, texto de 16 sp, contraste AA y zonas seguras (`src/utils/accessibility.js`, `theme.js`).
 - Pantalla de **Créditos** con las licencias de íconos, avatares y fuentes.
 - Política de privacidad pública (`public/privacidad.html`).
@@ -89,9 +103,9 @@ Inventario de todo lo que hace el juego, armado leyendo el código en el commit 
 
 - **Escenarios de demostración** (Ajustes → «Para presentaciones»): *aldea viva*, *invierno con helada* y *cambio de edad*. Reemplazan la aldea y la marcan como demo para que no entre al ranking (`backend/src/utils/escenarios.js`).
 - **Modo de demostración** oculto: se activa tocando 5 veces la versión en Ajustes.
-- **Copia de partida:** exportar e importar la aldea como texto (máximo 1 MB, validada y sin campos privados) (`copiaPartida.js`, `POST /api/aldea/importar`).
+- **Copia de partida:** exportar la aldea como JSON (descarga en la web, portapapeles en el teléfono), sin campos privados. La opción de importar se quitó de la app; la ruta `POST /api/aldea/importar` sigue en el servidor por la regla de API aditiva (`HerramientasPartida.js`, `copiaPartida.js`).
 - **Panel de diagnóstico:** últimos errores, respuestas de la API, fallos de red y último guardado, copiable como texto (`src/diagnostico/`, `DiagnosticoPanel.js`).
-- Captura global de errores para que la app no quede en blanco (`ErrorBoundaryGlobal.js`).
+- **Errores por pantalla:** si una pantalla falla, solo esa muestra «Algo no salió como esperábamos» con «Reintentar»; las pestañas siguen funcionando. Queda una captura global como última red (`ErrorBoundaryGlobal.js`, `export { ErrorPantalla as ErrorBoundary }` en cada ruta).
 
 ## 11. Servidor y seguridad
 
@@ -107,6 +121,9 @@ Inventario de todo lo que hace el juego, armado leyendo el código en el commit 
 - Web en Vercel, API en Render y APK con EAS Build (perfil `preview`).
 - Avance de base de datos NoSQL en `database/` (esquema `$jsonSchema`, seed, índices y 15 consultas).
 
-## Pendiente o anotado como mejora
+## Pendiente
 
-Según `mejoras.txt`: poder volver atrás en el tutorial, que los ataques no empiecen hasta construir el primer edificio, una heurística del estado del sistema y revisar el enlace de verificación de correo, que no funciona.
+- Las 8 mejoras de `mejoras.txt` están aplicadas; el enlace de verificación de correo falta probarlo con un correo real.
+- Árbol de investigación **T4 a T8** (tiempo de investigación, doctrinas, refundar colonia) y la idea **E2** (voz de los aldeanos con LLM).
+- El APK con EAS Build.
+- Seguimiento del QA de la versión publicada: `docs/QA_VERCEL_2026-12-02.md`.

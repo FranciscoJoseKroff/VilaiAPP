@@ -60,7 +60,7 @@ export default function RootLayout() {
                   <GameProvider>
                     <StatusBar style="light" />
                     <BottomSheetModalProvider>
-                      <Stack screenOptions={{ headerShown: false }} />
+                      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.fondo } }} />
                     </BottomSheetModalProvider>
                   </GameProvider>
                 </CalidadGraficaProvider>
