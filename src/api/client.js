@@ -1,9 +1,21 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { registrarFalloRed, registrarGuardadoCorrecto, registrarRespuestaApi } from '../diagnostico/registro';
 
+function obtenerHostExpo() {
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (!hostUri) return null;
+  try {
+    return new URL(hostUri.includes('://') ? hostUri : `http://${hostUri}`).hostname;
+  } catch {
+    return null;
+  }
+}
+
+const hostExpo = obtenerHostExpo();
 export const API_URL = process.env.EXPO_PUBLIC_API_URL
-  || (Platform.OS === 'web' ? 'http://localhost:4000/api' : 'http://192.168.1.21:4000/api');
+  || (Platform.OS === 'web' ? 'http://localhost:4000/api' : `http://${hostExpo || '192.168.1.21'}:4000/api`);
 
 const memoria = { token: null };
 const TOKEN_KEY = 'aldea_token';

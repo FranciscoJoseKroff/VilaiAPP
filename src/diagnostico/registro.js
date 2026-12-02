@@ -78,7 +78,11 @@ export function crearTextoDiagnostico({ versionApp, versionApi, snapshot }) {
 }
 
 export function instalarCapturaErroresWeb() {
-  if (typeof window === 'undefined') return () => {};
+  if (
+    typeof window === 'undefined'
+    || typeof window.addEventListener !== 'function'
+    || typeof window.removeEventListener !== 'function'
+  ) return () => {};
   const onError = (event) => registrarError('JavaScript', event.message || 'Error no controlado');
   const onRejection = (event) => registrarError('Promesa', event.reason?.message || event.reason);
   window.addEventListener('error', onError);
