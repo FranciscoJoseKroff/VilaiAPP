@@ -2,6 +2,7 @@
 // y de la crónica. La crónica solo complementa: se recorta a 50 entradas y nombra por nombre, que se repite.
 import { etapaVida, NOMBRES_ETAPA } from './cicloVida.js';
 import { familiaDe } from './linaje.js';
+import { CARACTERES } from './caracter.js';
 
 const OFICIOS = { lenador: 'leñador', agricultor: 'agricultor', minero: 'minero', guardia: 'guardia' };
 
@@ -51,7 +52,19 @@ export function biografiaDe(aldea, aldeano, catalogo = {}) {
   if (rasgo) {
     const bono = Math.round((rasgo.bono || 0) * 100);
     const efecto = rasgo.trabajo ? `rinde un ${bono} % más como ${OFICIOS[rasgo.trabajo]}` : `rinde un ${bono} % más en cualquier oficio`;
-    frases.push(`Su rasgo es ${rasgo.nombre.toLowerCase()}: ${efecto}.`);
+    frases.push(`Su especialidad es ${rasgo.nombre.toLowerCase()}: ${efecto}.`);
+  }
+
+  // Carácter (`rasgos`) y de qué padre viene cada rasgo, si alguno lo tiene.
+  const catalogoCaracter = catalogo.caracteresAldeano || CARACTERES;
+  const caracter = (Array.isArray(aldeano.rasgos) ? aldeano.rasgos : []).filter((id) => catalogoCaracter[id]);
+  if (caracter.length) {
+    frases.push(`Es ${enumerar(caracter.map((id) => catalogoCaracter[id].nombre.toLowerCase()))}.`);
+    const herencias = caracter
+      .map((id) => [id, padres.filter((padre) => padre.rasgos?.includes(id)).map((padre) => padre.nombre)])
+      .filter(([, deQuien]) => deQuien.length)
+      .map(([id, deQuien]) => `lo ${catalogoCaracter[id].nombre.toLowerCase()} de ${enumerar(deQuien)}`);
+    if (herencias.length) frases.push(`Heredó ${enumerar(herencias)}.`);
   }
 
   const oficio = OFICIOS[aldeano.trabajo];

@@ -9,6 +9,7 @@ import { AvatarAldeano } from './AvatarAldeano';
 import { EtapaVidaIcon } from './EtapaVidaIcon';
 import { FamiliaAldeano } from './FamiliaAldeano';
 import { BiografiaAldeano } from './BiografiaAldeano';
+import { CaracterAldeano } from './CaracterAldeano';
 
 const NOMBRES_PROFESION = { lenador: 'Leñador', granjero: 'Granjero', agricultor: 'Agricultor', minero: 'Minero', guardia: 'Guardia', sin_oficio: 'Sin oficio' };
 
@@ -27,7 +28,7 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
 
   if (!aldeano) return null;
   const necesidades = aldeano.necesidades || {};
-  const rasgos = Array.isArray(aldeano.rasgos) ? aldeano.rasgos : [aldeano.rasgo].filter(Boolean);
+  const especialidad = catalogo?.rasgosAldeano?.[aldeano.rasgo]?.nombre;
   const profesion = aldeano.profesion || aldeano.trabajo || 'sin_oficio';
   const bendicionDisponible = oro >= 10;
 
@@ -41,7 +42,8 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
           <Text style={styles.name}>{aldeano.nombre || 'Aldeano'}</Text>
         </View>
         <Text style={styles.meta}>{Number(aldeano.edadAnios ?? aldeano.edad ?? 18)} años · <EtapaVidaIcon aldeano={aldeano} mostrarNombre /> · {NOMBRES_PROFESION[profesion] || profesion}</Text>
-        <View style={styles.traits}>{rasgos.map((rasgo) => <View key={rasgo} style={styles.trait}><Text style={styles.traitText}>{rasgo}</Text></View>)}</View>
+        {especialidad ? <Text style={styles.especialidad}>Especialidad: {especialidad}</Text> : null}
+        <CaracterAldeano aldeano={aldeano} catalogo={catalogo} />
         <Text style={styles.activityTitle}>Ahora mismo</Text>
         <View style={styles.activity}><AppIcon name="account-hard-hat-outline" size={22} color={theme.colors.acento} /><Text style={styles.activityText}>{aldeano.pensamientoActual || aldeano.actividadActual || 'Descansando en la aldea'}</Text></View>
         <Barra nombre="Hambre" valor={necesidades.hambre} color={theme.colors.aviso} />
@@ -67,9 +69,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[12], minHeight: 64 },
   name: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.title, fontWeight: theme.typography.weights.bold },
   meta: { color: theme.colors.textoSecundario, marginTop: 4 },
-  traits: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[8], marginTop: theme.spacing[12] },
-  trait: { backgroundColor: theme.colors.superficieAlta, borderRadius: theme.radius[10], paddingHorizontal: 10, paddingVertical: 5 },
-  traitText: { color: theme.colors.acento, fontWeight: theme.typography.weights.bold, fontSize: 12 },
+  especialidad: { color: theme.colors.acento, fontWeight: theme.typography.weights.bold, fontSize: theme.typography.sizes.normal, marginTop: theme.spacing[12] },
   activityTitle: { color: theme.colors.acento, fontWeight: theme.typography.weights.bold, marginTop: theme.spacing[20] },
   activity: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, marginTop: 8, borderRadius: theme.radius[10], backgroundColor: theme.colors.superficieAlta, padding: 10 },
   activityText: { flex: 1, color: theme.colors.textoPrimario },

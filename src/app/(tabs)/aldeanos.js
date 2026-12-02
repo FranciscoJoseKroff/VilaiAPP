@@ -13,6 +13,7 @@ import { etapaVida } from '../../game/cicloVida';
 import { EncabezadoPestana } from '../../components/EncabezadoPestana';
 import { FamiliaAldeano } from '../../components/FamiliaAldeano';
 import { BiografiaAldeano } from '../../components/BiografiaAldeano';
+import { CaracterAldeano } from '../../components/CaracterAldeano';
 
 const TRABAJOS = {
   automatico: { nombre: 'Auto', icono: 'robot-outline' },
@@ -29,7 +30,8 @@ const SIN_ALDEANOS = [];
 const FACTORES = [
   { id: 'necesidad', nombre: 'Necesidad', icono: 'alert-outline' },
   { id: 'saturacion', nombre: 'Saturación', icono: 'account-group' },
-  { id: 'rasgo', nombre: 'Rasgo', icono: 'star' },
+  { id: 'rasgo', nombre: 'Especialidad', icono: 'star' },
+  { id: 'caracter', nombre: 'Carácter', icono: 'emoticon-outline' },
   { id: 'contexto', nombre: 'Contexto', icono: 'weather-partly-cloudy' },
   { id: 'inercia', nombre: 'Inercia', icono: 'history' },
   { id: 'variedad', nombre: 'Variedad', icono: 'shuffle' },
@@ -302,8 +304,9 @@ export default function AldeanosTab() {
             {aldeanoSeleccionado ? <>
               <Text style={styles.sheetName} numberOfLines={2} ellipsizeMode="tail">{aldeanoSeleccionado.nombre}</Text>
               <Text style={styles.thought}>“{aldeanoSeleccionado.pensamientoActual || 'Disfrutando del poblado.'}”</Text>
-              <Text style={styles.sheetSection}>Rasgo: {nombreRasgo(aldeanoSeleccionado)}</Text>
+              <Text style={styles.sheetSection}>Especialidad: {nombreRasgo(aldeanoSeleccionado)}</Text>
               <Text style={styles.traitEffect}>{efectoRasgo(aldeanoSeleccionado)}</Text>
+              <CaracterAldeano aldeano={aldeanoSeleccionado} catalogo={game.catalogo} />
               <BiografiaAldeano aldea={game.aldea} aldeano={aldeanoSeleccionado} catalogo={game.catalogo} />
               <FamiliaAldeano aldea={game.aldea} aldeano={aldeanoSeleccionado} onVerLinaje={() => setSeleccionado(null)} />
 

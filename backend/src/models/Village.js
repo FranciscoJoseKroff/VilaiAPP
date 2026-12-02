@@ -98,6 +98,8 @@ const aldeanoSchema = new mongoose.Schema({
     type: String,
     enum: ['lenador', 'granjero', 'minero', 'sin_oficio'],
   },
+  // Carácter (fase A1): 2 ids de utils/caracter.js (trabajador, valiente…). No es la especialidad (`rasgo`, abajo).
+  // Sin validador: prepararAldeanoParaGuardar (front) filtra ids inválidos y la migración completa los viejos.
   rasgos: { type: [String], default: undefined },
   necesidades: {
     hambre: { type: Number, min: 0, max: 100 },

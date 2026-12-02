@@ -12,12 +12,12 @@ const catalogo = {
 const aldea = {
   ciclo: { dia: 60 },
   aldeanos: [
-    { linajeId: 'ana', nombre: 'Ana', edadAnios: 50, padres: [], rasgo: 'polivalente', trabajo: 'agricultor', modoTrabajo: 'manual' },
-    { linajeId: 'nacimiento-30', nombre: 'Mateo', edadAnios: 30, padres: ['ana', 'tomas'], rasgo: 'maderero', trabajo: 'lenador', modoTrabajo: 'automatico', pensamientoActual: 'Falta madera.', dueloAniosRestantes: 1 },
+    { linajeId: 'ana', nombre: 'Ana', edadAnios: 50, padres: [], rasgo: 'polivalente', rasgos: ['valiente', 'trabajador'], trabajo: 'agricultor', modoTrabajo: 'manual' },
+    { linajeId: 'nacimiento-30', nombre: 'Mateo', edadAnios: 30, padres: ['ana', 'tomas'], rasgo: 'maderero', rasgos: ['valiente', 'gloton'], trabajo: 'lenador', modoTrabajo: 'automatico', pensamientoActual: 'Falta madera.', dueloAniosRestantes: 1 },
     { linajeId: 'nacimiento-55', nombre: 'Luz', edadAnios: 5, padres: ['nacimiento-30'], trabajo: 'libre' },
     { linajeId: 'forastero-41-0', nombre: 'Pedro', edadAnios: 40, padres: [], trabajo: 'libre' },
   ],
-  difuntos: [{ linajeId: 'tomas', nombre: 'Tomás', padres: [], edadAnios: 70, fallecioAnio: 58 }],
+  difuntos: [{ linajeId: 'tomas', nombre: 'Tomás', padres: [], rasgos: ['valiente', 'sociable'], edadAnios: 70, fallecioAnio: 58 }],
   cronica: [
     // Un "Mateo" anterior, que murió antes de que naciera el actual: no debe aparecer en su historia.
     { anio: 12, tipo: 'etapa_vida', texto: 'Mateo pasó de adulto a anciano.' },
@@ -27,12 +27,14 @@ const aldea = {
   ],
 };
 
-test('un nacido en la aldea: padres, etapas propias, rasgo, oficio por decisión, hijos y duelo', () => {
+test('un nacido en la aldea: padres, etapas propias, especialidad, carácter heredado, oficio por decisión, hijos y duelo', () => {
   assert.deepEqual(biografiaDe(aldea, aldea.aldeanos[1], catalogo), [
     'Nació en la aldea el año 30. Sus padres son Ana y Tomás ✝.',
     'Hoy tiene 30 años y es adulto.',
     'El año 36 pasó de niño a adulto.',
-    'Su rasgo es maderero: rinde un 25 % más como leñador.',
+    'Su especialidad es maderero: rinde un 25 % más como leñador.',
+    'Es valiente y glotón.',
+    'Heredó lo valiente de Ana y Tomás.',
     'Trabaja como leñador por decisión propia. Piensa: «Falta madera.»',
     'Tiene 1 hijo: Luz.',
     'Está de luto por un familiar.',
@@ -50,6 +52,9 @@ test('llegada por crónica, oficio asignado y forastero', () => {
   assert.equal(pedro[0], 'Llegó a la aldea como forastero el año 41.');
   assert(pedro.includes('Por ahora no tiene oficio.'));
   assert(pedro.includes('Aún no tiene hijos.'));
+  // Un fundador tiene carácter pero no herencia.
+  assert(ana.includes('Es valiente y trabajador.'));
+  assert(!ana.some((frase) => frase.startsWith('Heredó')));
 });
 
 test('un niño no trabaja y la biografía es determinista', () => {
