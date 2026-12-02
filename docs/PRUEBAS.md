@@ -1,6 +1,6 @@
 # Pruebas E2E del front
 
-Las pruebas Playwright ejercitan el build web de producción contra un backend local y una base MongoDB temporal en memoria. Incluyen registro e inicio de sesión, escena y construcción con persistencia, descarga e importación de partida (incluido el rechazo de enums inválidos), y un guardado 400 para comprobar que no se confunde con desconexión ni se repite automáticamente. También miden durante cinco segundos la escena con cada calidad gráfica (Alta, Media, Baja y Auto) e imprimen los FPS observados.
+Las pruebas Playwright ejercitan el build web de producción contra un backend local y una base MongoDB temporal en memoria. Incluyen registro e inicio de sesión, escena y construcción con persistencia, descarga de la copia de partida (y que ya no se ofrece importarla), y un guardado 400 para comprobar que no se confunde con desconexión ni se repite automáticamente. También miden durante cinco segundos la escena con cada calidad gráfica (Alta, Media, Baja y Auto) e imprimen los FPS observados.
 
 ## Preparación y ejecución
 
