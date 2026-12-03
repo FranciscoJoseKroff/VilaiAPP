@@ -52,7 +52,13 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - Dos fichas: la de la **escena** (al tocar un aldeano en el mapa: «Ahora mismo», hambre, energía y ánimo, oficio, bendecir por 10 de oro, biografía, familia y últimas acciones) y la de la **pestaña Aldeanos** («Por qué lo hizo», carácter, historia, familia y asignar oficio). Las dos tienen botón ✕ y se cierran con Escape en la web (`VillagerBottomSheet.js`, `src/app/(tabs)/aldeanos.js`).
 
 ### Escena de la aldea
-- Escena pixel art con Skia: paisaje por estación, edificios y aldeanos, con zoom, arrastre y avatares de DiceBear (`PixelVillage.js`).
+- Escena pixel art con Skia: paisaje por estación, edificios y aldeanos, con avatares de DiceBear (`PixelVillage.js`).
+- **Cámara de la escena** (skill *camera-systems*; matemática en `src/game/camara.js`, con pruebas):
+  - arrastrar con un dedo (con inercia al soltar), **pellizcar** con dos dedos y, en la web, la **rueda del mouse** o el touchpad; los botones + y − también la mueven;
+  - el zoom (×1 a ×2,5) queda anclado: lo que está entre los dedos, bajo el puntero o en el centro (con los botones) no se corre;
+  - la vista nunca muestra lo que hay fuera del mapa;
+  - la cámara sigue el centro de los edificios (antes seguía el promedio de los aldeanos y temblaba sola); al tocar un aldeano va hacia él con una transición de 0,35 s que no depende de los FPS; **doble toque** vuelve a la vista inicial;
+  - corre en el hilo de UI (Reanimated y Gesture Handler): mover la vista no vuelve a dibujar la pantalla; con «Reducir animaciones» los cambios son cortes directos, sin transición ni inercia.
 - **Simulación visual** (no se guarda ni afecta la producción): los trabajadores caminan a su edificio y se paran en puestos distintos frente a la puerta; los que no tienen trabajo pasean; descansan en la «noche» corta (los últimos 15 s del año) y se ven trabajando al llegar a su puesto (`src/simulacion/`).
 - **Sensación de juego** (skill *game-feel*), por niveles y con «Reducir animaciones» respetado (`src/game/sensacion.js`):
   - pequeño: los botones se encogen al presionarlos y vuelven con rebote; el anillo del aldeano seleccionado «salta»;

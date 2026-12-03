@@ -1,5 +1,6 @@
-import React, { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector, useCompetingGestures, usePanGesture, usePinchGesture, useTapGesture } from 'react-native-gesture-handler';
 import { Canvas, Circle, Group, Rect } from '@shopify/react-native-skia';
 import { aldeanosStore } from '../simulacion/villagerStore';
 import { medidasEdificio, posicionEdificio } from '../simulacion/mundo';
@@ -10,8 +11,12 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useCalidadGrafica } from '../context/CalidadGraficaContext';
 import { perfilCalidadGrafica } from '../game/calidadGrafica';
 import { useTemaTiempo } from '../hooks/useTemaTiempo';
-import Animated, { Easing, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useDerivedValue, useSharedValue, withDecay, withSpring, withTiming } from 'react-native-reanimated';
 import { desplazamientoSacudida, duracionSacudida, suscribirSacudida } from '../game/sensacion';
+import {
+  acotarCamara, acotarZoom, aPantalla as aPantallaCamara, camaraCentradaEn, DURACION_CAMARA_MS, DURACION_ZOOM_MS,
+  focoDeEdificios, limitesCamara, zoomAnclado, ZOOM_MAXIMO, ZOOM_MINIMO,
+} from '../game/camara';
 
 // Escala fija: un aldeano (23 unidades) mide unos 26 pt; el paisaje rellena lo que el mapa no cubre.
 const ESCALA_ESCENA = 1.15;
@@ -229,15 +234,9 @@ function Edificio({ edificio, indice, animarEntrada, reducido }) {
   );
 }
 
-const acotar = (valor, limite) => Math.max(-limite, Math.min(limite, valor));
-
 function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = false, particulas = true, aldeanoSeleccionadoId = null, onSeleccionarAldeano, style, children }) {
   const [ahora] = useState(0);
-  const [zoom, setZoom] = useState(1);
-  // pan = null: la cámara sigue el centro de la aldea; al arrastrar pasa a ser manual.
-  const [pan, setPan] = useState(null);
   const [marco, setMarco] = useState({ ancho: 0, alto: 0 });
-  const ultimoToque = useRef(0);
   // Lo que ya estaba al abrir la escena no rebota; solo lo que aparece después (construir, llegar).
   const [escenaLista, setEscenaLista] = useState(false);
   useEffect(() => {
@@ -273,97 +272,245 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
     aldeanosStore.getState,
   );
   const aldeanosEscena = aldeanos.slice(0, 30);
-
-  const escala = ESCALA_ESCENA * zoom;
-  const limiteX = Math.max(0, (MAPA.ancho * escala - marco.ancho) / 2);
-  const limiteY = Math.max(0, (MAPA.alto * escala - marco.alto) / 2);
   const edificios = useMemo(() => (aldea?.edificios || []).filter((edificio) => edificio?.tipoId), [aldea?.edificios]);
-  // Centro de la aldea (promedio de aldeanos y edificios) en coordenadas del mapa.
-  const puntos = [
-    ...aldeanosEscena.map((aldeano) => [Number(aldeano.posicion?.x || 240), MAPA.alto - Number(aldeano.posicion?.y || 300)]),
-    ...edificios.map((edificio, indice) => { const p = posicionEdificio(edificio, indice); return [p.x, MAPA.alto - p.y]; }),
-  ];
-  const foco = puntos.length
-    ? { x: puntos.reduce((total, [x]) => total + x, 0) / puntos.length, y: puntos.reduce((total, [, y]) => total + y, 0) / puntos.length }
-    : { x: MAPA.ancho / 2, y: MAPA.alto / 2 };
-  const panBase = pan || { x: -(foco.x - MAPA.ancho / 2) * escala, y: -(foco.y - MAPA.alto / 2) * escala };
-  const panVisible = { x: acotar(panBase.x, limiteX), y: acotar(panBase.y, limiteY) };
-  // Mapa → pantalla. La misma fórmula mueve el dibujo de Skia y las áreas táctiles, así siempre coinciden.
-  const aPantalla = (x, y) => ({
-    x: marco.ancho / 2 + panVisible.x + (x - MAPA.ancho / 2) * escala,
-    y: marco.alto / 2 + panVisible.y + (y - MAPA.alto / 2) * escala,
-  });
-  const transformacionMapa = [
-    { translateX: marco.ancho / 2 + panVisible.x },
-    { translateY: marco.alto / 2 + panVisible.y },
-    { scale: escala },
-    { translateX: -MAPA.ancho / 2 },
-    { translateY: -MAPA.alto / 2 },
-  ];
 
+  // ── Cámara (ver src/game/camara.js) ──
+  // Vive en SharedValues del hilo de UI: arrastrar y pellizcar no re-renderizan React (antes cada
+  // movimiento del dedo volvía a dibujar toda la escena). `vista` es una copia para React, solo para
+  // las áreas táctiles de los aldeanos y los botones de zoom; se actualiza al terminar cada movimiento.
+  const camX = useSharedValue(0);
+  const camY = useSharedValue(0);
+  const zoom = useSharedValue(1);
+  const marcoCompartido = useSharedValue({ ancho: 0, alto: 0 });
+  const reducidoCompartido = useSharedValue(!animacionEscena);
+  // true: la cámara sigue el centro de la aldea; al arrastrar o elegir un aldeano pasa a ser manual.
+  const siguiendo = useSharedValue(true);
+  const inicioArrastre = useSharedValue({ x: 0, y: 0 });
+  const inicioPellizco = useSharedValue({ x: 0, y: 0, zoom: 1 });
+  const finMovimiento = useSharedValue(0);
+  const [vista, setVista] = useState({ x: 0, y: 0, zoom: 1 });
+  // Destino de la animación en curso: dos toques rápidos en + suman dos pasos, no uno.
+  const objetivo = useRef(null);
+  useEffect(() => { reducidoCompartido.set(!animacionEscena); }, [animacionEscena, reducidoCompartido]);
+
+  // Lo que se dibuja siempre pasa por acotarCamara: aunque una animación de zoom y otra de
+  // desplazamiento vayan a destiempo, la vista nunca muestra lo que hay fuera del mapa.
+  const camaraVisible = useDerivedValue(() => {
+    const escala = ESCALA_ESCENA * zoom.value;
+    return { ...acotarCamara({ x: camX.value, y: camY.value }, marcoCompartido.value, MAPA, escala), escala };
+  });
+  const transformacionMapa = useDerivedValue(() => {
+    const { ancho, alto } = marcoCompartido.value;
+    const { x, y, escala } = camaraVisible.value;
+    return [
+      { translateX: ancho / 2 + x },
+      { translateY: alto / 2 + y },
+      { scale: escala },
+      { translateX: -MAPA.ancho / 2 },
+      { translateY: -MAPA.alto / 2 },
+    ];
+  });
+
+  const sincronizarVista = useCallback(() => {
+    const { x, y } = camaraVisible.get();
+    objetivo.current = null;
+    setVista({ x, y, zoom: zoom.get() });
+  }, [camaraVisible, zoom]);
+
+  // Lleva la cámara a un destino: con una curva suave de duración fija (no depende de los FPS,
+  // a diferencia del antiguo setInterval de 16 ms) o con un corte directo si se reducen las animaciones.
+  const moverCamara = useCallback((destino, zoomDestino, duracion = DURACION_CAMARA_MS) => {
+    if (!animacionEscena) {
+      camX.set(destino.x);
+      camY.set(destino.y);
+      zoom.set(zoomDestino);
+      // En el cuadro siguiente: moverCamara se llama desde efectos y no debe encadenar renders.
+      requestAnimationFrame(() => setVista({ x: destino.x, y: destino.y, zoom: zoomDestino }));
+      return;
+    }
+    objetivo.current = { x: destino.x, y: destino.y, zoom: zoomDestino };
+    const curva = { duration: duracion, easing: Easing.out(Easing.cubic) };
+    zoom.set(withTiming(zoomDestino, curva));
+    camX.set(withTiming(destino.x, curva));
+    camY.set(withTiming(destino.y, curva));
+    // Aviso de fin aparte: si un eje no cambia, su animación termina al instante y avisaría antes de tiempo.
+    finMovimiento.set(0);
+    finMovimiento.set(withTiming(1, { duration: duracion }, (terminado) => {
+      if (terminado) runOnJS(sincronizarVista)();
+    }));
+  }, [animacionEscena, sincronizarVista]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Foco de la aldea: el centro de los edificios (no se mueven solos, a diferencia de los aldeanos).
+  const foco = useMemo(() => focoDeEdificios(edificios.map((edificio, indice) => {
+    const p = posicionEdificio(edificio, indice);
+    return { x: p.x, y: MAPA.alto - p.y };
+  }), MAPA), [edificios]);
+  const yaCentrada = useRef(false);
   useEffect(() => {
-    if (!seleccionId) return;
+    if (marco.ancho === 0 || !siguiendo.get()) return;
+    const destino = camaraCentradaEn(foco, marco, MAPA, ESCALA_ESCENA * zoom.get());
+    // La primera vez se corta directo: al abrir la pestaña la cámara no debe «viajar».
+    if (yaCentrada.current) moverCamara(destino, zoom.get());
+    else {
+      camX.set(destino.x);
+      camY.set(destino.y);
+      // La copia para React se alinea con la cámara recién medida (una sola vez, al abrir).
+      setVista({ x: destino.x, y: destino.y, zoom: zoom.get() });
+    }
+    yaCentrada.current = true;
+    // Solo cuando cambia el foco o el tamaño: moverCamara no debe reiniciar la animación en cada render.
+  }, [foco, marco]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Al elegir un aldeano, la cámara va hacia él y deja de seguir a la aldea.
+  useEffect(() => {
+    if (!seleccionId || marco.ancho === 0) return;
     const aldeano = aldeanos.find((item) => String(item.id) === seleccionId);
     if (!aldeano) return;
-    const x = Number(aldeano.posicion?.x || 240);
-    const y = MAPA.alto - Number(aldeano.posicion?.y || 300);
-    const destinoX = acotar(-(x - MAPA.ancho / 2) * escala, limiteX);
-    const destinoY = acotar(-(y - MAPA.alto / 2) * escala, limiteY);
-    if (!perfilGrafico.animacionEscena) {
-      const frame = requestAnimationFrame(() => setPan({ x: destinoX, y: destinoY }));
-      return () => cancelAnimationFrame(frame);
-    }
-    let paso = 0;
-    const temporizador = setInterval(() => {
-      paso += 1;
-      const avance = paso / 18;
-      const suavizado = avance * avance * (3 - 2 * avance);
-      setPan((actual) => {
-        const desde = actual || panVisible;
-        return { x: desde.x + (destinoX - desde.x) * suavizado / 2, y: desde.y + (destinoY - desde.y) * suavizado / 2 };
-      });
-      if (paso >= 18) clearInterval(temporizador);
-    }, 16);
-    return () => clearInterval(temporizador);
+    siguiendo.set(false);
+    const punto = { x: Number(aldeano.posicion?.x || 240), y: MAPA.alto - Number(aldeano.posicion?.y || 300) };
+    moverCamara(camaraCentradaEn(punto, marco, MAPA, ESCALA_ESCENA * zoom.get()), zoom.get());
   }, [seleccionId, perfilGrafico.animacionEscena]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Doble toque: vuelve a la vista inicial (zoom 1, centrada en la aldea) y retoma el seguimiento.
+  const volverAVistaInicial = useCallback(() => {
+    if (marco.ancho === 0) return;
+    siguiendo.set(true);
+    moverCamara(camaraCentradaEn(foco, marco, MAPA, ESCALA_ESCENA), 1);
+  }, [foco, marco, moverCamara]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Zoom con los botones (+ y −, anclado al centro y animado).
+  const cambiarZoom = useCallback((delta) => {
+    if (marco.ancho === 0) return;
+    const base = objetivo.current || { ...camaraVisible.get(), zoom: zoom.get() };
+    const antes = base.zoom;
+    const despues = acotarZoom(Math.round((antes + delta) * 4) / 4);
+    const centro = { x: marco.ancho / 2, y: marco.alto / 2 };
+    const destino = zoomAnclado(base, ESCALA_ESCENA * antes, ESCALA_ESCENA * despues, centro, marco, MAPA);
+    moverCamara(destino, despues, DURACION_ZOOM_MS);
+  }, [marco, camaraVisible, moverCamara]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Web: la rueda del mouse (o el pellizco del touchpad) acerca y aleja anclado al puntero.
+  // Es continuo, así que se aplica directo y la copia para React se actualiza cuando la rueda para.
+  const marcoRef = useRef(null);
+  useEffect(() => {
+    const nodo = marcoRef.current;
+    if (Platform.OS !== 'web' || !nodo?.addEventListener || marco.ancho === 0) return undefined;
+    let espera = null;
+    const alGirar = (evento) => {
+      evento.preventDefault();
+      const rect = nodo.getBoundingClientRect();
+      const antes = zoom.get();
+      const despues = acotarZoom(antes * Math.exp(-evento.deltaY * 0.002));
+      const ancla = { x: evento.clientX - rect.left, y: evento.clientY - rect.top };
+      const destino = zoomAnclado(camaraVisible.get(), ESCALA_ESCENA * antes, ESCALA_ESCENA * despues, ancla, marco, MAPA);
+      siguiendo.set(false);
+      objetivo.current = null;
+      zoom.set(despues);
+      camX.set(destino.x);
+      camY.set(destino.y);
+      clearTimeout(espera);
+      espera = setTimeout(sincronizarVista, 150);
+    };
+    nodo.addEventListener('wheel', alGirar, { passive: false });
+    return () => {
+      clearTimeout(espera);
+      nodo.removeEventListener('wheel', alGirar);
+    };
+  }, [marco, camaraVisible, sincronizarVista]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Gestos (corren en el hilo de UI). Compiten entre sí: con dos dedos gana el pellizco, al mover
+  // un dedo gana el arrastre y dos toques rápidos sin moverse son el doble toque.
+  const arrastre = usePanGesture({
+    minDistance: 4,
+    maxPointers: 1,
+    onActivate: () => {
+      'worklet';
+      const { x, y } = camaraVisible.get();
+      cancelAnimation(camX);
+      cancelAnimation(camY);
+      cancelAnimation(finMovimiento);
+      camX.set(x);
+      camY.set(y);
+      inicioArrastre.set({ x, y });
+      siguiendo.set(false);
+    },
+    onUpdate: (evento) => {
+      'worklet';
+      const escala = ESCALA_ESCENA * zoom.get();
+      const c = acotarCamara({ x: inicioArrastre.get().x + evento.translationX, y: inicioArrastre.get().y + evento.translationY }, marcoCompartido.get(), MAPA, escala);
+      camX.set(c.x);
+      camY.set(c.y);
+    },
+    onDeactivate: (evento) => {
+      'worklet';
+      if (reducidoCompartido.get()) {
+        runOnJS(sincronizarVista)();
+        return;
+      }
+      // Inercia al soltar: la vista sigue un poco y frena sola, sin pasar del borde del mapa.
+      const limite = limitesCamara(marcoCompartido.get(), MAPA, ESCALA_ESCENA * zoom.get());
+      camX.set(withDecay({ velocity: evento.velocityX, clamp: [-limite.x, limite.x] }));
+      camY.set(withDecay({ velocity: evento.velocityY, clamp: [-limite.y, limite.y] }, () => {
+        runOnJS(sincronizarVista)();
+      }));
+    },
+  });
+  const pellizco = usePinchGesture({
+    onActivate: () => {
+      'worklet';
+      const { x, y } = camaraVisible.get();
+      cancelAnimation(camX);
+      cancelAnimation(camY);
+      cancelAnimation(finMovimiento);
+      cancelAnimation(zoom);
+      camX.set(x);
+      camY.set(y);
+      inicioPellizco.set({ x, y, zoom: zoom.get() });
+      siguiendo.set(false);
+    },
+    onUpdate: (evento) => {
+      'worklet';
+      const inicio = inicioPellizco.get();
+      const nuevoZoom = acotarZoom(inicio.zoom * evento.scale);
+      const c = zoomAnclado(inicio, ESCALA_ESCENA * inicio.zoom, ESCALA_ESCENA * nuevoZoom, { x: evento.focalX, y: evento.focalY }, marcoCompartido.get(), MAPA);
+      zoom.set(nuevoZoom);
+      camX.set(c.x);
+      camY.set(c.y);
+    },
+    onDeactivate: () => {
+      'worklet';
+      runOnJS(sincronizarVista)();
+    },
+  });
+  const dobleToque = useTapGesture({
+    numberOfTaps: 2,
+    onActivate: () => {
+      'worklet';
+      runOnJS(volverAVistaInicial)();
+    },
+  });
+  const gestos = useCompetingGestures(pellizco, arrastre, dobleToque);
 
   const noche = Number(aldea?.ciclo?.segundos || 0) >= 120;
   const estacionPaisaje = estacion === 'otoño' ? 'otono' : estacion;
-
-  const panInicial = { x: 0, y: 0 };
-  // eslint-disable-next-line react-hooks/refs
-  const panResponder = PanResponder.create({
-    onMoveShouldSetPanResponder: () => true,
-    onStartShouldSetPanResponder: () => true,
-    onPanResponderGrant: (evento) => {
-      panInicial.x = panVisible.x;
-      panInicial.y = panVisible.y;
-      const pulsado = Number(evento.nativeEvent.timestamp || 0);
-      if (pulsado - ultimoToque.current < 280) {
-        setZoom(1);
-        setPan(null);
-      }
-      ultimoToque.current = pulsado;
-    },
-    onPanResponderMove: (evento, gesto) => {
-      setPan({
-        x: acotar(panInicial.x + gesto.dx, limiteX),
-        y: acotar(panInicial.y + gesto.dy, limiteY),
-      });
-    },
-  });
-
-  const cambiarZoom = (delta) => setZoom((actual) => Math.max(1, Math.min(2.5, Math.round((actual + delta) * 10) / 10)));
+  // Mapa → pantalla con la copia de React. Es la misma fórmula que mueve el dibujo de Skia.
+  const escalaVista = ESCALA_ESCENA * vista.zoom;
+  const camaraVista = acotarCamara(vista, marco, MAPA, escalaVista);
 
   return (
     <View
+      ref={marcoRef}
       style={[styles.frame, style]}
       onLayout={(evento) => {
         const { width, height } = evento.nativeEvent.layout;
+        marcoCompartido.set({ ancho: width, alto: height });
         setMarco((actual) => (actual.ancho === width && actual.alto === height ? actual : { ancho: width, alto: height }));
       }}
-      {...panResponder.panHandlers}
     >
+      {/* Los gestos de cámara solo toman la escena: los botones de zoom y la cinta de metas quedan
+          fuera, así dos toques rápidos en «+» no cuentan como el doble toque que reinicia la vista. */}
+      <GestureDetector gesture={gestos}>
+      <View style={StyleSheet.absoluteFill}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, estiloSacudida]}>
       <Canvas style={StyleSheet.flatten(styles.canvas)}>
         <Group transform={transformacionMapa}>
@@ -385,7 +532,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
         const x = Number(aldeano.posicion?.x || 240 + indice * 18);
         const y = MAPA.alto - Number(aldeano.posicion?.y || 300);
         // Centro del sprite (12×23 en coordenadas del mapa); el área táctil mide 44×44 pt.
-        const punto = aPantalla(x + 6, y + 11);
+        const punto = aPantallaCamara({ x: x + 6, y: y + 11 }, camaraVista, marco, MAPA, escalaVista);
         if (punto.x < 0 || punto.y < 0 || punto.x > marco.ancho || punto.y > marco.alto) return null;
         return (
           <Pressable
@@ -397,15 +544,17 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
           />
         );
       }) : null}
+      </View>
+      </GestureDetector>
       {!ahorroBateria && particulas && perfilGrafico.particulas > 0 ? (
         <ParticulasAmbiente estacion={estacion} enabled={particulas} ahorroBateria={ahorroBateria} cantidad={perfilGrafico.particulas} />
       ) : null}
       {children}
       <View style={styles.controles} pointerEvents="box-none">
-        <Pressable accessibilityRole="button" accessibilityLabel="Alejar la vista" accessibilityState={{ disabled: zoom <= 1 }} disabled={zoom <= 1} style={[styles.zoom, zoom <= 1 && styles.zoomInactivo]} onPress={() => cambiarZoom(-0.25)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Alejar la vista" accessibilityState={{ disabled: vista.zoom <= ZOOM_MINIMO }} disabled={vista.zoom <= ZOOM_MINIMO} style={[styles.zoom, vista.zoom <= ZOOM_MINIMO && styles.zoomInactivo]} onPress={() => cambiarZoom(-0.25)}>
           <Text style={styles.zoomTexto}>−</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Acercar la vista" accessibilityState={{ disabled: zoom >= 2.5 }} disabled={zoom >= 2.5} style={[styles.zoom, zoom >= 2.5 && styles.zoomInactivo]} onPress={() => cambiarZoom(0.25)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Acercar la vista" accessibilityState={{ disabled: vista.zoom >= ZOOM_MAXIMO }} disabled={vista.zoom >= ZOOM_MAXIMO} style={[styles.zoom, vista.zoom >= ZOOM_MAXIMO && styles.zoomInactivo]} onPress={() => cambiarZoom(0.25)}>
           <Text style={styles.zoomTexto}>+</Text>
         </Pressable>
       </View>
