@@ -2,7 +2,9 @@
 // mapa, sin chocar con otro, con el camino ni con el estanque, y la misma semilla da el mismo pueblo.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CAMINO, ESTANQUE_FILAS, MAPA, cajaEdificio, generarTrazado, posicionEnLote } from './trazado.js';
+import {
+  CAMINO, ESTANQUE_FILAS, MAPA, cajaEdificio, cajaVivienda, caminoDe, generarTrazado, mapaDe, nivelExpansion, posicionEnLote, viviendasDe,
+} from './trazado.js';
 import { posicionEdificio } from './mundo.js';
 import { semillaDe } from '../game/tiempo.js';
 
@@ -56,4 +58,30 @@ test('el 13.º edificio también se ve: ya no se usa x = cantidad × 120', () =>
     const { x, y } = posicionEdificio(edificio, indice, semilla);
     assert.ok(x >= 0 && x < MAPA.ancho && y > 0 && y <= MAPA.alto, `${edificio.tipoId}: ${x}, ${y}`);
   }
+});
+
+test('el mapa crece con la población: viviendas dentro de la zona nueva, sin choques ni sobre el camino', () => {
+  assert.deepEqual([0, 11, 12, 19, 20, 99].map(nivelExpansion), [0, 0, 1, 1, 2, 2]);
+  const fallas = [];
+  for (const semilla of SEMILLAS.slice(0, 50)) {
+    const { estanque } = generarTrazado(semilla);
+    for (const poblacion of [10, 12, 16, 20, 40]) {
+      const nivel = nivelExpansion(poblacion);
+      const mapa = mapaDe(nivel);
+      const camino = caminoDe(nivel);
+      const viviendas = viviendasDe(semilla, poblacion);
+      if (nivel === 0 && viviendas.length) fallas.push([semilla, poblacion, 'viviendas sin expansión']);
+      const cajas = viviendas.map((v) => cajaVivienda(v.x, v.y));
+      cajas.forEach((caja, i) => {
+        const fuera = caja.x < MAPA.ancho || caja.y < 0 || caja.x + caja.ancho > mapa.ancho || caja.y + caja.alto > mapa.alto;
+        if (fuera) fallas.push([semilla, poblacion, 'vivienda fuera de la zona nueva', caja]);
+        if (choca(caja, camino.horizontal) || choca(caja, cajaEstanque(estanque))) fallas.push([semilla, poblacion, 'sobre el camino', caja]);
+        if (cajas.some((otra, j) => j !== i && choca(caja, otra))) fallas.push([semilla, poblacion, 'choque', caja]);
+      });
+      // Determinista y estable: crecer no mueve las viviendas que ya estaban.
+      assert.deepEqual(viviendasDe(semilla, poblacion), viviendas);
+      assert.deepEqual(viviendasDe(semilla, poblacion + 4).slice(0, viviendas.length), viviendas);
+    }
+  }
+  assert.deepEqual(fallas.slice(0, 5), []);
 });

@@ -18,6 +18,26 @@ export const CAMINO = {
 // Los edificios crecen con el nivel; desde este nivel se dibujan del mismo tamaño para caber en su lote.
 export const NIVEL_VISUAL_MAXIMO = 7;
 
+// ── Expansión: con más población el mapa crece hacia el este (solo a lo ancho: el alto no cambia, así
+// la conversión de y entre la simulación y el dibujo sigue igual). Es solo visual: no se guarda.
+export const ANCHO_ZONA = 250;
+export const UMBRALES_EXPANSION = Object.freeze([12, 20]);
+
+export function nivelExpansion(poblacion) {
+  return UMBRALES_EXPANSION.filter((umbral) => Number(poblacion) >= umbral).length;
+}
+
+export function mapaDe(nivel = 0) {
+  return { ancho: MAPA.ancho + Math.max(0, nivel) * ANCHO_ZONA, alto: MAPA.alto };
+}
+
+// El camino horizontal llega hasta la última zona abierta.
+export function caminoDe(nivel = 0) {
+  if (nivel <= 0) return CAMINO;
+  const { horizontal } = CAMINO;
+  return { ...CAMINO, horizontal: { ...horizontal, ancho: mapaDe(nivel).ancho - 40 - horizontal.x } };
+}
+
 // Ruido determinista (no Math.random): la misma celda y semilla dan siempre el mismo valor entre 0 y 1.
 export function ruido(a, b, semilla = 0) {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(semilla | 0, 2246822519)) | 0;
@@ -74,7 +94,8 @@ function distanciaAlCamino(lote) {
 
 export const ESTANQUE_FILAS = [44, 66, 78, 84, 80, 68, 46];
 
-// Recuadro que ocupa un edificio dibujado (techo, paredes y letrero de la taberna), en pantalla.
+// Recuadro que ocupa un edificio dibujado (tejado con su chimenea, paredes y letrero de la taberna),
+// en pantalla. El tejado a dos aguas y la chimenea (variacionEdificio.js) suben hasta y − 10.
 export function cajaEdificio(tipoId, x, y, nivel = NIVEL_VISUAL_MAXIMO) {
   const torre = tipoId === 'torreVigilancia';
   const n = Math.min(Math.max(1, nivel), NIVEL_VISUAL_MAXIMO);
@@ -82,7 +103,13 @@ export function cajaEdificio(tipoId, x, y, nivel = NIVEL_VISUAL_MAXIMO) {
   const alto = torre ? 64 : 30 + n * 4;
   return torre
     ? { x: x - 4, y: y - 7, ancho: ancho + 8, alto: alto + 17 }
-    : { x: x - 5, y: y + 2, ancho: ancho + 15, alto: alto + 8 };
+    : { x: x - 5, y: y - 10, ancho: ancho + 15, alto: alto + 20 };
+}
+
+// Vivienda decorativa de las zonas nuevas: pared de 30×20 con tejado y chimenea (hasta y − 10).
+export const VIVIENDA = { ancho: 30, alto: 20 };
+export function cajaVivienda(x, y) {
+  return { x: x - 4, y: y - 10, ancho: VIVIENDA.ancho + 8, alto: VIVIENDA.alto + 22 };
 }
 
 const cache = new Map();
@@ -129,4 +156,42 @@ export function posicionEnLote(tipoId, indice, semilla = 0) {
     x: Math.round(minX + Math.max(0, maxX - minX) * lote.jx),
     y: Math.round(minY + Math.max(0, maxY - minY) * lote.jy),
   };
+}
+
+// Lotes de una zona de expansión (k = 1, 2…): 2 columnas × 4 filas, sin tocar el camino.
+function lotesDeZona(k) {
+  const desde = MAPA.ancho + (k - 1) * ANCHO_ZONA;
+  const ancho = ANCHO_ZONA / 2;
+  const sobre = CAMINO.horizontal.y / 2;
+  const bajoInicio = CAMINO.horizontal.y + CAMINO.horizontal.alto;
+  const bajo = (MAPA.alto - bajoInicio) / 2;
+  const filas = [[0, sobre, false], [sobre, sobre, true], [bajoInicio, bajo, true], [bajoInicio + bajo, bajo, false]];
+  const lotes = [];
+  for (const [y, alto, junto] of filas) {
+    for (let c = 0; c < 2; c += 1) lotes.push({ x: desde + c * ancho, y, ancho, alto, junto, zona: k });
+  }
+  return lotes;
+}
+
+// Viviendas: 1 por cada 4 aldeanos por sobre los 8, en los lotes de las zonas abiertas (primero los
+// que dan al camino). Cada una con su corrimiento dentro del lote. Se devuelven en pantalla.
+export const ALDEANOS_POR_VIVIENDA = 4;
+export function viviendasDe(semilla, poblacion) {
+  const nivel = nivelExpansion(poblacion);
+  const clave = semilla >>> 0;
+  const lotes = [];
+  for (let k = 1; k <= nivel; k += 1) lotes.push(...lotesDeZona(k));
+  lotes.sort((a, b) => (a.junto === b.junto ? a.zona - b.zona || a.x - b.x || a.y - b.y : a.junto ? -1 : 1));
+  const cantidad = Math.min(lotes.length, Math.max(0, Math.floor((Number(poblacion) - 8) / ALDEANOS_POR_VIVIENDA)));
+  return lotes.slice(0, cantidad).map((lote) => {
+    const id = `${lote.zona}:${Math.round(lote.x)}:${Math.round(lote.y)}`;
+    const caja = cajaVivienda(0, 0);
+    const libreX = lote.ancho - 6 - caja.ancho;
+    const libreY = lote.alto - caja.alto;
+    return {
+      id,
+      x: Math.round(lote.x + 3 - caja.x + ruido(lote.zona * 31 + lote.x, lote.y, clave) * libreX),
+      y: Math.round(lote.y - caja.y + ruido(lote.zona * 17 + lote.y, lote.x, clave) * libreY),
+    };
+  });
 }

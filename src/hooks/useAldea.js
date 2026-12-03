@@ -15,6 +15,7 @@ import { nombreLibre } from '../game/cicloVida';
 import { crearAldeanoVida, profesionDeTrabajo, sincronizarAldeanoConVida } from '../simulacion/mundo';
 import { aldeanosStore } from '../simulacion/villagerStore';
 import { simularAldeanos } from '../simulacion/simularAldeanos';
+import { mapaDe, nivelExpansion } from '../simulacion/trazado';
 import { prepararAldeaParaGuardar } from '../simulacion/aldeanoEnums';
 import { registrarGuardadoCorrecto } from '../diagnostico/registro';
 import { debeReintentarGuardado, esErrorCliente } from '../game/politicaGuardado';
@@ -354,6 +355,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       simularAldeanos(aldeanosStoreRef.current, {
         edificios: actual.edificios || [],
         semilla: semillaDe(String(actual._id ?? actual.id ?? 'aldea')),
+        mapa: mapaDe(nivelExpansion(actual.aldeanos?.length || 0)),
         recursos: actual.recursos || {},
         hora: actual.ciclo?.segundos || 0,
         eventos: { bestias: actual.eventoNocturno?.tipo === 'bestias' ? 1 : 0 },

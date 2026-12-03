@@ -16,6 +16,7 @@ import { ContadorAnimado } from './ContadorAnimado';
 import { CelebracionParticulas } from './CelebracionParticulas';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
 import { sacudirEscena, TRAUMA } from '../game/sensacion';
+import { nivelExpansion } from '../simulacion/trazado';
 
 const LAST_ACTIVE_KEY = 'vilai_last_active';
 
@@ -39,6 +40,9 @@ export function GameFeedback({ enPausa = false }) {
   const edadIdActual = game.aldea?.edad?.id;
   const segundosActuales = game.aldea?.ciclo?.segundos || 0;
   const reliquiasActuales = game.aldea?.legado?.reliquias;
+  // Expansión del mapa (trazado.js): avisa solo cuando sube, no al abrir una aldea ya grande.
+  const nivelMapa = game.aldea ? nivelExpansion(game.aldea.aldeanos?.length || 0) : null;
+  const ultimoNivelMapa = useRef(null);
 
   useEffect(() => {
     const logros = game.aldea?.logros;
@@ -91,6 +95,15 @@ export function GameFeedback({ enPausa = false }) {
     }
     ultimaEstacion.current = estacionId;
   }, [edadIdActual, segundosActuales, game.catalogo, toast, haptics, sonido]);
+
+  useEffect(() => {
+    if (nivelMapa == null) return;
+    if (ultimoNivelMapa.current != null && nivelMapa > ultimoNivelMapa.current) {
+      toast.showToast('La aldea crece hacia el este: se talan árboles y se abren lotes nuevos.', 'info');
+      sonido.reproducir('evento');
+    }
+    ultimoNivelMapa.current = nivelMapa;
+  }, [nivelMapa, toast, sonido]);
 
   useEffect(() => {
     const previsto = game.aldea?.eventoPrevisto;

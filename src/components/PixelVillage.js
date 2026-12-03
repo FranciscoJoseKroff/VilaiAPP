@@ -4,6 +4,7 @@ import { GestureDetector, useCompetingGestures, usePanGesture, usePinchGesture, 
 import { Canvas, Circle, Group, Rect } from '@shopify/react-native-skia';
 import { aldeanosStore } from '../simulacion/villagerStore';
 import { medidasEdificio, posicionEdificio } from '../simulacion/mundo';
+import { VIVIENDA, mapaDe, nivelExpansion, viviendasDe } from '../simulacion/trazado';
 import { theme } from '../../theme';
 import { ParticulasAmbiente } from './scene/ParticulasAmbiente';
 import { MAPA, PaisajeAldea } from './scene/PaisajeAldea';
@@ -13,6 +14,7 @@ import { perfilCalidadGrafica } from '../game/calidadGrafica';
 import { useTemaTiempo } from '../hooks/useTemaTiempo';
 import { semillaDe } from '../game/tiempo';
 import { climaDe } from '../game/clima';
+import { detallesFachada, rectangulosTejado, variacionEdificio } from '../game/variacionEdificio';
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useDerivedValue, useSharedValue, withDecay, withSpring, withTiming } from 'react-native-reanimated';
 import { desplazamientoSacudida, duracionSacudida, suscribirSacudida } from '../game/sensacion';
 import {
@@ -160,7 +162,13 @@ function Edificio({ edificio, indice, semilla, animarEntrada, reducido }) {
     biblioteca: [theme.colors.papelPergamino, theme.colors.azulBruma],
     torreVigilancia: [theme.colors.maderaEnvejecida, theme.colors.castañoOscuro],
   };
-  const [pared, techo] = colores[tipoId] || colores.casa;
+  // Los tipos sin color propio (casa, granero, almacén, molino…) toman el tejado de su variación,
+  // así no se ven idénticos; la forma del tejado, la chimenea, las ventanas y la puerta varían en todos.
+  const variacion = useMemo(() => variacionEdificio(semilla, tipoId), [semilla, tipoId]);
+  const [pared, techoPropio] = colores[tipoId] || colores.casa;
+  const techo = colores[tipoId] ? techoPropio : variacion.tejado;
+  const fachada = detallesFachada(variacion, x, ancho);
+  const conVentanas = !torre && tipoId !== 'taberna' && tipoId !== 'biblioteca';
   const nivel = Number(edificio.nivel || 1);
   const integridad = Number(edificio.integridad ?? 100);
 
@@ -209,14 +217,22 @@ function Edificio({ edificio, indice, semilla, animarEntrada, reducido }) {
           <Rect x={x + 9} y={y + 23} width={10} height={8} color={theme.colors.luzVentana} />
           <Rect x={x + 9} y={y + 44} width={10} height={18} color="#4a3327" />
         </>
-      ) : <Rect x={x - 5} y={y + 2} width={ancho + 10} height={12} color={completo ? techo : '#aa8d63'} />}
+      ) : (
+        <>
+          {variacion.chimenea ? <Rect x={x + ancho - 16} y={y - 10} width={6} height={14} color={theme.colors.castañoOscuro} /> : null}
+          {rectangulosTejado(variacion.forma, x, y, ancho).map(([rx, ry, rw, rh], i) => (
+            <Rect key={`tejado-${i}`} x={rx} y={ry} width={rw} height={rh} color={completo ? techo : '#aa8d63'} />
+          ))}
+        </>
+      )}
       {!completo ? (
         <>
           <Rect x={x + 5} y={y - 12} width={3} height={34} color="#6b4a32" />
           <Rect x={x + ancho - 8} y={y - 12} width={3} height={34} color="#6b4a32" />
         </>
       ) : null}
-      <Rect x={x + ancho / 2 - 4} y={y + alto - 18} width={8} height={18} color="#4a3327" />
+      {torre ? <Rect x={x + ancho / 2 - 4} y={y + alto - 18} width={8} height={18} color="#4a3327" /> : <Rect x={fachada.puerta} y={y + alto - 18} width={8} height={18} color="#4a3327" />}
+      {conVentanas ? fachada.ventanas.map((vx) => <Rect key={`ventana-${vx}`} x={vx} y={y + 18} width={7} height={6} color={theme.colors.luzVentana} />) : null}
       {tipoId === 'taberna' ? (
         <>
           <Rect x={x + ancho - 8} y={y + 15} width={16} height={13} color={theme.colors.doradoMadera} />
@@ -241,6 +257,27 @@ function Edificio({ edificio, indice, semilla, animarEntrada, reducido }) {
     </Group>
   );
 }
+
+// Vivienda decorativa de las zonas de expansión (trazado.js): no se guarda ni produce; muestra que la
+// aldea crece con su población. Cada una varía según su lote.
+const PAREDES_VIVIENDA = [theme.colors.maderaEnvejecida, theme.colors.doradoMadera];
+const Vivienda = memo(function Vivienda({ vivienda, semilla }) {
+  const { x, y } = vivienda;
+  const variacion = variacionEdificio(semilla, `vivienda:${vivienda.id}`);
+  const { ancho, alto } = VIVIENDA;
+  const fachada = detallesFachada({ ...variacion, ventanas: Math.min(1, variacion.ventanas) }, x, ancho);
+  const pared = PAREDES_VIVIENDA[variacion.ventanas % PAREDES_VIVIENDA.length];
+  return (
+    <Group>
+      <Rect x={x - 3} y={y + 10 + alto - 2} width={ancho + 6} height={4} color="#3f5a32" opacity={0.5} />
+      <Rect x={x} y={y + 10} width={ancho} height={alto} color={pared} />
+      {variacion.chimenea ? <Rect x={x + ancho - 10} y={y - 10} width={5} height={14} color={theme.colors.castañoOscuro} /> : null}
+      {rectangulosTejado(variacion.forma, x, y, ancho).map(([rx, ry, rw, rh], i) => <Rect key={i} x={rx} y={ry} width={rw} height={rh} color={variacion.tejado} />)}
+      <Rect x={fachada.puerta} y={y + 10 + alto - 12} width={8} height={12} color="#4a3327" />
+      {fachada.ventanas.map((vx) => <Rect key={`v-${vx}`} x={vx} y={y + 15} width={6} height={5} color={theme.colors.luzVentana} />)}
+    </Group>
+  );
+});
 
 function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = false, particulas = true, aldeanoSeleccionadoId = null, onSeleccionarAldeano, style, children }) {
   const [ahora] = useState(0);
@@ -283,6 +320,11 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   const edificios = useMemo(() => (aldea?.edificios || []).filter((edificio) => edificio?.tipoId), [aldea?.edificios]);
   // Semilla del trazado y del paisaje: cada aldea tiene su propio pueblo (src/simulacion/trazado.js).
   const semilla = useMemo(() => semillaDe(String(aldea?._id ?? aldea?.id ?? 'aldea')), [aldea?._id, aldea?.id]);
+  // Expansión: con más aldeanos el mapa crece hacia el este y aparecen viviendas (trazado.js).
+  const poblacion = aldea?.aldeanos?.length || 0;
+  const nivel = nivelExpansion(poblacion);
+  const mapa = useMemo(() => mapaDe(nivel), [nivel]);
+  const viviendas = useMemo(() => viviendasDe(semilla, poblacion), [semilla, poblacion]);
 
   // ── Cámara (ver src/game/camara.js) ──
   // Vive en SharedValues del hilo de UI: arrastrar y pellizcar no re-renderizan React (antes cada
@@ -292,6 +334,9 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   const camY = useSharedValue(0);
   const zoom = useSharedValue(1);
   const marcoCompartido = useSharedValue({ ancho: 0, alto: 0 });
+  // Tamaño del mapa (crece con la expansión) para los worklets de la cámara.
+  const mapaCompartido = useSharedValue(mapa);
+  useEffect(() => { mapaCompartido.set(mapa); }, [mapa, mapaCompartido]);
   const reducidoCompartido = useSharedValue(!animacionEscena);
   // true: la cámara sigue el centro de la aldea; al arrastrar o elegir un aldeano pasa a ser manual.
   const siguiendo = useSharedValue(true);
@@ -308,7 +353,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   // desplazamiento vayan a destiempo, la vista nunca muestra lo que hay fuera del mapa.
   const camaraVisible = useDerivedValue(() => {
     const escala = ESCALA_ESCENA * zoom.value;
-    return { ...acotarCamara({ x: camX.value, y: camY.value }, marcoCompartido.value, MAPA, escala), escala };
+    return { ...acotarCamara({ x: camX.value, y: camY.value }, marcoCompartido.value, mapaCompartido.value, escala), escala };
   });
   const transformacionMapa = useDerivedValue(() => {
     const { ancho, alto } = marcoCompartido.value;
@@ -317,7 +362,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       { translateX: ancho / 2 + x },
       { translateY: alto / 2 + y },
       { scale: escala },
-      { translateX: -MAPA.ancho / 2 },
+      { translateX: -mapaCompartido.value.ancho / 2 },
       { translateY: -MAPA.alto / 2 },
     ];
   });
@@ -355,11 +400,11 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   const foco = useMemo(() => focoDeEdificios(edificios.map((edificio, indice) => {
     const p = posicionEdificio(edificio, indice, semilla);
     return { x: p.x, y: MAPA.alto - p.y };
-  }), MAPA), [edificios, semilla]);
+  }), mapa), [edificios, semilla, mapa]);
   const yaCentrada = useRef(false);
   useEffect(() => {
     if (marco.ancho === 0 || !siguiendo.get()) return;
-    const destino = camaraCentradaEn(foco, marco, MAPA, ESCALA_ESCENA * zoom.get());
+    const destino = camaraCentradaEn(foco, marco, mapa, ESCALA_ESCENA * zoom.get());
     // La primera vez se corta directo: al abrir la pestaña la cámara no debe «viajar».
     if (yaCentrada.current) moverCamara(destino, zoom.get());
     else {
@@ -379,14 +424,14 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
     if (!aldeano) return;
     siguiendo.set(false);
     const punto = { x: Number(aldeano.posicion?.x || 240), y: MAPA.alto - Number(aldeano.posicion?.y || 300) };
-    moverCamara(camaraCentradaEn(punto, marco, MAPA, ESCALA_ESCENA * zoom.get()), zoom.get());
+    moverCamara(camaraCentradaEn(punto, marco, mapa, ESCALA_ESCENA * zoom.get()), zoom.get());
   }, [seleccionId, perfilGrafico.animacionEscena]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Doble toque: vuelve a la vista inicial (zoom 1, centrada en la aldea) y retoma el seguimiento.
   const volverAVistaInicial = useCallback(() => {
     if (marco.ancho === 0) return;
     siguiendo.set(true);
-    moverCamara(camaraCentradaEn(foco, marco, MAPA, ESCALA_ESCENA), 1);
+    moverCamara(camaraCentradaEn(foco, marco, mapa, ESCALA_ESCENA), 1);
   }, [foco, marco, moverCamara]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Zoom con los botones (+ y −, anclado al centro y animado).
@@ -396,7 +441,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
     const antes = base.zoom;
     const despues = acotarZoom(Math.round((antes + delta) * 4) / 4);
     const centro = { x: marco.ancho / 2, y: marco.alto / 2 };
-    const destino = zoomAnclado(base, ESCALA_ESCENA * antes, ESCALA_ESCENA * despues, centro, marco, MAPA);
+    const destino = zoomAnclado(base, ESCALA_ESCENA * antes, ESCALA_ESCENA * despues, centro, marco, mapa);
     moverCamara(destino, despues, DURACION_ZOOM_MS);
   }, [marco, camaraVisible, moverCamara]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -415,7 +460,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       const pixeles = evento.deltaY * (evento.deltaMode === 1 ? 16 : evento.deltaMode === 2 ? rect.height : 1);
       const despues = acotarZoom(antes * Math.exp(-pixeles * 0.002));
       const ancla = { x: evento.clientX - rect.left, y: evento.clientY - rect.top };
-      const destino = zoomAnclado(camaraVisible.get(), ESCALA_ESCENA * antes, ESCALA_ESCENA * despues, ancla, marco, MAPA);
+      const destino = zoomAnclado(camaraVisible.get(), ESCALA_ESCENA * antes, ESCALA_ESCENA * despues, ancla, marco, mapa);
       siguiendo.set(false);
       objetivo.current = null;
       zoom.set(despues);
@@ -460,7 +505,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
         pellizcando.set(false);
       }
       const escala = ESCALA_ESCENA * zoom.get();
-      const c = acotarCamara({ x: inicioArrastre.get().x + evento.translationX, y: inicioArrastre.get().y + evento.translationY }, marcoCompartido.get(), MAPA, escala);
+      const c = acotarCamara({ x: inicioArrastre.get().x + evento.translationX, y: inicioArrastre.get().y + evento.translationY }, marcoCompartido.get(), mapaCompartido.get(), escala);
       camX.set(c.x);
       camY.set(c.y);
     },
@@ -471,7 +516,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
         return;
       }
       // Inercia al soltar: la vista sigue un poco y frena sola, sin pasar del borde del mapa.
-      const limite = limitesCamara(marcoCompartido.get(), MAPA, ESCALA_ESCENA * zoom.get());
+      const limite = limitesCamara(marcoCompartido.get(), mapaCompartido.get(), ESCALA_ESCENA * zoom.get());
       // Cada eje frena a su ritmo: los dos avisan al terminar y el último deja la copia al día.
       const alFrenar = () => {
         'worklet';
@@ -498,7 +543,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       'worklet';
       const inicio = inicioPellizco.get();
       const nuevoZoom = acotarZoom(inicio.zoom * evento.scale);
-      const c = zoomAnclado(inicio, ESCALA_ESCENA * inicio.zoom, ESCALA_ESCENA * nuevoZoom, { x: evento.focalX, y: evento.focalY }, marcoCompartido.get(), MAPA);
+      const c = zoomAnclado(inicio, ESCALA_ESCENA * inicio.zoom, ESCALA_ESCENA * nuevoZoom, { x: evento.focalX, y: evento.focalY }, marcoCompartido.get(), mapaCompartido.get());
       zoom.set(nuevoZoom);
       camX.set(c.x);
       camY.set(c.y);
@@ -524,7 +569,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   const estacionPaisaje = estacion === 'otoño' ? 'otono' : estacion;
   // Mapa → pantalla con la copia de React. Es la misma fórmula que mueve el dibujo de Skia.
   const escalaVista = ESCALA_ESCENA * vista.zoom;
-  const camaraVista = acotarCamara(vista, marco, MAPA, escalaVista);
+  const camaraVista = acotarCamara(vista, marco, mapa, escalaVista);
 
   return (
     <View
@@ -543,8 +588,9 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, estiloSacudida]}>
       <Canvas style={StyleSheet.flatten(styles.canvas)}>
         <Group transform={transformacionMapa}>
-          <PaisajeAldea estacion={estacionPaisaje} semilla={semilla} />
+          <PaisajeAldea estacion={estacionPaisaje} semilla={semilla} nivel={nivel} />
           {edificios.map((edificio, indice) => <Edificio key={firmaEdificio(edificio, indice)} edificio={edificio} indice={indice} semilla={semilla} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} />)}
+          {viviendas.map((vivienda) => <Vivienda key={vivienda.id} vivienda={vivienda} semilla={semilla} />)}
           {aldeanosEscena.map((aldeano, indice) => <SpriteAldeano key={String(aldeano.id || indice)} aldeano={aldeano} indice={indice} ahora={ahora} seleccionado={String(aldeano.id) === seleccionId} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} />)}
           {particulas && !ahorroBateria && estacion === 'invierno' && perfilGrafico.coposNieve > 0
             ? Array.from({ length: perfilGrafico.coposNieve }, (_, indice) => {
@@ -565,7 +611,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
         // Centro del sprite (12×23 en coordenadas del mapa); el área táctil mide 44×44 pt.
         // shortcut: mientras la cámara se mueve (≤0,35 s o la inercia) estas áreas siguen en la posición
         // anterior; se ponen al día al terminar. Si molesta, ocultarlas mientras la cámara se mueve.
-        const punto = aPantallaCamara({ x: x + 6, y: y + 11 }, camaraVista, marco, MAPA, escalaVista);
+        const punto = aPantallaCamara({ x: x + 6, y: y + 11 }, camaraVista, marco, mapa, escalaVista);
         if (punto.x < 0 || punto.y < 0 || punto.x > marco.ancho || punto.y > marco.alto) return null;
         return (
           <Pressable

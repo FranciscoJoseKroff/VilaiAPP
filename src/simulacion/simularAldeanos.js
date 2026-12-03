@@ -46,13 +46,14 @@ export function puestoDeTrabajo(objetivo, puesto, semilla = 0) {
 const acotar = (valor, minimo, maximo) => Math.max(minimo, Math.min(maximo, valor));
 
 // Paseo: un punto cercano y dentro del mapa. `random` es mundo.random (aleatorio de tiempo.js, entre -5 y 5).
-function destinoDePaseo(aldeano, random) {
+// `mapa` es el mapa ampliado por población (trazado.mapaDe); sin él, el mapa base.
+function destinoDePaseo(aldeano, random, mapa = MAPA) {
   const id = aldeano.id || aldeano.nombre || 'aldeano';
   const dx = (Number(random?.(`${id}:paseo-x`)) || 0) / 5 * RADIO_PASEO.x;
   const dy = (Number(random?.(`${id}:paseo-y`)) || 0) / 5 * RADIO_PASEO.y;
   if (!dx && !dy) return null;
   return {
-    x: acotar(aldeano.posicion.x + dx, 16, MAPA.ancho - 28),
+    x: acotar(aldeano.posicion.x + dx, 16, mapa.ancho - 28),
     y: acotar(aldeano.posicion.y + dy, 40, MAPA.alto - 20),
   };
 }
@@ -74,7 +75,7 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
       aldeano.accion = decision.accion;
       aldeano.estadoVida = decision.accion;
       aldeano.progresoDecision = 0;
-      if (decision.accion === 'vagar' && !aldeano.destino) aldeano.destino = destinoDePaseo(aldeano, mundo.random);
+      if (decision.accion === 'vagar' && !aldeano.destino) aldeano.destino = destinoDePaseo(aldeano, mundo.random, mundo.mapa);
     }
     aldeano.progresoDecision += deltaSegundos;
 
