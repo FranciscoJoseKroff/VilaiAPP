@@ -72,6 +72,45 @@ function multiplicadorProduccion(aldeano) {
     * (Number(aldeano?.dueloAniosRestantes || 0) > 0 ? 0.95 : 1);
 }
 
+// Experiencia por oficio: años trabajados en cada uno (se guardan por separado, cambiar no la borra).
+const OFICIOS_EXPERIENCIA = Object.freeze(['lenador', 'agricultor', 'minero', 'guardia']);
+const NIVELES_OFICIO = Object.freeze([
+  Object.freeze({ nombre: 'Aprendiz', anios: 0 }),
+  Object.freeze({ nombre: 'Oficial', anios: 2 }),
+  Object.freeze({ nombre: 'Diestro', anios: 5 }),
+  Object.freeze({ nombre: 'Experto', anios: 10 }),
+  Object.freeze({ nombre: 'Maestro', anios: 18 }),
+]);
+const BONO_EXPERIENCIA_POR_NIVEL = 0.05;
+const NOMBRES_OFICIO = Object.freeze({ lenador: 'leñador', agricultor: 'agricultor', minero: 'minero', guardia: 'guardia' });
+
+function nivelOficio(anios) {
+  let nivel = 0;
+  for (let indice = 1; indice < NIVELES_OFICIO.length; indice += 1) {
+    if (Number(anios || 0) >= NIVELES_OFICIO[indice].anios) nivel = indice;
+  }
+  return nivel;
+}
+
+function experienciaEn(aldeano, trabajo = aldeano?.trabajo) {
+  return Math.max(0, Math.floor(Number(aldeano?.experiencia?.[trabajo] || 0)));
+}
+
+// Bono de producción (o de eficacia, en el guardia) por el nivel en ese oficio: 0 a +20 %.
+function bonoExperiencia(aldeano, trabajo = aldeano?.trabajo) {
+  if (!OFICIOS_EXPERIENCIA.includes(trabajo)) return 0;
+  return nivelOficio(experienciaEn(aldeano, trabajo)) * BONO_EXPERIENCIA_POR_NIVEL;
+}
+
+function normalizarExperiencia(experiencia) {
+  const resultado = {};
+  for (const oficio of OFICIOS_EXPERIENCIA) {
+    const anios = Number(experiencia?.[oficio]);
+    resultado[oficio] = Number.isFinite(anios) && anios > 0 ? Math.floor(anios) : 0;
+  }
+  return resultado;
+}
+
 function asegurarAldeaVida(aldea) {
   if (!aldea || typeof aldea !== 'object') return aldea;
   const aldeanos = (aldea.aldeanos || []).map((aldeano, indice) => {
@@ -101,6 +140,7 @@ function asegurarAldeaVida(aldea) {
         : completarCaracter(aldeano.rasgos, (n) => aleatorio(semillaAldea(aldea), `caracter:${linajeId}:${n}`)),
       padres: Array.isArray(aldeano.padres) ? aldeano.padres.slice(0, 2).map(String) : [],
       dueloAniosRestantes: Math.min(1, Math.max(0, Number(aldeano.dueloAniosRestantes || 0))),
+      experiencia: normalizarExperiencia(aldeano.experiencia),
     };
     if (etapaVida(edadAnios) === 'nino') {
       resultado.trabajo = 'libre';
@@ -139,8 +179,24 @@ function avanzarAnioVida(aldea, opciones = {}) {
         cronica.push(entrada);
       }
     }
+    // Un año más en el oficio que tenía durante el año que termina (los niños no tienen oficio).
+    let experiencia = aldeano.experiencia;
+    if (etapaAnterior !== 'nino' && OFICIOS_EXPERIENCIA.includes(aldeano.trabajo)) {
+      const anios = experienciaEn(aldeano) + 1;
+      experiencia = { ...aldeano.experiencia, [aldeano.trabajo]: anios };
+      // Solo el último nivel va a la crónica: guarda 50 entradas y cada subida taparía nacimientos y muertes.
+      const nivel = nivelOficio(anios);
+      if (nivel === NIVELES_OFICIO.length - 1 && nivel > nivelOficio(anios - 1)) {
+        cronica.push({
+          anio,
+          tipo: 'oficio',
+          texto: `${aldeano.nombre || 'Un aldeano'} llegó a ${NIVELES_OFICIO[nivel].nombre.toLowerCase()} como ${NOMBRES_OFICIO[aldeano.trabajo]}.`,
+        });
+      }
+    }
     return {
       ...aldeano,
+      experiencia,
       edad: edadAnios,
       edadAnios,
       dueloAniosRestantes: Math.max(0, Number(aldeano.dueloAniosRestantes || 0) - 1),
@@ -233,6 +289,7 @@ function avanzarAnioVida(aldea, opciones = {}) {
       linajeId: id,
       padres: [primerPadre.linajeId, segundoPadre.linajeId],
       dueloAniosRestantes: 0,
+      experiencia: normalizarExperiencia(),
       trabajo: 'libre',
       modoTrabajo: 'automatico',
       rasgo,
@@ -275,6 +332,7 @@ function avanzarAnioVida(aldea, opciones = {}) {
         linajeId: identidad,
         padres: [],
         dueloAniosRestantes: 0,
+        experiencia: normalizarExperiencia(),
         trabajo: 'libre',
         modoTrabajo: 'automatico',
         rasgo,
@@ -310,12 +368,19 @@ module.exports = {
   COMIDA_POR_NINO_ANUAL,
   PROBABILIDAD_NACIMIENTO_ANUAL,
   RASGOS_NACIMIENTO,
+  OFICIOS_EXPERIENCIA,
+  NIVELES_OFICIO,
+  BONO_EXPERIENCIA_POR_NIVEL,
+  NOMBRES_OFICIO,
   nombreLibre,
   identidadAldeano,
   edadInicial,
   esperanzaDeVida,
   etapaVida,
   multiplicadorProduccion,
+  nivelOficio,
+  experienciaEn,
+  bonoExperiencia,
   asegurarAldeaVida,
   avanzarAnioVida,
 };

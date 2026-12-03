@@ -474,8 +474,11 @@ async function correrTests() {
     legado: { reliquias: 0, coloniasFundadas: 0 },
   };
   const gananciasOficios = aplicarProgresoInactivo(aldeaConOficios);
-  assert(Math.abs(gananciasOficios.madera - 2089.8) < 50, 'la madera offline con oficios se mantiene en el rango esperado');
-  assert(Math.abs(gananciasOficios.comida - 2660) < 10, 'la comida offline con oficios incluye el bono de reliquias');
+  // 1 h offline son 20 años: el leñador y el agricultor suben de nivel de oficio y rinden más
+  // (antes de la experiencia por oficio eran 2089,8 de madera y 2660 de comida).
+  assert(Math.abs(gananciasOficios.madera - 2240) < 50, 'la madera offline con oficios se mantiene en el rango esperado');
+  assert(Math.abs(gananciasOficios.comida - 2750) < 10, 'la comida offline con oficios incluye el bono de reliquias');
+  assert(aldeaConOficios.aldeanos.some((aldeano) => aldeano.experiencia?.lenador > 0), 'la experiencia ganada offline se guarda');
   console.log('OK: los oficios producen recursos durante el progreso offline');
 
   const aldeanoOffline = {

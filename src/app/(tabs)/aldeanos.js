@@ -13,6 +13,7 @@ import { EncabezadoPestana } from '../../components/EncabezadoPestana';
 import { FamiliaAldeano } from '../../components/FamiliaAldeano';
 import { BiografiaAldeano } from '../../components/BiografiaAldeano';
 import { CaracterAldeano } from '../../components/CaracterAldeano';
+import { OficioAldeano } from '../../components/OficioAldeano';
 import { useEscapeWeb } from '../../hooks/useEscapeWeb';
 import { relatoDeEntrada, semillaAldea } from '../../game/relatos';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
@@ -29,11 +30,12 @@ const TRABAJOS = {
 const OFICIOS_RESUMEN = ['lenador', 'agricultor', 'minero', 'guardia', 'libre'];
 const FILTROS = ['todos', 'lenador', 'agricultor', 'minero', 'guardia', 'libre'];
 const SIN_ALDEANOS = [];
-const TIPOS_CRONICA_ALDEANOS = ['aldeano', 'nacimiento', 'fallecimiento', 'etapa_vida'];
+const TIPOS_CRONICA_ALDEANOS = ['aldeano', 'nacimiento', 'fallecimiento', 'etapa_vida', 'oficio'];
 const FACTORES = [
   { id: 'necesidad', nombre: 'Necesidad', icono: 'alert-outline' },
   { id: 'saturacion', nombre: 'Saturación', icono: 'account-group' },
   { id: 'rasgo', nombre: 'Especialidad', icono: 'star' },
+  { id: 'experiencia', nombre: 'Experiencia', icono: 'school' },
   { id: 'caracter', nombre: 'Carácter', icono: 'emoticon-outline' },
   { id: 'contexto', nombre: 'Contexto', icono: 'weather-partly-cloudy' },
   { id: 'inercia', nombre: 'Inercia', icono: 'history' },
@@ -320,6 +322,7 @@ export default function AldeanosTab() {
               <Text style={styles.sheetSection}>Especialidad: {nombreRasgo(aldeanoSeleccionado)}</Text>
               <Text style={styles.traitEffect}>{efectoRasgo(aldeanoSeleccionado)}</Text>
               <CaracterAldeano aldeano={aldeanoSeleccionado} catalogo={game.catalogo} />
+              <OficioAldeano aldeano={aldeanoSeleccionado} />
               <BiografiaAldeano aldea={game.aldea} aldeano={aldeanoSeleccionado} catalogo={game.catalogo} />
               <FamiliaAldeano aldea={game.aldea} aldeano={aldeanoSeleccionado} onVerLinaje={() => setSeleccionado(null)} />
 

@@ -2,6 +2,7 @@ const { esInvierno, estacionEn, semillaDe, aleatorio } = require('./tiempo');
 const { OBJETIVOS_IA, TOPE_OBJETIVO } = require('./villageDefaults');
 const { efectosActivos } = require('./investigacion');
 const { CARACTERES } = require('./caracter');
+const { experienciaEn, nivelOficio } = require('./cicloVida');
 
 const CAPACIDADES_BASE = {
   madera: 250,
@@ -110,6 +111,9 @@ function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
       variedad: (aleatorio(semillaVariedad, trabajo) - 0.5) * 0.1 * multVariedad,
       contexto: contextoEdad + contextoEstacion,
       caracter: bonoCaracter,
+      // Años en el oficio: 0,03 por nivel (máximo 0,12, menos que la especialidad). Inclina a seguir en lo
+      // que domina sin congelarlo, y solo si el trabajo sirve (misma condición que la especialidad).
+      experiencia: necesidad > 0 || hayEspacio(trabajo) ? 0.03 * nivelOficio(experienciaEn(aldeano, trabajo)) : 0,
     };
     const puntaje = Object.values(factores).reduce((total, factor) => total + factor, 0);
     return { trabajo, estado, pensamiento, puntaje, factores };

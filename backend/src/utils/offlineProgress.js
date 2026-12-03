@@ -111,6 +111,8 @@ function aplicarProgresoInactivo(aldea) {
     aldeano.linajeId = actualizado.linajeId;
     aldeano.padres = actualizado.padres;
     aldeano.dueloAniosRestantes = actualizado.dueloAniosRestantes;
+    // Los años de oficio ganados mientras no estaba (sin esto se perderían al guardar).
+    aldeano.experiencia = actualizado.experiencia;
     aldeanosGuardados.push(aldeano);
   }
   aldea.aldeanos = aldeanosGuardados;

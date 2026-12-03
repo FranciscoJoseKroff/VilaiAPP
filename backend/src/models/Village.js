@@ -19,6 +19,17 @@ const factoresDecisionSchema = new mongoose.Schema({
   variedad: { type: Number, required: true },
   // Fase A1: aporte del carácter. Con default para las decisiones guardadas antes.
   caracter: { type: Number, default: 0 },
+  // Aporte de la experiencia en el oficio (cicloVida.js). Con default para las decisiones guardadas antes.
+  experiencia: { type: Number, default: 0 },
+}, { _id: false });
+
+// Años trabajados en cada oficio (ver nivelOficio en utils/cicloVida.js).
+const aniosOficio = { type: Number, default: 0, min: 0, validate: Number.isInteger };
+const experienciaSchema = new mongoose.Schema({
+  lenador: aniosOficio,
+  agricultor: aniosOficio,
+  minero: aniosOficio,
+  guardia: aniosOficio,
 }, { _id: false });
 
 const opcionDecisionSchema = new mongoose.Schema({
@@ -94,6 +105,7 @@ const aldeanoSchema = new mongoose.Schema({
   linajeId: { type: String },
   padres: { type: [String], default: [], validate: { validator: (padres) => padres.length <= 2, message: 'Un aldeano tiene como máximo 2 padres.' } },
   dueloAniosRestantes: { type: Number, default: 0, min: 0, max: 1, validate: Number.isInteger },
+  experiencia: { type: experienciaSchema, default: () => ({}) },
   profesion: {
     type: String,
     enum: ['lenador', 'granjero', 'minero', 'sin_oficio'],

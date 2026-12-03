@@ -9,7 +9,7 @@ import { incrementarContador } from '../game/estadisticas.js';
 import { aplicarLogros } from '../game/logros.js';
 import { calcularEfectosEdificios } from '../game/buildingEffects.js';
 import { seleccionarEdificiosAfectados } from '../game/eventEffects.js';
-import { etapaVida } from '../game/cicloVida.js';
+import { bonoExperiencia, etapaVida } from '../game/cicloVida.js';
 import { useProgramarAvisosAusencia } from '../servicios/notificaciones';
 
 // Para la crónica: "Se construyó la primera taberna" / "el primer molino".
@@ -291,7 +291,8 @@ export function GameProvider({ children }) {
         .filter((aldeano) => aldeano.trabajo === 'guardia' && etapaVida(aldeano) !== 'nino')
         .reduce((total, aldeano) => {
           const rasgo = game.catalogoRef.current?.rasgosAldeano?.[aldeano.rasgo];
-          return total + 0.1 * (1 + (rasgo?.trabajo === 'guardia' ? Number(rasgo.bono || 0) : 0));
+          return total + 0.1 * (1 + (rasgo?.trabajo === 'guardia' ? Number(rasgo.bono || 0) : 0))
+            * (1 + bonoExperiencia(aldeano, 'guardia'));
         }, 0);
       const edadId = actual.edad?.id;
       const edad = game.catalogoRef.current?.edades?.[edadId] || game.catalogoRef.current?.edades?.calma;

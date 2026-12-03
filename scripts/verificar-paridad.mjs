@@ -27,6 +27,30 @@ if (JSON.stringify(caracterFront.CARACTERES) !== JSON.stringify(caracterBack.CAR
 }
 console.log(`OK: catálogo de carácter idéntico en front y back (${caracterFront.IDS_CARACTER.length} rasgos)`);
 
+// Ciclo de vida y experiencia por oficio: 60 años de una aldea deben quedar idénticos en front y back
+// (el servidor usa avanzarAnioVida para el progreso offline).
+const vidaFront = await import('../src/game/cicloVida.js');
+const vidaBack = require('../backend/src/utils/cicloVida.js');
+const trabajosVida = ['lenador', 'agricultor', 'minero', 'guardia', 'libre'];
+const aldeaVida = {
+  _id: 'paridad-vida', ciclo: { dia: 1 }, poblacionMaxima: 8, recursos: { comida: 250 },
+  aldeanos: trabajosVida.map((trabajo, indice) => ({ id: `a${indice}`, nombre: `Aldeano ${indice}`, trabajo, rasgo: 'polivalente' })),
+};
+let unaVidaFront = aldeaVida;
+let unaVidaBack = aldeaVida;
+for (let anio = 1; anio <= 60; anio += 1) {
+  // Cada año cambian de oficio de forma fija, para que la experiencia se reparta entre varios.
+  const rotar = (aldea) => ({ ...aldea, ciclo: { dia: anio }, aldeanos: aldea.aldeanos.map((aldeano, indice) => ({ ...aldeano, trabajo: trabajosVida[(indice + Math.floor(anio / 7)) % trabajosVida.length] })) });
+  unaVidaFront = vidaFront.avanzarAnioVida(rotar(unaVidaFront));
+  unaVidaBack = vidaBack.avanzarAnioVida(rotar(unaVidaBack));
+  if (JSON.stringify(unaVidaFront) !== JSON.stringify(unaVidaBack)) throw new Error(`Paridad de ciclo de vida fallida en el año ${anio}`);
+}
+for (let anios = 0; anios <= 30; anios += 1) {
+  if (vidaFront.nivelOficio(anios) !== vidaBack.nivelOficio(anios)) throw new Error(`Paridad de nivelOficio fallida con ${anios} años`);
+}
+const conExperiencia = unaVidaFront.aldeanos.filter((aldeano) => Object.values(aldeano.experiencia).some((anios) => anios > 0)).length;
+console.log(`OK: 60 años de ciclo de vida idénticos en front y back (${conExperiencia} aldeanos con experiencia)`);
+
 const estaciones = {
   primavera: { generacion: 1, recursos: { comida: 1.10 } },
   verano: { generacion: 1.05, recursos: { madera: 1.10 } },

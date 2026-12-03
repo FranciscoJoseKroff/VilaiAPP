@@ -6,7 +6,10 @@ import {
   MAX_DIFUNTOS,
   asegurarAldeaVida,
   avanzarAnioVida,
+  bonoExperiencia,
   etapaVida,
+  nivelOficio,
+  NIVELES_OFICIO,
   multiplicadorProduccion,
   PROBABILIDAD_NACIMIENTO_ANUAL,
   RASGOS_NACIMIENTO,
@@ -349,4 +352,59 @@ test('un forastero no toma el nombre de alguien que murió hace poco (front y se
     if (llegados.some((aldeano) => recientes.includes(aldeano.nombre))) repeticiones += 1;
   }
   assert.equal(repeticiones, 0);
+});
+
+test('experiencia por oficio: niveles por años y bono de 5 % por nivel', () => {
+  const niveles = [0, 1, 2, 4, 5, 9, 10, 17, 18, 40].map(nivelOficio);
+  assert.deepEqual(niveles, [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.equal(NIVELES_OFICIO[nivelOficio(18)].nombre, 'Maestro');
+  const aldeano = { trabajo: 'minero', experiencia: { minero: 10, lenador: 3 } };
+  assert.ok(Math.abs(bonoExperiencia(aldeano) - 0.15) < 1e-9);
+  assert.equal(bonoExperiencia(aldeano, 'lenador'), 0.05);
+  assert.equal(bonoExperiencia({ trabajo: 'libre', experiencia: { minero: 30 } }), 0, 'libre no tiene bono');
+});
+
+test('experiencia por oficio: un año suma solo al oficio actual, nunca a niños ni libres', () => {
+  const aldea = {
+    _id: 'aldea-experiencia',
+    recursos: { comida: 0 },
+    ciclo: { dia: 10 },
+    aldeanos: [
+      { _id: 'a', nombre: 'Ana', edadAnios: 30, esperanza: 80, trabajo: 'lenador', experiencia: { lenador: 1, minero: 4 } },
+      { _id: 'b', nombre: 'Beto', edadAnios: 30, esperanza: 80, trabajo: 'libre' },
+      { _id: 'c', nombre: 'Cami', edadAnios: 3, esperanza: 80, trabajo: 'lenador' },
+    ],
+  };
+  const despues = avanzarAnioVida(aldea);
+  assert.deepEqual(despues.aldeanos[0].experiencia, { lenador: 2, agricultor: 0, minero: 4, guardia: 0 });
+  assert.deepEqual(despues.aldeanos[1].experiencia, { lenador: 0, agricultor: 0, minero: 0, guardia: 0 });
+  assert.deepEqual(despues.aldeanos[2].experiencia, { lenador: 0, agricultor: 0, minero: 0, guardia: 0 });
+  // Subir a oficial no va a la crónica; llegar a maestro (18 años) sí, igual en front y servidor.
+  assert.ok(!despues.cronica.some((e) => e.tipo === 'oficio'));
+  assert.deepEqual(cicloVidaBackend.avanzarAnioVida(aldea), despues);
+  const casiMaestra = { ...aldea, aldeanos: [{ ...aldea.aldeanos[0], experiencia: { lenador: 17 } }] };
+  assert.ok(avanzarAnioVida(casiMaestra).cronica.some((e) => e.tipo === 'oficio' && e.texto === 'Ana llegó a maestro como leñador.'));
+});
+
+test('experiencia por oficio: un maestro produce un 20 % más que un aprendiz', () => {
+  const catalogo = {
+    tiposEdificio: {},
+    capacidadesBase: { madera: 100 },
+    arbol: [],
+    reliquias: {},
+    estaciones: { primavera: { general: 1, recursos: {} } },
+    edades: { calma: { generacion: 1, recursos: {} } },
+    produccionTrabajador: 1,
+  };
+  const recursosDe = (experiencia) => simularProduccionActiva({
+    recursos: { madera: 0 },
+    tasasGeneracion: { madera: 0 },
+    aldeanos: [{ edadAnios: 30, trabajo: 'lenador', rasgo: 'polivalente', experiencia }],
+    edificios: [],
+    ciclo: { segundos: 0, dia: 1 },
+    edad: { id: 'calma' },
+    legado: { reliquias: 0 },
+  }, catalogo).madera;
+  assert.equal(recursosDe(undefined), 1);
+  assert.ok(Math.abs(recursosDe({ lenador: 18 }) - 1.2) < 1e-9);
 });

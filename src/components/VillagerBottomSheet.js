@@ -10,6 +10,7 @@ import { EtapaVidaIcon, datosEtapaVida } from './EtapaVidaIcon';
 import { FamiliaAldeano } from './FamiliaAldeano';
 import { BiografiaAldeano } from './BiografiaAldeano';
 import { CaracterAldeano } from './CaracterAldeano';
+import { OficioAldeano } from './OficioAldeano';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
 import { cantidad } from '../game/format';
 
@@ -55,6 +56,7 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
         <Text style={styles.meta} accessibilityLabel={`${cantidad(edad, 'año', 'años')}, ${datosEtapaVida(aldeano).nombre}, ${nombreProfesion}`}>{cantidad(edad, 'año', 'años')} · <EtapaVidaIcon aldeano={aldeano} mostrarNombre /> · {nombreProfesion}</Text>
         {especialidad ? <Text style={styles.especialidad}>Especialidad: {especialidad}</Text> : null}
         <CaracterAldeano aldeano={aldeano} catalogo={catalogo} />
+        <OficioAldeano aldeano={aldeano} />
         <Text style={styles.activityTitle}>Ahora mismo</Text>
         <View style={styles.activity}><AppIcon name="account-hard-hat-outline" size={22} color={theme.colors.acento} /><Text style={styles.activityText}>{aldeano.pensamientoActual || aldeano.actividadActual || 'Descansando en la aldea'}</Text></View>
         <Barra nombre="Hambre" valor={necesidades.hambre} color={theme.colors.aviso} />

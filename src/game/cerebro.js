@@ -1,6 +1,7 @@
 import { esInvierno, estacionEn, semillaDe, aleatorio } from './tiempo.js';
 import { efectosActivos } from './investigacion.js';
 import { CARACTERES } from './caracter.js';
+import { experienciaEn, nivelOficio } from './cicloVida.js';
 
 const OBJETIVOS_IA_BASE = { madera: 0.42, comida: 0.40, hierro: 0.15 };
 const TOPE_OBJETIVO_BASE = null;
@@ -112,6 +113,9 @@ export function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
       variedad: (aleatorio(semillaVariedad, trabajo) - 0.5) * 0.1 * multVariedad,
       contexto: contextoEdad + contextoEstacion,
       caracter: bonoCaracter,
+      // Años en el oficio: 0,03 por nivel (máximo 0,12, menos que la especialidad). Inclina a seguir en lo
+      // que domina sin congelarlo, y solo si el trabajo sirve (misma condición que la especialidad).
+      experiencia: necesidad > 0 || hayEspacio(trabajo) ? 0.03 * nivelOficio(experienciaEn(aldeano, trabajo)) : 0,
     };
     const puntaje = Object.values(factores).reduce((total, factor) => total + factor, 0);
     return { trabajo, estado, pensamiento, puntaje, factores };

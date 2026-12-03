@@ -8,7 +8,7 @@ import { cantidad } from '../game/format';
 import { relatoDeEntrada } from '../game/relatos';
 import { nombreDeAldea } from '../game/nombres';
 
-const ICONOS = { evento: 'weather-lightning', construccion: 'hammer', edad: 'crown' };
+const ICONOS = { evento: 'weather-lightning', construccion: 'hammer', edad: 'crown', oficio: 'school' };
 
 // Hoja inferior con la edad actual y la crónica completa (antes ocupaban la pantalla Aldea).
 export function CronicaSheet({ visible, onClose, edad, entradas, semilla = 0 }) {

@@ -25,6 +25,7 @@ const {
   asegurarAldeaVida,
   avanzarAnioVida,
   multiplicadorProduccion,
+  bonoExperiencia,
 } = require('./cicloVida');
 
 function redondearADecima(valor) {
@@ -119,9 +120,9 @@ function simularSegundo(estado, duracion = 1, actualizarAgentesActual = actualiz
     if (factorEdad <= 0) continue;
     const rasgo = RASGOS_ALDEANO[aldeano.rasgo] || RASGOS_ALDEANO.polivalente;
     if (aldeano.trabajo === 'lenador') {
-      tasas.madera = (tasas.madera || 0) + PRODUCCION_TRABAJADOR * factorEdad * (1 + (rasgo.trabajo === 'lenador' || !rasgo.trabajo ? rasgo.bono : 0));
+      tasas.madera = (tasas.madera || 0) + PRODUCCION_TRABAJADOR * factorEdad * (1 + (rasgo.trabajo === 'lenador' || !rasgo.trabajo ? rasgo.bono : 0)) * (1 + bonoExperiencia(aldeano, 'lenador'));
     } else if (aldeano.trabajo === 'agricultor') {
-      tasas.comida = (tasas.comida || 0) + PRODUCCION_TRABAJADOR * factorEdad * (1 + (rasgo.trabajo === 'agricultor' || !rasgo.trabajo ? rasgo.bono : 0));
+      tasas.comida = (tasas.comida || 0) + PRODUCCION_TRABAJADOR * factorEdad * (1 + (rasgo.trabajo === 'agricultor' || !rasgo.trabajo ? rasgo.bono : 0)) * (1 + bonoExperiencia(aldeano, 'agricultor'));
     }
   }
 
@@ -157,7 +158,8 @@ function simularSegundo(estado, duracion = 1, actualizarAgentesActual = actualiz
     const receta = TIPOS_EDIFICIO.mina.produccionPorMinero;
     const rasgoMinero = mineros.reduce((suma, aldeano) => {
       const rasgo = RASGOS_ALDEANO[aldeano.rasgo] || RASGOS_ALDEANO.polivalente;
-      return suma + multiplicadorProduccion(aldeano) * (1 + (rasgo.trabajo === 'minero' || !rasgo.trabajo ? rasgo.bono : 0));
+      return suma + multiplicadorProduccion(aldeano) * (1 + (rasgo.trabajo === 'minero' || !rasgo.trabajo ? rasgo.bono : 0))
+        * (1 + bonoExperiencia(aldeano, 'minero'));
     }, 0);
     const eficienciaMetalurgia = efectos.multiplicadorRecurso.hierro || 1;
     const solicitado = receta.consumo * rasgoMinero * mina.nivel * duracion * multiplicadorGeneral;

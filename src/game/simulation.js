@@ -9,6 +9,7 @@ import {
   asegurarAldeaVida,
   avanzarAnioVida,
   multiplicadorProduccion,
+  bonoExperiencia,
 } from './cicloVida.js';
 
 export function puedePagar(recursos, costo) {
@@ -75,14 +76,16 @@ export function simularProduccionActiva(aldea, catalogo) {
     const rasgo = rasgos[aldeano.rasgo] || rasgos.polivalente;
     return rasgo && (!rasgo.trabajo || rasgo.trabajo === trabajo) ? rasgo.bono : 0;
   };
+  // Especialidad (rasgo) y experiencia en el oficio se multiplican: un maderero maestro rinde 1,25 × 1,2.
+  const factorOficio = (aldeano, trabajo) => (1 + bonoDeOficio(aldeano, trabajo)) * (1 + bonoExperiencia(aldeano, trabajo));
 
   for (const aldeano of aldea.aldeanos) {
     const factorEdad = multiplicadorProduccion(aldeano);
     if (factorEdad <= 0) continue;
     if (aldeano.trabajo === 'lenador') {
-      tasas.madera = (tasas.madera || 0) + (catalogo.produccionTrabajador ?? 0.2) * factorEdad * (1 + bonoDeOficio(aldeano, 'lenador'));
+      tasas.madera = (tasas.madera || 0) + (catalogo.produccionTrabajador ?? 0.2) * factorEdad * factorOficio(aldeano, 'lenador');
     } else if (aldeano.trabajo === 'agricultor') {
-      tasas.comida = (tasas.comida || 0) + (catalogo.produccionTrabajador ?? 0.2) * factorEdad * (1 + bonoDeOficio(aldeano, 'agricultor'));
+      tasas.comida = (tasas.comida || 0) + (catalogo.produccionTrabajador ?? 0.2) * factorEdad * factorOficio(aldeano, 'agricultor');
     }
   }
 
@@ -120,7 +123,7 @@ export function simularProduccionActiva(aldea, catalogo) {
     const mineros = aldea.aldeanos.filter((aldeano) => aldeano.trabajo === 'minero');
     const receta = catalogo.tiposEdificio.mina.produccionPorMinero;
     const capacidadMinera = mineros.reduce(
-      (total, aldeano) => total + multiplicadorProduccion(aldeano) * (1 + bonoDeOficio(aldeano, 'minero')),
+      (total, aldeano) => total + multiplicadorProduccion(aldeano) * factorOficio(aldeano, 'minero'),
       0
     );
     const hierroPosible = receta.produccion * capacidadMinera * mina.nivel * (efectos.multiplicadorRecurso.hierro || 1);

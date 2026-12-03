@@ -141,7 +141,9 @@ aldeaOfflineConNacimiento.ultimoGuardado = new Date(Date.now() - 8 * 60 * 60 * 1
 const resumenNacimientoOffline = aplicarProgresoInactivo(aldeaOfflineConNacimiento);
 assert(aldeaOfflineConNacimiento.aldeanos.length > 2);
 assert(aldeaOfflineConNacimiento.aldeanos.length <= aldeaOfflineConNacimiento.poblacionMaxima);
-assert(aldeaOfflineConNacimiento.cronica.some((entrada) => entrada.tipo === 'nacimiento'));
+// El nacimiento se busca en el linaje: la crónica guarda solo 50 entradas y en 160 años puede salir de ella.
+assert([...aldeaOfflineConNacimiento.aldeanos, ...aldeaOfflineConNacimiento.difuntos]
+  .some((persona) => /^nacimiento-\d+$/.test(String(persona.linajeId))));
 const llegadasRegistradas = aldeaOfflineConNacimiento.cronica.filter((entrada) => entrada.tipo === 'aldeano').length;
 assert.strictEqual(resumenNacimientoOffline.resumenOffline.aldeanosLlegados, llegadasRegistradas);
 assert(aldeaOfflineConNacimiento.estadisticas.contadores.aldeanosLlegados >= llegadasRegistradas);

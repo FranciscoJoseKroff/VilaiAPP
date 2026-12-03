@@ -1,6 +1,6 @@
 // Biografía de un aldeano: frases deterministas (sin azar ni LLM) a partir de sus datos, del linaje
 // y de la crónica. La crónica solo complementa: se recorta a 50 entradas y nombra por nombre, que se repite.
-import { etapaVida, NOMBRES_ETAPA } from './cicloVida.js';
+import { etapaVida, experienciaEn, nivelOficio, NIVELES_OFICIO, NOMBRES_ETAPA } from './cicloVida.js';
 import { familiaDe } from './linaje.js';
 import { CARACTERES } from './caracter.js';
 import { retratoDe } from './relatos.js';
@@ -78,6 +78,18 @@ export function biografiaDe(aldea, aldeano, catalogo = {}) {
   } else {
     const pensamiento = aldeano.pensamientoActual ? ` Piensa: «${aldeano.pensamientoActual}»` : '';
     frases.push(`Trabaja como ${oficio} por decisión propia.${pensamiento}`);
+  }
+
+  // Experiencia: el oficio que más domina (desde oficial), y si alcanzó el último nivel, se dice.
+  const mejor = Object.keys(OFICIOS)
+    .map((id) => ({ id, anios: experienciaEn(aldeano, id) }))
+    .sort((a, b) => b.anios - a.anios)[0];
+  const nivelMejor = nivelOficio(mejor.anios);
+  if (nivelMejor > 0) {
+    const tiempo = `${mejor.anios} ${mejor.anios === 1 ? 'año' : 'años'}`;
+    frases.push(nivelMejor === NIVELES_OFICIO.length - 1
+      ? `Tras ${tiempo} como ${OFICIOS[mejor.id]}, es de los maestros del oficio en la aldea.`
+      : `Lleva ${tiempo} como ${OFICIOS[mejor.id]} y ya es ${NIVELES_OFICIO[nivelMejor].nombre.toLowerCase()}.`);
   }
 
   frases.push(hijos.length

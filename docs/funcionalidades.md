@@ -30,15 +30,16 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 ### IA de oficios (utilidad)
 - Cada 10 s, un aldeano en modo **automático** puntúa leñador, agricultor, minero y guardia:
-  `puntaje = necesidad / (1 + k·conteo) + especialidad + carácter + contexto + inercia + variedad`. Si el mejor es menor a 0,2, queda libre.
+  `puntaje = necesidad / (1 + k·conteo) + especialidad + carácter + experiencia + contexto + inercia + variedad`. Si el mejor es menor a 0,2, queda libre.
 - La especialidad solo empuja a trabajar si hace falta el recurso o si todavía cabe en el almacén (un hortelano no cultiva con el granero lleno), y la investigación puede subir su peso (`iaBonoRasgo`).
 - También se puede fijar el oficio en modo **manual**.
-- Panel **«Por qué lo hizo»** con los factores de la decisión (necesidad, saturación, especialidad, carácter, contexto, inercia y variedad) y un pensamiento sacado de un banco de frases determinista dentro de `cerebro.js`.
+- Panel **«Por qué lo hizo»** con los factores de la decisión (necesidad, saturación, especialidad, experiencia, carácter, contexto, inercia y variedad) y un pensamiento sacado de un banco de frases determinista dentro de `cerebro.js`.
 - La estación y la edad cambian los pesos de la IA (por ejemplo, en invierno sube la guardia).
 
 ### Especialidad y carácter
 - **Especialidad (`rasgo`):** maderero, hortelano, minero nato, guardián o polivalente; da bono a su oficio.
 - **Carácter (`rasgos`):** 2 rasgos de personalidad de 6 (trabajador, perezoso, valiente, sociable, glotón, inquieto), con pares incompatibles. Modifican la IA con efectos de tipo cerrado (bono a todos, bono a un oficio, multiplicadores de saturación, inercia y variedad). Los hijos **heredan** el carácter (`caracter.js`, `CaracterAldeano.js`).
+- **Experiencia por oficio (`experiencia`):** años trabajados en cada oficio, guardados por separado (cambiar de oficio no la borra). Suma 1 al año al oficio actual (nunca a niños ni libres) en `avanzarAnioVida`, así que también crece en el progreso offline. Niveles Aprendiz (0 años), Oficial (2), Diestro (5), Experto (10) y Maestro (18); cada nivel da +5 % de producción en ese oficio (en el guardia, +5 % de eficacia), hasta +20 %. En la IA suma 0,03 por nivel. Se ve en la ficha del aldeano con una barra hasta el siguiente nivel (`OficioAldeano.js`); llegar a Maestro queda en la crónica y en la biografía. El antitrampas marca la aldea si un oficio sube más que los años transcurridos o si la suma supera la edad (`cicloVida.js`, `antiTrampas.js`).
 
 ### Ciclo de vida, linaje y biografía
 - Etapas niño (hasta los 6 años), adulto y anciano (desde los 50); esperanza de vida de 62 a 82 años.

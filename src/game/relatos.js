@@ -63,6 +63,11 @@ const CRONICA = {
     plantillas: ['#hecho#.#remate#'],
     remate: ['', '', ' El tiempo pasa rápido en #aldea#.', ' Lo celebraron con una cena sencilla.'],
   },
+  oficio: {
+    mayuscula: true,
+    plantillas: ['#hecho#.#remate#'],
+    remate: ['', ' Sus vecinos ya le piden consejo.', ' Lo aprendió a fuerza de años.', ' En #aldea# nadie lo hace mejor.'],
+  },
   evento: {
     mayuscula: true,
     plantillas: ['#apertura#. #hecho#.'],

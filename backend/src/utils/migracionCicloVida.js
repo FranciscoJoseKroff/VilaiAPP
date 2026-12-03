@@ -14,6 +14,7 @@ async function migrarCicloVida(Aldea) {
               { familiaId: { $exists: false } },
               { linajeId: { $exists: false } },
               { dueloAniosRestantes: { $exists: false } },
+              { experiencia: { $exists: false } },
               // Fase A1: carácter ausente, incompleto, con ids que no son de carácter (p. ej. 'maderero')
               // o con un par incompatible. asegurarAldeaVida lo corrige de forma determinista.
               { 'rasgos.1': { $exists: false } },

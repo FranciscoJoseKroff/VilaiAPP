@@ -308,7 +308,7 @@ async function main() {
     opciones: [{
       trabajo: 'lenador',
       puntaje: 0.4,
-      factores: { necesidad: 0, saturacion: 0, rasgo: 0.28, contexto: 0, inercia: 0, variedad: 0, caracter: 0.12 },
+      factores: { necesidad: 0, saturacion: 0, rasgo: 0.28, contexto: 0, inercia: 0, variedad: 0, caracter: 0.12, experiencia: 0.06 },
     }],
   };
   const aldeaConDecision = {
@@ -588,6 +588,24 @@ async function main() {
     /máximo 2 padres/
   );
   console.log('OK: padres y difuntos se guardan y se leen');
+
+  // Experiencia por oficio: se guarda y se lee; la migración la completa en partidas antiguas.
+  const aldeaOficio = await Aldea.create({
+    usuario: new mongoose.Types.ObjectId(),
+    aldeanos: [{ nombre: 'Leña', x: 0, y: 0, experiencia: { lenador: 7, guardia: 2 } }],
+  });
+  const oficioLeido = (await Aldea.findById(aldeaOficio._id)).toObject().aldeanos[0].experiencia;
+  assert.deepStrictEqual({ ...oficioLeido }, { lenador: 7, agricultor: 0, minero: 0, guardia: 2 });
+  await assert.rejects(
+    Aldea.create({ usuario: new mongoose.Types.ObjectId(), aldeanos: [{ nombre: 'X', x: 0, y: 0, experiencia: { minero: 1.5 } }] }),
+    /experiencia/
+  );
+  await Aldea.updateOne({ _id: aldeaOficio._id }, { $unset: { 'aldeanos.$[].experiencia': 1 } });
+  assert(await migrarCicloVida(Aldea) >= 1, 'encuentra la aldea sin experiencia (y las insertadas sin esquema)');
+  const oficioMigrado = await Aldea.collection.findOne({ _id: aldeaOficio._id });
+  assert.deepStrictEqual(oficioMigrado.aldeanos[0].experiencia, { lenador: 0, agricultor: 0, minero: 0, guardia: 0 });
+  assert.strictEqual(await migrarCicloVida(Aldea), 0, 'repetirla no cambia nada');
+  console.log('OK: la experiencia por oficio se guarda, se valida y se migra de forma idempotente');
 
   const aldeaEstadisticasAntigua = await Aldea.create({ usuario: new mongoose.Types.ObjectId() });
   await Aldea.updateOne({ _id: aldeaEstadisticasAntigua._id }, { $unset: { estadisticas: 1 } });

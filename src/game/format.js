@@ -1,4 +1,5 @@
 import { efectosActivos } from './investigacion.js';
+import { bonoExperiencia } from './cicloVida.js';
 
 const NOMBRES_RECURSOS = {
   madera: 'madera', comida: 'comida', oro: 'oro', trigo: 'trigo',
@@ -137,7 +138,9 @@ export function aportePorOficio(aldeano, aldea, catalogo, capacidades) {
   if (!trabajo || trabajo === 'libre') return 'Sin oficio asignado';
   if (trabajo === 'guardia') return 'Reduce el daño de los eventos del invierno';
   const rasgo = catalogo.rasgosAldeano?.[aldeano.rasgo] || catalogo.rasgosAldeano?.polivalente;
-  const bono = rasgo && (!rasgo.trabajo || rasgo.trabajo === trabajo) ? rasgo.bono : 0;
+  const bonoRasgo = rasgo && (!rasgo.trabajo || rasgo.trabajo === trabajo) ? rasgo.bono : 0;
+  // Mismo cálculo que simulation.js: especialidad × experiencia en el oficio.
+  const bono = (1 + bonoRasgo) * (1 + bonoExperiencia(aldeano, trabajo)) - 1;
   const produccion = catalogo.produccionTrabajador ?? 0.2;
 
   if (trabajo === 'lenador') {
@@ -195,6 +198,7 @@ export function razonPrincipal(decision, catalogo = {}) {
   }
   if (dominante === 'saturacion') return 'Ya hay muchos en este oficio';
   if (dominante === 'inercia') return 'Ya estaba en este oficio';
+  if (dominante === 'experiencia') return 'Lleva años en este oficio';
   if (dominante === 'contexto') return 'Por la edad/estación actual';
   if (dominante === 'variedad') return 'Un pequeño ajuste para variar los oficios';
   return 'Todo está en orden';

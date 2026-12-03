@@ -82,3 +82,17 @@ test('marca como sospechoso el exceso de reliquias y exime la aldea demo del rit
   assert.equal(resultadoDemo.rechazo, null);
   assert.equal(resultadoDemo.marcarSospechosa, false);
 });
+
+test('experiencia por oficio: más años de los transcurridos o más que la edad marca la aldea', () => {
+  const anterior = { ...aldeaBase(), ciclo: { segundos: 0, dia: 10 } };
+  anterior.aldeanos = [{ linajeId: 'a', edadAnios: 30, experiencia: { lenador: 4 } }];
+  const ahora = 180_000 * 20;
+  const conExperiencia = (dia, experiencia, edadAnios = 30) => ({
+    ...anterior,
+    ciclo: { segundos: 0, dia },
+    aldeanos: [{ linajeId: 'a', edadAnios, experiencia }],
+  });
+  assert.equal(evaluarAldea(conExperiencia(12, { lenador: 6 }), anterior, ahora).marcarSospechosa, false);
+  assert.equal(evaluarAldea(conExperiencia(11, { lenador: 9 }), anterior, ahora).marcarSospechosa, true);
+  assert.equal(evaluarAldea(conExperiencia(10, { lenador: 4, minero: 20 }, 20), anterior, ahora).marcarSospechosa, true);
+});

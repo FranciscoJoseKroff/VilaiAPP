@@ -6,6 +6,7 @@ const {
   calcularCapacidades,
 } = require('./villageDefaults');
 const { progresoLogro } = require('./logros');
+const { OFICIOS_EXPERIENCIA } = require('./cicloVida');
 
 const TOLERANCIA_RECURSOS = 1e-6;
 
@@ -46,6 +47,24 @@ function premioLogrosNuevos(aldeaAnterior, aldeaNueva) {
     if (progresoLogro(aldeaEvaluable, logro) < Number(logro.meta?.valor || Infinity)) return total;
     return total + Math.max(0, Number(logro.premioReliquias) || 0);
   }, 0);
+}
+
+// Experiencia por oficio: cada oficio suma a lo más 1 por año transcurrido, y entre todos no pueden
+// superar la edad del aldeano. Se compara por linajeId, que no cambia entre guardados.
+function experienciaImposible(aldeaNueva, aldeaAnterior) {
+  const anios = Math.max(0, Number(aldeaNueva.ciclo?.dia || 1) - Number(aldeaAnterior.ciclo?.dia || 1));
+  const anteriores = new Map((aldeaAnterior.aldeanos || []).map((aldeano) => [aldeano.linajeId, aldeano]));
+  return (Array.isArray(aldeaNueva.aldeanos) ? aldeaNueva.aldeanos : []).some((aldeano) => {
+    const experiencia = aldeano?.experiencia || {};
+    const total = OFICIOS_EXPERIENCIA.reduce((suma, oficio) => suma + Number(experiencia[oficio] || 0), 0);
+    if (total > Number(aldeano.edadAnios || 0)) return true;
+    const previo = anteriores.get(aldeano.linajeId);
+    // Un aldeano nuevo (nacido o llegado en este tramo) no tiene con qué compararse más que su edad.
+    if (!previo) return false;
+    return OFICIOS_EXPERIENCIA.some((oficio) => (
+      Number(experiencia[oficio] || 0) - Number(previo.experiencia?.[oficio] || 0) > anios + 1
+    ));
+  });
 }
 
 function evaluarAldea(aldeaNueva, aldeaAnterior, ahora = Date.now()) {
@@ -91,6 +110,7 @@ function evaluarAldea(aldeaNueva, aldeaAnterior, ahora = Date.now()) {
   }
 
   if (esDemo) return { rechazo: null, marcarSospechosa: false };
+  if (experienciaImposible(aldeaNueva, aldeaAnterior)) return { rechazo: null, marcarSospechosa: true };
 
   const reliquiasNuevas = Number(aldeaNueva.legado?.reliquias || 0)
     - Number(aldeaAnterior.legado?.reliquias || 0);
@@ -110,4 +130,4 @@ function evaluarAldea(aldeaNueva, aldeaAnterior, ahora = Date.now()) {
   };
 }
 
-module.exports = { evaluarAldea, transicionesPosibles };
+module.exports = { evaluarAldea, transicionesPosibles, experienciaImposible };
