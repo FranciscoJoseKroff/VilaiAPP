@@ -14,6 +14,11 @@ export const SFX_CATALOG = {
 
 const reproductores = new Map();
 
+// Sonidos que se repiten mucho: cada vez suenan con un tono algo distinto (±5 %) para que no
+// cansen como una ametralladora. Es solo audio, no simulación: aquí Math.random está permitido.
+const CON_VARIACION = new Set(['clic', 'construir', 'mejorar']);
+const VARIACION_TONO = 0.05;
+
 // Solo en desarrollo: un sonido que no carga no debe pasar desapercibido.
 const avisar = (accion, nombre, error) => {
   if (__DEV__) console.warn(`[sfx] No se pudo ${accion} "${nombre}": ${error?.message || error}`);
@@ -75,6 +80,11 @@ export async function playSfx(name) {
     if (!player) player = createAudioPlayer(SFX_CATALOG[name]);
     reproductores.set(name, player);
     player.volume = volume;
+    if (CON_VARIACION.has(name)) {
+      // Sin corrección de tono: al cambiar la velocidad cambia el tono, que es lo que se busca.
+      player.shouldCorrectPitch = false;
+      player.setPlaybackRate(1 + (Math.random() * 2 - 1) * VARIACION_TONO);
+    }
     player.seekTo(0);
     activeSounds += 1;
     await player.play();

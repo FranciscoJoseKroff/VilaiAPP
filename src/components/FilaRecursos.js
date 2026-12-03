@@ -76,6 +76,8 @@ function PildoraRecurso({ recurso, activa, onPress }) {
       <Animated.View style={[styles.pildoraFila, estiloLatido]}>
         <ResourceIcon resource={id} size={18} />
         <Text style={[styles.cantidad, lleno && styles.cantidadLlena]}>{formatoCorto(cantidad)}</Text>
+        {/* Texto además del color rojo: se entiende también con daltonismo. */}
+        {lleno ? <Text style={styles.marcaLleno} importantForAccessibility="no">MÁX</Text> : null}
       </Animated.View>
       {capacidad > 0 ? (
         <View style={styles.capacidad}>
@@ -106,6 +108,7 @@ const styles = StyleSheet.create({
   pildoraFila: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   cantidad: { fontFamily: theme.typography.cifra.fontFamily, fontSize: 12, lineHeight: 16, color: theme.colors.textoPrimario },
   cantidadLlena: { color: theme.colors.peligro },
+  marcaLleno: { fontFamily: theme.typography.cifra.fontFamily, fontSize: 12, lineHeight: 16, color: theme.colors.peligro },
   capacidad: { height: 3, backgroundColor: theme.colors.superficieAlta, overflow: 'hidden' },
   capacidadRelleno: { height: '100%', backgroundColor: theme.colors.exito },
   capacidadLlena: { backgroundColor: theme.colors.peligro },

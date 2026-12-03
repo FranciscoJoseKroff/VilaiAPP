@@ -23,7 +23,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - Construcción y mejora por niveles con costo creciente (`GET /api/catalogo/:tipo/mejora/:nivel`), tarjetas con chips de costo e insignia en la pestaña cuando algo se puede construir (`src/game/construccion.js`, `BuildingCard.js`, `CostChips.js`).
 - **Población:** el máximo depende de las casas; llegan aldeanos automáticamente.
 - Las recompensas nunca pasan la capacidad del almacén; se avisa lo que no cupo (`src/game/recompensas.js`).
-- **Detalle de un recurso:** al tocar un recurso de la barra superior se ven su capacidad, su tasa y el efecto de la estación (`FilaRecursos.js`, `ResourceChip.js`); los cambios grandes aparecen como texto flotante (`TextoFlotante.js`).
+- **Detalle de un recurso:** al tocar un recurso de la barra superior se ven su capacidad, su tasa y el efecto de la estación (`FilaRecursos.js`, `ResourceChip.js`); un recurso lleno se marca en rojo **y con «MÁX»**, para que se entienda sin depender del color; los cambios grandes aparecen como texto flotante (`TextoFlotante.js`).
 - **Detalle de un edificio:** al tocarlo en la escena se abre una hoja con su nivel, integridad, efecto y mejora en curso (`scene/EdificioBottomSheet.js`).
 
 ## 3. Aldeanos
@@ -100,7 +100,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 ## 9. Ajustes y accesibilidad
 
-- Sonido (8 efectos sintetizados) con **barra de volumen** de 0 a 100 % (tocar, arrastrar o botones − y +; ajustable con lector de pantalla), vibración (háptica), avisos, **reducir animaciones** y **calidad gráfica** (alta, media, baja o automática, con medición de FPS durante 5 s) (`BarraVolumen.js`, `src/servicios/sonidos.js`).
+- Sonido (8 efectos sintetizados, igualados por volumen promedio; el clic, la construcción y la mejora cambian un poco de tono cada vez) con **barra de volumen** de 0 a 100 % con curva cuadrática, que reparte el cambio por todo el recorrido (tocar, arrastrar o botones − y +; ajustable con lector de pantalla), vibración (háptica), avisos, **reducir animaciones** y **calidad gráfica** (alta, media, baja o automática, con medición de FPS durante 5 s) (`BarraVolumen.js`, `src/servicios/sonidos.js`).
 - Áreas táctiles de 44 pt, texto de 16 sp, contraste AA y zonas seguras (`src/utils/accessibility.js`, `theme.js`).
 - En la web, **Escape cierra** las fichas, la crónica, las metas, el informe de ausencia y el tutorial (`useEscapeWeb.js`); el evento del año no, porque exige decidir.
 - Diseño probado a **320 px**: el HUD, los encabezados, la cinta de metas y la barra de pestañas no cortan su texto.

@@ -43,7 +43,8 @@ function nota(buffer, { inicio = 0, dur, f0, f1 = f0, onda = 'seno', vol = 1, ca
 }
 
 const SONIDOS = {
-  clic: { dur: 0.06, notas: [{ dur: 0.05, f0: 1400, f1: 900, onda: 'triangulo', caida: 9 }] },
+  // nivelDb: ajuste sobre el volumen común. El clic suena a cada toque, así que va más bajo.
+  clic: { dur: 0.06, nivelDb: -4, notas: [{ dur: 0.05, f0: 1400, f1: 900, onda: 'triangulo', caida: 9 }] },
   construir: {
     dur: 0.36,
     notas: [0, 0.16].flatMap((inicio) => [
@@ -103,11 +104,17 @@ function wav(muestras) {
 }
 
 fs.mkdirSync(salida, { recursive: true });
-for (const [nombre, { dur, notas }] of Object.entries(SONIDOS)) {
+// Se igualan por volumen promedio (RMS), no por pico: antes todos tenían el mismo pico y los de
+// onda cuadrada (error, evento) sonaban ~10 dB más fuertes que construir.
+const RMS_OBJETIVO_DB = -16;
+const PICO_MAXIMO = 10 ** (-1 / 20); // -1 dBFS: margen para que no sature
+for (const [nombre, { dur, notas, nivelDb = 0 }] of Object.entries(SONIDOS)) {
   const muestras = new Float32Array(Math.floor(dur * RATE));
   notas.forEach((n) => nota(muestras, n));
   const pico = muestras.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
-  const normalizadas = Array.from(muestras, (v) => (v / pico) * 0.8); // todos al mismo volumen máximo
+  const rms = Math.sqrt(muestras.reduce((suma, v) => suma + v * v, 0) / muestras.length) || 1;
+  const ganancia = Math.min(10 ** ((RMS_OBJETIVO_DB + nivelDb) / 20) / rms, PICO_MAXIMO / pico);
+  const normalizadas = Array.from(muestras, (v) => v * ganancia);
   const archivo = path.join(salida, `${nombre}.wav`);
   fs.writeFileSync(archivo, wav(normalizadas));
   console.log(`✔ ${path.relative(process.cwd(), archivo)} (${dur} s)`);

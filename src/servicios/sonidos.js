@@ -6,7 +6,8 @@ import { configureAudioMode, configureSfx, preloadSfx, playSfx, releaseSfx, unlo
 const AJUSTES_AUDIO_KEY = 'vilai_ajustes_audio';
 // Volumen de 0 a 100. Antes eran 3 niveles: quien guardó uno de ellos conserva su volumen.
 const VOLUMENES_ANTIGUOS = { bajo: 35, medio: 65, alto: 100 };
-const VOLUMEN_INICIAL = 35;
+// 60 con la curva cuadrática suena como el 35 lineal de antes (0,36 de amplitud).
+const VOLUMEN_INICIAL = 60;
 export function normalizarVolumen(valor) {
   const numero = VOLUMENES_ANTIGUOS[valor] ?? Number(valor);
   return Number.isFinite(numero) ? Math.round(Math.max(0, Math.min(100, numero))) : null;
@@ -36,7 +37,9 @@ export function SonidoProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    configureSfx({ enabled: habilitado, volume: volumen / 100 });
+    // El oído percibe el volumen en escala logarítmica: con la barra lineal casi todo el cambio
+    // ocurría en el último quinto. Al cuadrado, el cambio se reparte por todo el recorrido.
+    configureSfx({ enabled: habilitado, volume: (volumen / 100) ** 2 });
   }, [habilitado, volumen]);
 
   const guardarAjustes = useCallback(async (siguienteHabilitado, siguienteVolumen) => {

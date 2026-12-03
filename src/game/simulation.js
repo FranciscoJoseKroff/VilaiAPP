@@ -23,12 +23,6 @@ export function progresoDeCosto(recursos, costo) {
   ), 0) / entradas.length;
 }
 
-export function costoTecnologia(info, nivel) {
-  return Object.fromEntries(Object.entries(info.costoBase).map(([recurso, cantidad]) => (
-    [recurso, redondearADecima(cantidad * Math.pow(info.factorCosto || 1.6, nivel))]
-  )));
-}
-
 export function redondearADecima(valor) {
   return Math.round((valor + Number.EPSILON * Math.abs(valor)) * 10) / 10;
 }
