@@ -5,11 +5,13 @@ import { AppIcon } from './icons';
 import { AvatarAldeano } from './AvatarAldeano';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
 import { cantidad } from '../game/format';
+import { relatoDeEntrada } from '../game/relatos';
+import { nombreDeAldea } from '../game/nombres';
 
 const ICONOS = { evento: 'weather-lightning', construccion: 'hammer', edad: 'crown' };
 
 // Hoja inferior con la edad actual y la crónica completa (antes ocupaban la pantalla Aldea).
-export function CronicaSheet({ visible, onClose, edad, entradas }) {
+export function CronicaSheet({ visible, onClose, edad, entradas, semilla = 0 }) {
   const insets = useSafeAreaInsets();
   useEscapeWeb(visible, onClose);
   if (!visible) return null;
@@ -21,7 +23,7 @@ export function CronicaSheet({ visible, onClose, edad, entradas }) {
         <View style={[styles.sheet, { paddingBottom: theme.spacing[16] + insets.bottom }]}>
           <View style={styles.handle} />
           <View style={styles.encabezado}>
-            <Text accessibilityRole="header" style={styles.titulo}>Crónica</Text>
+            <Text accessibilityRole="header" style={[styles.titulo, styles.flex]} numberOfLines={2}>Crónica de {nombreDeAldea(semilla)}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" style={styles.cerrar} onPress={onClose}>
               <AppIcon name="close" size={22} />
             </Pressable>
@@ -51,17 +53,21 @@ export function CronicaSheet({ visible, onClose, edad, entradas }) {
                 <Text style={[styles.texto, styles.flex]}>La historia de tu aldea comienza aquí.</Text>
               </View>
             )}
-            renderItem={({ item }) => (
-              <View style={styles.entrada} accessible accessibilityLabel={`Año ${item.anio}. ${item.texto}`}>
+            renderItem={({ item }) => {
+              // El texto guardado es simple; la gramática lo adorna solo al mostrarlo (src/game/relatos.js).
+              const relato = relatoDeEntrada(item, semilla);
+              return (
+              <View style={styles.entrada} accessible accessibilityLabel={`Año ${item.anio}. ${relato}`}>
                 {item.tipo === 'aldeano'
                   ? <AvatarAldeano aldeano={{ nombre: item.texto.replace(/^Llegó\s+/i, '') }} size={32} />
                   : <View style={styles.icono}><AppIcon name={ICONOS[item.tipo] || 'book-open-page-variant'} size={20} color={theme.colors.acento} /></View>}
                 <View style={styles.flex}>
                   <Text style={styles.anio}>Año {item.anio}</Text>
-                  <Text style={styles.texto}>{item.texto}</Text>
+                  <Text style={styles.texto}>{relato}</Text>
                 </View>
               </View>
-            )}
+              );
+            }}
           />
         </View>
       </View>

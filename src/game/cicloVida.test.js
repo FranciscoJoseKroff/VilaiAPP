@@ -302,13 +302,28 @@ test('al crecer, el pensamiento de niño se reemplaza (también en aldeas ya gua
   assert.equal(asegurarAldeaVida(cumple).aldeanos[0].pensamientoActual, 'Ya es adulto y busca dónde ayudar.');
 });
 
-test('nombreLibre no repite el nombre de alguien vivo y solo numera si se agotan los 40', async () => {
-  const { nombreLibre, NOMBRES_NACIMIENTO } = await import('./cicloVida.js');
-  assert.equal(nombreLibre(0, []), NOMBRES_NACIMIENTO[0]);
-  // Si el que toca está ocupado, pasa al siguiente libre (antes: «Ana 2»).
-  assert.equal(nombreLibre(0, [NOMBRES_NACIMIENTO[0]]), NOMBRES_NACIMIENTO[1]);
-  assert.equal(nombreLibre(0, [...NOMBRES_NACIMIENTO]), `${NOMBRES_NACIMIENTO[0]} 2`);
-  assert.equal(nombreLibre(0.999, [NOMBRES_NACIMIENTO.at(-1)]), NOMBRES_NACIMIENTO[0]);
+test('nombreLibre genera nombres por sílabas, sin repetir a nadie vivo, iguales en front y servidor', async () => {
+  const { nombreLibre, nombreAceptable, nombreDeAldea, lugaresDeAldea } = await import('./nombres.js');
+  const servidor = require('../../backend/src/utils/nombres.js');
+  const generados = new Set();
+  for (let i = 0; i < 500; i += 1) {
+    const azar = i / 500;
+    const nombre = nombreLibre(azar, []);
+    assert.ok(nombreAceptable(nombre), nombre);
+    assert.equal(nombre, nombreLibre(azar, []));
+    // Paridad: el servidor nombra igual a quien nace o llega mientras la app está cerrada.
+    assert.equal(servidor.nombreLibre(azar, []), nombre);
+    assert.equal(servidor.nombreDeAldea(i * 7919), nombreDeAldea(i * 7919));
+    assert.deepEqual(servidor.lugaresDeAldea(i * 7919), lugaresDeAldea(i * 7919));
+    generados.add(nombre);
+  }
+  // Con sílabas hay muchos más nombres que los 40 del banco anterior.
+  assert.ok(generados.size > 300, `solo ${generados.size} nombres distintos`);
+  // Si el que toca está ocupado, busca otro; nunca devuelve uno ocupado.
+  const ocupado = nombreLibre(0.25, []);
+  assert.notEqual(nombreLibre(0.25, [ocupado]), ocupado);
+  assert.equal(nombreAceptable('Putamira'), false);
+  assert.equal(nombreAceptable('Dardodor'), false);
 });
 
 test('un forastero no toma el nombre de alguien que murió hace poco (front y servidor iguales)', () => {

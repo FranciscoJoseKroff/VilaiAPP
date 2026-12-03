@@ -43,16 +43,19 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 ### Ciclo de vida, linaje y biografía
 - Etapas niño (hasta los 6 años), adulto y anciano (desde los 50); esperanza de vida de 62 a 82 años.
 - **Nacimientos** (25 % de probabilidad al año, deterministas) y **muertes**; los niños consumen comida. Se guardan los últimos 200 difuntos (`cicloVida.js`).
-- **Nombres:** banco de 40 nombres; un aldeano nuevo no repite el nombre de alguien vivo ni de quien murió en los últimos 5 años (`nombreLibre`, igual en front y servidor).
+- **Nombres generados por sílabas** (skill *procedural-gen*; `src/game/nombres.js`, igual en `backend/src/utils/nombres.js`): suenan a aldea medieval («Belmira», «Tarsén»), con reglas para que se puedan pronunciar y un filtro de groserías. Un aldeano nuevo no repite el nombre de alguien vivo ni de quien murió en los últimos 5 años (`nombreLibre`). Los aldeanos que ya existían conservan su nombre. La paridad front/servidor se prueba en `cicloVida.test.js`.
+- **Nombre de la aldea y de sus lugares** (la laguna y el bosque), calculados desde la semilla de la aldea al mostrarlos, sin guardarse: aparecen en el título de la crónica y en sus relatos.
 - **Crónica de los aldeanos** en la pestaña Aldeanos: llegadas, nacimientos, muertes y cambios de etapa, con su año.
+- **Relatos con gramática** (`src/game/relatos.js`): al mostrar la crónica, cada entrada se adorna con plantillas que se combinan («Una mañana de niebla, llegó Belmira. Le ofrecieron pan y un techo.»). Es determinista y sin LLM; el texto guardado no cambia (la biografía y el servidor dependen de él).
 - **Linaje:** árbol familiar con padres, hijos y fallecidos (pantalla `src/app/linaje.js`).
-- **Biografía:** texto generado sin azar ni LLM a partir de sus datos, su especialidad, su carácter (y de qué padre lo heredó), su familia y la crónica (`src/game/biografia.js`).
+- **Biografía:** texto generado sin azar ni LLM a partir de sus datos, su especialidad, su carácter (y de qué padre lo heredó), su familia y la crónica (`src/game/biografia.js`). Cierra con un retrato hecho con la gramática, según su oficio y su carácter («Cuentan en Valdomar que vigila el camino desde antes del alba…»).
 
 ### Ficha del aldeano
 - Dos fichas: la de la **escena** (al tocar un aldeano en el mapa: «Ahora mismo», hambre, energía y ánimo, oficio, bendecir por 10 de oro, biografía, familia y últimas acciones) y la de la **pestaña Aldeanos** («Por qué lo hizo», carácter, historia, familia y asignar oficio). Las dos tienen botón ✕ y se cierran con Escape en la web (`VillagerBottomSheet.js`, `src/app/(tabs)/aldeanos.js`).
 
 ### Escena de la aldea
 - Escena pixel art con Skia: paisaje por estación, edificios y aldeanos, con avatares de DiceBear (`PixelVillage.js`).
+- **Clima visual** (`src/game/clima.js`): cada estación de cada año tiene su clima, elegido con la semilla de la aldea y pesos por estación (lluvia en primavera, niebla en otoño, nevada en invierno; el verano casi siempre despejado). Lluvia y nevada son partículas (respetan «reducir animaciones», el ahorro de batería y la calidad gráfica); la niebla son franjas translúcidas quietas. El encabezado lo anuncia («Otoño · niebla»). Es solo visual: no cambia la producción.
 - **Aldea procedural** (skill *procedural-gen*; `src/simulacion/trazado.js`, con un barrido de 200 semillas en `trazado.test.js`): cada aldea tiene su propio pueblo, generado de forma determinista con la semilla de su `_id`.
   - El mapa se divide en lotes que no tocan el camino. La semilla elige el lote del estanque y el orden en que se ocupan los demás: primero los cercanos al camino, así la aldea crece desde el cruce hacia afuera. En los lotes que sobran crecen árboles sueltos.
   - La posición de cada edificio sale de su lote (no de los `x`/`y` guardados, que dejaban fuera del mapa a los edificios desde el 7.º). Para caber en su lote, el edificio crece con el nivel solo hasta el nivel 7.
@@ -90,7 +93,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 | Metas | 10 metas (5 principales, 4 secundarias, 1 periódica) con recompensas; cinta de la meta actual sobre la escena | `src/metas/metas.js`, `useMetas.js`, `PanelMetas.js`, `CintaMeta.js` |
 | Logros | 12 logros (primer hogar, defensor, forjador, cronista…); algunos dan reliquias | `backend/src/utils/logros.js`, `src/app/logros.js` |
 | Estadísticas | Contadores (eventos defendidos y aceptados, edificios, llegadas, investigaciones) y series por año con gráficos SVG | `src/game/estadisticas.js`, `src/app/estadisticas.js` |
-| Crónica | Registro de lo que pasa en la aldea, en una hoja plegable | `CronicaSheet.js` |
+| Crónica | Registro de lo que pasa en la aldea, en una hoja plegable, con el nombre de la aldea y relatos con gramática | `CronicaSheet.js`, `relatos.js` |
 | Onboarding | Tutorial inicial de 3 pasos, con «Atrás», «Siguiente» y «Saltar» | `OnboardingModal.js` |
 | Celebraciones | Partículas al desbloquear logros o cambiar de edad (respetan «reducir animaciones») | `CelebracionParticulas.js`, `GameFeedback.js` |
 

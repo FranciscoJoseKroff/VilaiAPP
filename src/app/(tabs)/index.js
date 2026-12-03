@@ -15,6 +15,8 @@ import { HudAldea } from '../../components/HudAldea';
 import { CronicaSheet } from '../../components/CronicaSheet';
 import { CintaMeta } from '../../components/CintaMeta';
 import Animated from 'react-native-reanimated';
+import { semillaAldea } from '../../game/relatos';
+import { climaDe } from '../../game/clima';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
 // Carga diferida: en web, Skia lee global.CanvasKit al evaluar el módulo, y Expo Router
@@ -59,8 +61,10 @@ export default function AldeaTab() {
     ['guardia', null, 'Guardia'],
   ].filter(([, edificio]) => !edificio || edificiosDisponibles.includes(edificio)).map(([id, , nombre]) => ({ id, nombre }));
 
+  // Clima visual de la estación (src/game/clima.js); despejado no se anuncia.
+  const clima = climaDe(semillaAldea(aldea), edadAnio, estacion.id);
   const estadoEstacion = {
-    titulo: tituloEstacion,
+    titulo: clima.id === 'despejado' ? tituloEstacion : `${tituloEstacion} · ${clima.nombre}`,
     anio: edadAnio,
     icono: estacionCatalogo?.icono || (estacion.id === 'invierno' ? 'snowflake' : 'white-balance-sunny'),
     progreso: Math.max(0, Math.min(1, estacion.segundosEnEstacion / estacion.duracion)),
@@ -158,7 +162,7 @@ export default function AldeaTab() {
         </PixelVillage>
       </Suspense>
 
-      <CronicaSheet visible={cronicaVisible} onClose={() => setCronicaVisible(false)} edad={edadCronica} entradas={entradasCronica} />
+      <CronicaSheet visible={cronicaVisible} onClose={() => setCronicaVisible(false)} edad={edadCronica} entradas={entradasCronica} semilla={semillaAldea(aldea)} />
       <VillagerBottomSheet
         ref={villagerSheet}
         aldeano={aldeanoSeleccionado}

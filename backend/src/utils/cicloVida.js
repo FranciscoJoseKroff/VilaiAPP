@@ -1,5 +1,6 @@
 const { semillaDe, aleatorio } = require('./tiempo');
 const { caracterValido, completarCaracter, heredarCaracter } = require('./caracter');
+const { nombreLibre } = require('./nombres');
 
 const CICLO_VIDA = Object.freeze({
   ninez: 6,
@@ -15,16 +16,6 @@ const RASGOS_NACIMIENTO = Object.freeze([
   'minero',
   'guardian',
 ]);
-const NOMBRES_NACIMIENTO = Object.freeze([
-  'Ana', 'Pedro', 'Sofía', 'Lucas', 'Valentina',
-  'Mateo', 'Camila', 'Diego', 'Javiera', 'Tomás',
-  'Isidora', 'Benjamín', 'Florencia', 'Vicente', 'Martina',
-  'Joaquín', 'Antonia', 'Agustín', 'Catalina', 'Matías',
-  'Fernanda', 'Cristóbal', 'Josefa', 'Gaspar', 'Trinidad',
-  'Emilia', 'Felipe', 'Renata', 'Ignacio', 'Amanda',
-  'Bastián', 'Constanza', 'Gabriel', 'Rocío', 'Simón',
-  'Elena', 'Nicolás', 'Paz', 'Andrés', 'Olivia',
-]);
 
 // Nombres que no conviene repetir: los de los vivos y los de quienes murieron hace poco. Si un anciano
 // muere y el mismo año llega un forastero con su nombre, la crónica y el linaje parecen la misma persona.
@@ -38,20 +29,6 @@ function nombresOcupados(aldea, anio) {
   ];
 }
 
-// Nombre para un aldeano nuevo: parte de una posición del banco (azar en [0, 1), determinista) y toma el
-// primero que no use nadie vivo. Antes eran 10 nombres con sufijo («Lucas 2») y se repetían enseguida.
-// Solo si los 40 están ocupados se agrega un número.
-function nombreLibre(azar, ocupados) {
-  const usados = new Set(ocupados);
-  const inicio = Math.floor(azar * NOMBRES_NACIMIENTO.length);
-  for (let paso = 0; paso < NOMBRES_NACIMIENTO.length; paso += 1) {
-    const nombre = NOMBRES_NACIMIENTO[(inicio + paso) % NOMBRES_NACIMIENTO.length];
-    if (!usados.has(nombre)) return nombre;
-  }
-  let sufijo = 2;
-  while (usados.has(`${NOMBRES_NACIMIENTO[inicio]} ${sufijo}`)) sufijo += 1;
-  return `${NOMBRES_NACIMIENTO[inicio]} ${sufijo}`;
-}
 // shortcut: se guardan los últimos 200 difuntos; subir el tope si las partidas largas lo necesitan.
 const MAX_DIFUNTOS = 200;
 const NOMBRES_ETAPA = Object.freeze({
@@ -333,7 +310,6 @@ module.exports = {
   COMIDA_POR_NINO_ANUAL,
   PROBABILIDAD_NACIMIENTO_ANUAL,
   RASGOS_NACIMIENTO,
-  NOMBRES_NACIMIENTO,
   nombreLibre,
   identidadAldeano,
   edadInicial,

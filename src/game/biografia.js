@@ -3,6 +3,7 @@
 import { etapaVida, NOMBRES_ETAPA } from './cicloVida.js';
 import { familiaDe } from './linaje.js';
 import { CARACTERES } from './caracter.js';
+import { retratoDe } from './relatos.js';
 
 const OFICIOS = { lenador: 'leñador', agricultor: 'agricultor', minero: 'minero', guardia: 'guardia' };
 
@@ -84,5 +85,7 @@ export function biografiaDe(aldea, aldeano, catalogo = {}) {
     : 'Aún no tiene hijos.');
 
   if (Number(aldeano.dueloAniosRestantes || 0) > 0) frases.push('Está de luto por un familiar.');
+  // Cierre con gramática: una frase que cambia de aldeano en aldeano («Cuentan en Valdomar que…»).
+  frases.push(retratoDe(aldea, aldeano, etapa === 'nino'));
   return frases;
 }

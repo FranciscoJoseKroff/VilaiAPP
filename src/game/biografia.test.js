@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { biografiaDe } from './biografia.js';
+import { relatoDeEntrada, retratoDe } from './relatos.js';
 
 const catalogo = {
   rasgosAldeano: {
@@ -28,7 +29,10 @@ const aldea = {
 };
 
 test('un nacido en la aldea: padres, etapas propias, especialidad, carácter heredado, oficio por decisión, hijos y duelo', () => {
-  assert.deepEqual(biografiaDe(aldea, aldea.aldeanos[1], catalogo), [
+  const biografia = biografiaDe(aldea, aldea.aldeanos[1], catalogo);
+  // La última frase es el retrato con gramática (src/game/relatos.js): varía por aldeano y aldea.
+  assert.match(biografia.at(-1), /^(Dicen|Cuentan en \S+|En la taberna se comenta|Los vecinos aseguran) que .+\.$/);
+  assert.deepEqual(biografia.slice(0, -1), [
     'Nació en la aldea el año 30. Sus padres son Ana y Tomás ✝.',
     'Hoy tiene 30 años y es adulto.',
     'El año 36 pasó de niño a adulto.',
@@ -62,4 +66,31 @@ test('un niño no trabaja y la biografía es determinista', () => {
   assert(luz.includes('Aún es niño y no trabaja.'));
   assert.deepEqual(luz, biografiaDe(aldea, aldea.aldeanos[2], catalogo));
   assert.deepEqual(biografiaDe(aldea, null), []);
+});
+
+test('relatos con gramática: deterministas, sin reglas sin expandir y sin tocar lo que no tiene gramática', () => {
+  const tipos = [
+    ['construccion', 'Se construyó el primer molino'], ['aldeano', 'Llegó Belmira'], ['nacimiento', 'Nació Tarsén, hijo de Belmira'],
+    ['fallecimiento', 'Odalio falleció a los 70 años'], ['etapa_vida', 'Tarsén pasó de niño a adulto.'],
+    ['evento', 'Helada: el poblado defendió el invierno, sin daños'], ['edad', 'Comienza la Edad de la Calma'],
+    ['reliquia', 'Se halló una reliquia entre las ruinas'], ['investigacion', 'Se completó Herramientas'],
+  ];
+  const variantes = new Set();
+  for (let semilla = 1; semilla <= 200; semilla += 1) {
+    for (const [tipo, texto] of tipos) {
+      const entrada = { anio: semilla % 30, tipo, texto };
+      const relato = relatoDeEntrada(entrada, semilla);
+      assert.equal(relato, relatoDeEntrada(entrada, semilla));
+      assert.doesNotMatch(relato, /#|\s{2}|\.\.|\bde el\b/, relato);
+      // El hecho guardado sigue presente (sin la mayúscula inicial ni el punto final).
+      assert.ok(relato.toLowerCase().includes(texto.replace(/\.$/, '').toLowerCase()), relato);
+      variantes.add(relato);
+    }
+    const retrato = retratoDe({ _id: `a${semilla}` }, { nombre: 'A', trabajo: 'minero', rasgos: ['sociable'] });
+    assert.doesNotMatch(retrato, /#/);
+  }
+  assert.ok(variantes.size > 500, `solo ${variantes.size} variantes`);
+  // Logros, bendiciones y demostración se muestran tal cual.
+  assert.equal(relatoDeEntrada({ anio: 1, tipo: 'logro', texto: 'Logro desbloqueado: Cronista' }, 5), 'Logro desbloqueado: Cronista');
+  assert.equal(relatoDeEntrada({ anio: 1, tipo: 'aldeano', texto: 'Ana recibió una bendición' }, 5), 'Ana recibió una bendición');
 });

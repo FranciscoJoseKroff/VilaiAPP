@@ -14,6 +14,7 @@ import { FamiliaAldeano } from '../../components/FamiliaAldeano';
 import { BiografiaAldeano } from '../../components/BiografiaAldeano';
 import { CaracterAldeano } from '../../components/CaracterAldeano';
 import { useEscapeWeb } from '../../hooks/useEscapeWeb';
+import { relatoDeEntrada, semillaAldea } from '../../game/relatos';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
 const TRABAJOS = {
@@ -219,7 +220,7 @@ export default function AldeanosTab() {
             {entrada.aldeano || entrada.tipo === 'aldeano' ? (
               <AvatarAldeano aldeano={{ nombre: entrada.texto.replace(/^Llegó\s+/i, '') }} indice={indice} size={32} />
             ) : <View style={styles.chronicleDot} />}
-            <Text style={styles.chronicleText}>{entrada.anio ? `Año ${entrada.anio} · ` : ''}{entrada.texto}</Text>
+            <Text style={styles.chronicleText}>{entrada.anio ? `Año ${entrada.anio} · ` : ''}{relatoDeEntrada(entrada, semillaAldea(game.aldea))}</Text>
           </View>
         )) : <Text style={styles.chronicleEmpty}>La historia de los aldeanos empieza aquí.</Text>}
       </View>

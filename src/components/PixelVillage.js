@@ -12,6 +12,7 @@ import { useCalidadGrafica } from '../context/CalidadGraficaContext';
 import { perfilCalidadGrafica } from '../game/calidadGrafica';
 import { useTemaTiempo } from '../hooks/useTemaTiempo';
 import { semillaDe } from '../game/tiempo';
+import { climaDe } from '../game/clima';
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useDerivedValue, useSharedValue, withDecay, withSpring, withTiming } from 'react-native-reanimated';
 import { desplazamientoSacudida, duracionSacudida, suscribirSacudida } from '../game/sensacion';
 import {
@@ -98,6 +99,12 @@ function SpriteAldeano({ aldeano, indice, ahora, seleccionado, animarEntrada, re
 }
 
 // Seis motas de polvo que salen de la base de un edificio recién construido o mejorado.
+// Tres franjas de niebla a distintas alturas (porcentajes del marco) y transparencias.
+const NIEBLA = [
+  { top: '12%', height: '18%', opacity: 0.22 },
+  { top: '42%', height: '22%', opacity: 0.28 },
+  { top: '72%', height: '16%', opacity: 0.2 },
+];
 const MOTAS_POLVO = [[-14, 6], [-9, 12], [-4, 15], [4, 15], [9, 12], [14, 6]];
 function Mota({ x, y, dx, dy, progreso }) {
   const cx = useDerivedValue(() => x + dx * progreso.value);
@@ -512,6 +519,8 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   const gestos = useCompetingGestures(useSimultaneousGestures(pellizco, arrastre), dobleToque);
 
   const noche = Number(aldea?.ciclo?.segundos || 0) >= 120;
+  // Clima visual de esta estación de este año (src/game/clima.js). No afecta la producción.
+  const clima = climaDe(semilla, Number(aldea?.ciclo?.dia || 1), estacion).id;
   const estacionPaisaje = estacion === 'otoño' ? 'otono' : estacion;
   // Mapa → pantalla con la copia de React. Es la misma fórmula que mueve el dibujo de Skia.
   const escalaVista = ESCALA_ESCENA * vista.zoom;
@@ -548,6 +557,8 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       </Canvas>
       </Animated.View>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.12 }, temaTiempo.cieloOverlayStyle]} />
+      {/* Niebla: franjas translúcidas quietas (no se mueven, así respeta «reducir animaciones»). */}
+      {clima === 'niebla' ? NIEBLA.map((franja, indice) => <View key={`niebla-${indice}`} pointerEvents="none" style={[styles.niebla, franja]} />) : null}
       {marco.ancho > 0 ? aldeanosEscena.map((aldeano, indice) => {
         const x = Number(aldeano.posicion?.x || 240 + indice * 18);
         const y = MAPA.alto - Number(aldeano.posicion?.y || 300);
@@ -569,7 +580,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       </View>
       </GestureDetector>
       {!ahorroBateria && particulas && perfilGrafico.particulas > 0 ? (
-        <ParticulasAmbiente estacion={estacion} enabled={particulas} ahorroBateria={ahorroBateria} cantidad={perfilGrafico.particulas} />
+        <ParticulasAmbiente estacion={estacion} clima={clima} enabled={particulas} ahorroBateria={ahorroBateria} cantidad={perfilGrafico.particulas} />
       ) : null}
       {children}
       <View style={styles.controles} pointerEvents="box-none">
@@ -590,6 +601,7 @@ const styles = StyleSheet.create({
   frame: { width: '100%', height: 360, overflow: 'hidden', borderRadius: 12, backgroundColor: '#82b861' },
   canvas: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 },
   aldeanoTactil: { position: 'absolute', width: 44, height: 44, borderRadius: 22 },
+  niebla: { position: 'absolute', left: 0, right: 0, backgroundColor: theme.colors.pergaminoClaro },
   controles: { position: 'absolute', right: 8, top: 8, flexDirection: 'row', gap: 8 },
   zoom: {
     width: 44,
