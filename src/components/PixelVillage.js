@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { GestureDetector, useCompetingGestures, usePanGesture, usePinchGesture, useTapGesture } from 'react-native-gesture-handler';
+import { GestureDetector, useCompetingGestures, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import { Canvas, Circle, Group, Rect } from '@shopify/react-native-skia';
 import { aldeanosStore } from '../simulacion/villagerStore';
 import { medidasEdificio, posicionEdificio } from '../simulacion/mundo';
@@ -286,6 +286,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   // true: la cámara sigue el centro de la aldea; al arrastrar o elegir un aldeano pasa a ser manual.
   const siguiendo = useSharedValue(true);
   const inicioArrastre = useSharedValue({ x: 0, y: 0 });
+  const pellizcando = useSharedValue(false);
   const inicioPellizco = useSharedValue({ x: 0, y: 0, zoom: 1 });
   const finMovimiento = useSharedValue(0);
   const [vista, setVista] = useState({ x: 0, y: 0, zoom: 1 });
@@ -400,7 +401,9 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       evento.preventDefault();
       const rect = nodo.getBoundingClientRect();
       const antes = zoom.get();
-      const despues = acotarZoom(antes * Math.exp(-evento.deltaY * 0.002));
+      // Firefox mide la rueda en líneas (deltaMode 1) o páginas (2), no en píxeles.
+      const pixeles = evento.deltaY * (evento.deltaMode === 1 ? 16 : evento.deltaMode === 2 ? rect.height : 1);
+      const despues = acotarZoom(antes * Math.exp(-pixeles * 0.002));
       const ancla = { x: evento.clientX - rect.left, y: evento.clientY - rect.top };
       const destino = zoomAnclado(camaraVisible.get(), ESCALA_ESCENA * antes, ESCALA_ESCENA * despues, ancla, marco, MAPA);
       siguiendo.set(false);
@@ -422,13 +425,13 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   // un dedo gana el arrastre y dos toques rápidos sin moverse son el doble toque.
   const arrastre = usePanGesture({
     minDistance: 4,
-    maxPointers: 1,
     onActivate: () => {
       'worklet';
       const { x, y } = camaraVisible.get();
       cancelAnimation(camX);
       cancelAnimation(camY);
       cancelAnimation(finMovimiento);
+      cancelAnimation(zoom);
       camX.set(x);
       camY.set(y);
       inicioArrastre.set({ x, y });
@@ -436,6 +439,16 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
     },
     onUpdate: (evento) => {
       'worklet';
+      // Con dos dedos manda el pellizco. Al volver a uno, el arrastre sigue desde donde quedó la vista.
+      if (evento.numberOfPointers > 1) {
+        pellizcando.set(true);
+        return;
+      }
+      if (pellizcando.get()) {
+        const { x, y } = camaraVisible.get();
+        inicioArrastre.set({ x: x - evento.translationX, y: y - evento.translationY });
+        pellizcando.set(false);
+      }
       const escala = ESCALA_ESCENA * zoom.get();
       const c = acotarCamara({ x: inicioArrastre.get().x + evento.translationX, y: inicioArrastre.get().y + evento.translationY }, marcoCompartido.get(), MAPA, escala);
       camX.set(c.x);
@@ -449,10 +462,13 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       }
       // Inercia al soltar: la vista sigue un poco y frena sola, sin pasar del borde del mapa.
       const limite = limitesCamara(marcoCompartido.get(), MAPA, ESCALA_ESCENA * zoom.get());
-      camX.set(withDecay({ velocity: evento.velocityX, clamp: [-limite.x, limite.x] }));
-      camY.set(withDecay({ velocity: evento.velocityY, clamp: [-limite.y, limite.y] }, () => {
+      // Cada eje frena a su ritmo: los dos avisan al terminar y el último deja la copia al día.
+      const alFrenar = () => {
+        'worklet';
         runOnJS(sincronizarVista)();
-      }));
+      };
+      camX.set(withDecay({ velocity: evento.velocityX, clamp: [-limite.x, limite.x] }, alFrenar));
+      camY.set(withDecay({ velocity: evento.velocityY, clamp: [-limite.y, limite.y] }, alFrenar));
     },
   });
   const pellizco = usePinchGesture({
@@ -489,7 +505,8 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       runOnJS(volverAVistaInicial)();
     },
   });
-  const gestos = useCompetingGestures(pellizco, arrastre, dobleToque);
+  // Arrastre y pellizco a la vez: se puede poner el segundo dedo sin levantar el primero.
+  const gestos = useCompetingGestures(useSimultaneousGestures(pellizco, arrastre), dobleToque);
 
   const noche = Number(aldea?.ciclo?.segundos || 0) >= 120;
   const estacionPaisaje = estacion === 'otoño' ? 'otono' : estacion;
@@ -532,6 +549,8 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
         const x = Number(aldeano.posicion?.x || 240 + indice * 18);
         const y = MAPA.alto - Number(aldeano.posicion?.y || 300);
         // Centro del sprite (12×23 en coordenadas del mapa); el área táctil mide 44×44 pt.
+        // shortcut: mientras la cámara se mueve (≤0,35 s o la inercia) estas áreas siguen en la posición
+        // anterior; se ponen al día al terminar. Si molesta, ocultarlas mientras la cámara se mueve.
         const punto = aPantallaCamara({ x: x + 6, y: y + 11 }, camaraVista, marco, MAPA, escalaVista);
         if (punto.x < 0 || punto.y < 0 || punto.x > marco.ancho || punto.y > marco.alto) return null;
         return (
