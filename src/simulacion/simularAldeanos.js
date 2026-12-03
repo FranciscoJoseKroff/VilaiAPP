@@ -26,17 +26,17 @@ function objetivoTrabajo(profesion, edificios) {
 }
 
 // Huella del edificio en coordenadas del mapa (y hacia arriba): de la base de la pared al techo.
-function huellaEdificio(edificio, indice) {
-  const { x, y } = posicionEdificio(edificio, indice);
+function huellaEdificio(edificio, indice, semilla = 0) {
+  const { x, y } = posicionEdificio(edificio, indice, semilla);
   const { ancho, alto } = medidasEdificio(edificio);
   return { x: x - 5, y: y - 10 - alto, width: ancho + 10, height: alto + 12 };
 }
 
 // Cada trabajador tiene su puesto frente a la puerta (4 por fila, 14 px de separación), justo debajo
 // de la huella, para que no queden todos encima del mismo punto ni dentro del edificio.
-export function puestoDeTrabajo(objetivo, puesto) {
+export function puestoDeTrabajo(objetivo, puesto, semilla = 0) {
   if (!objetivo) return null;
-  const huella = huellaEdificio(objetivo.edificio, objetivo.indice);
+  const huella = huellaEdificio(objetivo.edificio, objetivo.indice, semilla);
   return {
     x: huella.x + 1 + (puesto % PUESTOS_POR_FILA) * 14,
     y: Math.max(10, huella.y - 8 - Math.floor(puesto / PUESTOS_POR_FILA) * 14),
@@ -62,7 +62,7 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
   const agregados = Math.max(0, store.getState().length - individuales.length);
   // Mismo filtro e índices que el dibujo (PixelVillage), para que posicionEdificio coincida.
   const edificiosMundo = (mundo.edificios || []).filter((edificio) => edificio?.tipoId);
-  const edificios = edificiosMundo.map(huellaEdificio);
+  const edificios = edificiosMundo.map((edificio, indice) => huellaEdificio(edificio, indice, mundo.semilla));
   const puestosOcupados = {};
   for (let indice = 0; indice < individuales.length; indice += 1) {
     const aldeano = individuales[indice];
@@ -81,7 +81,7 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
     const objetivo = objetivoTrabajo(aldeano.profesion, edificiosMundo);
     const clavePuesto = objetivo ? `${objetivo.indice}` : null;
     const puesto = clavePuesto == null ? 0 : (puestosOcupados[clavePuesto] = (puestosOcupados[clavePuesto] ?? -1) + 1);
-    const trabajo = puestoDeTrabajo(objetivo, puesto);
+    const trabajo = puestoDeTrabajo(objetivo, puesto, mundo.semilla);
     if (aldeano.accion === 'comer' && mundo.recursos?.comida > 0) {
       mundo.recursos.comida = Math.max(0, mundo.recursos.comida - 0.05 * deltaSegundos);
       aldeano.necesidades.hambre = Math.max(0, aldeano.necesidades.hambre - 5 * deltaSegundos);

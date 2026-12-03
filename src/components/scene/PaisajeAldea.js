@@ -7,9 +7,9 @@ export { ruido } from './paisajeRects';
 
 // El paisaje tiene miles de rectángulos. Antes cada uno era un nodo <Rect> y Skia los recorría todos
 // cada vez que la escena se redibujaba (en cada tick de 1 s): ~100 ms bloqueados por segundo.
-// Ahora se graban una sola vez por estación en un Picture y la escena dibuja un único nodo.
-function grabarPaisaje(estacion) {
-  const rectangulos = rectangulosPaisaje(estacion);
+// Ahora se graban una sola vez por estación (y aldea) en un Picture y la escena dibuja un único nodo.
+function grabarPaisaje(estacion, semilla) {
+  const rectangulos = rectangulosPaisaje(estacion, semilla);
   const limites = Skia.XYWHRect(AREA_PAISAJE.x0, AREA_PAISAJE.y0, AREA_PAISAJE.x1 - AREA_PAISAJE.x0, AREA_PAISAJE.y1 - AREA_PAISAJE.y0);
   return createPicture((canvas) => {
     const pintura = Skia.Paint();
@@ -20,7 +20,7 @@ function grabarPaisaje(estacion) {
   }, limites);
 }
 
-export const PaisajeAldea = memo(function PaisajeAldea({ estacion }) {
-  const imagen = useMemo(() => grabarPaisaje(estacion), [estacion]);
+export const PaisajeAldea = memo(function PaisajeAldea({ estacion, semilla = 0 }) {
+  const imagen = useMemo(() => grabarPaisaje(estacion, semilla), [estacion, semilla]);
   return <Picture picture={imagen} />;
 });

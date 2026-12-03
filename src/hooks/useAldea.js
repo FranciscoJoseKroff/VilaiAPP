@@ -353,6 +353,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       ultimoTickAldeanosRef.current = ahora;
       simularAldeanos(aldeanosStoreRef.current, {
         edificios: actual.edificios || [],
+        semilla: semillaDe(String(actual._id ?? actual.id ?? 'aldea')),
         recursos: actual.recursos || {},
         hora: actual.ciclo?.segundos || 0,
         eventos: { bestias: actual.eventoNocturno?.tipo === 'bestias' ? 1 : 0 },

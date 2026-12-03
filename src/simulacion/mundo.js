@@ -1,24 +1,25 @@
 import { ESTADOS_ALDEANO, TRABAJOS_ALDEANO } from './aldeanoEnums.js';
 import { asegurarAldeaVida } from '../game/cicloVida.js';
+import { MAPA, NIVEL_VISUAL_MAXIMO, posicionEnLote } from './trazado.js';
 
 export const PROFESIONES = ['lenador', 'granjero', 'minero', 'sin_oficio'];
 
 // Tamaño del mapa de la escena (coordenadas con y hacia arriba). PaisajeAldea lo reexporta.
-export const MAPA = { ancho: 760, alto: 360 };
+export { MAPA };
 
-// Dónde se dibuja un edificio (esquina superior izquierda). La usan el dibujo (PixelVillage) y la
-// simulación visual: antes cada una tenía su propio valor de respaldo y los aldeanos caminaban
-// a un punto vacío (x 240, y 300) en vez de al edificio. `indice` es su posición entre los edificios con tipoId.
-export function posicionEdificio(edificio, indice) {
-  return {
-    x: Number(edificio.x || 40 + (indice % 8) * 92),
-    y: Number(edificio.y || 100 + (indice % 3) * 90),
-  };
+// Dónde se dibuja un edificio (esquina superior izquierda, con y hacia arriba). La usan el dibujo
+// (PixelVillage) y la simulación visual. Sale del trazado procedural de la aldea (trazado.js), no de
+// los x/y guardados: esos se calculaban mal y desde el 7.º edificio quedaban fuera del mapa.
+// `indice` es su orden entre los edificios con tipoId; `semilla`, la de la aldea (semillaDe(_id)).
+export function posicionEdificio(edificio, indice, semilla = 0) {
+  const { x, y } = posicionEnLote(edificio.tipoId, indice, semilla);
+  return { x, y: MAPA.alto - y };
 }
 
-// Ancho y alto de la pared del edificio tal como se dibuja (crece con el nivel; la torre es angosta y alta).
+// Ancho y alto de la pared del edificio tal como se dibuja (crece con el nivel hasta NIVEL_VISUAL_MAXIMO,
+// para que quepa en su lote; la torre es angosta y alta).
 export function medidasEdificio(edificio) {
-  const nivel = Math.max(1, Number(edificio.nivel || 1));
+  const nivel = Math.min(NIVEL_VISUAL_MAXIMO, Math.max(1, Number(edificio.nivel || 1)));
   return edificio.tipoId === 'torreVigilancia' ? { ancho: 28, alto: 64 } : { ancho: 40 + nivel * 8, alto: 30 + nivel * 4 };
 }
 

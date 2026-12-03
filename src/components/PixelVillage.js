@@ -11,6 +11,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useCalidadGrafica } from '../context/CalidadGraficaContext';
 import { perfilCalidadGrafica } from '../game/calidadGrafica';
 import { useTemaTiempo } from '../hooks/useTemaTiempo';
+import { semillaDe } from '../game/tiempo';
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useDerivedValue, useSharedValue, withDecay, withSpring, withTiming } from 'react-native-reanimated';
 import { desplazamientoSacudida, duracionSacudida, suscribirSacudida } from '../game/sensacion';
 import {
@@ -135,8 +136,8 @@ function Emote({ tipo }) {
   );
 }
 
-function Edificio({ edificio, indice, animarEntrada, reducido }) {
-  const posicion = posicionEdificio(edificio, indice);
+function Edificio({ edificio, indice, semilla, animarEntrada, reducido }) {
+  const posicion = posicionEdificio(edificio, indice, semilla);
   const x = posicion.x;
   const y = MAPA.alto - posicion.y;
   const tipoId = edificio.tipoId;
@@ -273,6 +274,8 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   );
   const aldeanosEscena = aldeanos.slice(0, 30);
   const edificios = useMemo(() => (aldea?.edificios || []).filter((edificio) => edificio?.tipoId), [aldea?.edificios]);
+  // Semilla del trazado y del paisaje: cada aldea tiene su propio pueblo (src/simulacion/trazado.js).
+  const semilla = useMemo(() => semillaDe(String(aldea?._id ?? aldea?.id ?? 'aldea')), [aldea?._id, aldea?.id]);
 
   // ── Cámara (ver src/game/camara.js) ──
   // Vive en SharedValues del hilo de UI: arrastrar y pellizcar no re-renderizan React (antes cada
@@ -343,9 +346,9 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
 
   // Foco de la aldea: el centro de los edificios (no se mueven solos, a diferencia de los aldeanos).
   const foco = useMemo(() => focoDeEdificios(edificios.map((edificio, indice) => {
-    const p = posicionEdificio(edificio, indice);
+    const p = posicionEdificio(edificio, indice, semilla);
     return { x: p.x, y: MAPA.alto - p.y };
-  }), MAPA), [edificios]);
+  }), MAPA), [edificios, semilla]);
   const yaCentrada = useRef(false);
   useEffect(() => {
     if (marco.ancho === 0 || !siguiendo.get()) return;
@@ -531,8 +534,8 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, estiloSacudida]}>
       <Canvas style={StyleSheet.flatten(styles.canvas)}>
         <Group transform={transformacionMapa}>
-          <PaisajeAldea estacion={estacionPaisaje} />
-          {edificios.map((edificio, indice) => <Edificio key={firmaEdificio(edificio, indice)} edificio={edificio} indice={indice} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} />)}
+          <PaisajeAldea estacion={estacionPaisaje} semilla={semilla} />
+          {edificios.map((edificio, indice) => <Edificio key={firmaEdificio(edificio, indice)} edificio={edificio} indice={indice} semilla={semilla} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} />)}
           {aldeanosEscena.map((aldeano, indice) => <SpriteAldeano key={String(aldeano.id || indice)} aldeano={aldeano} indice={indice} ahora={ahora} seleccionado={String(aldeano.id) === seleccionId} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} />)}
           {particulas && !ahorroBateria && estacion === 'invierno' && perfilGrafico.coposNieve > 0
             ? Array.from({ length: perfilGrafico.coposNieve }, (_, indice) => {

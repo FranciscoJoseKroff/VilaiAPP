@@ -53,6 +53,10 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 ### Escena de la aldea
 - Escena pixel art con Skia: paisaje por estación, edificios y aldeanos, con avatares de DiceBear (`PixelVillage.js`).
+- **Aldea procedural** (skill *procedural-gen*; `src/simulacion/trazado.js`, con un barrido de 200 semillas en `trazado.test.js`): cada aldea tiene su propio pueblo, generado de forma determinista con la semilla de su `_id`.
+  - El mapa se divide en lotes que no tocan el camino. La semilla elige el lote del estanque y el orden en que se ocupan los demás: primero los cercanos al camino, así la aldea crece desde el cruce hacia afuera. En los lotes que sobran crecen árboles sueltos.
+  - La posición de cada edificio sale de su lote (no de los `x`/`y` guardados, que dejaban fuera del mapa a los edificios desde el 7.º). Para caber en su lote, el edificio crece con el nivel solo hasta el nivel 7.
+  - El paisaje también usa la semilla: estanque, árboles, flores y borde del bosque cambian por aldea, y el suelo usa ruido suave (*value noise*, 2 octavas) para formar praderas y zonas húmedas con forma.
 - **Cámara de la escena** (skill *camera-systems*; matemática en `src/game/camara.js`, con pruebas):
   - arrastrar con un dedo (con inercia al soltar), **pellizcar** con dos dedos y, en la web, la **rueda del mouse** o el touchpad; los botones + y − también la mueven;
   - el zoom (×1 a ×2,5) queda anclado: lo que está entre los dedos, bajo el puntero o en el centro (con los botones) no se corre;
@@ -64,7 +68,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
   - pequeño: los botones se encogen al presionarlos y vuelven con rebote; el anillo del aldeano seleccionado «salta»;
   - medio: un edificio nuevo o mejorado aparece con *squash and stretch* y polvo; un aldeano que llega entra con un «pop»; la ficha de un recurso late cuando sube de golpe;
   - grande: aceptar un evento que hace daño sacude la escena (pico ~4–6 px, 0,5 s, solo visual) y el edificio dañado da un destello rojo tenue; el cambio de edad suma una sacudida suave.
-- **Rendimiento:** el paisaje (~7.000 rectángulos) se graba una vez por estación en un `Picture` de Skia, así la escena no bloquea la app en cada tick (`scene/PaisajeAldea.js`, `scene/paisajeRects.js`).
+- **Rendimiento:** el paisaje (~7.000 rectángulos) se graba una vez por estación y aldea en un `Picture` de Skia, así la escena no bloquea la app en cada tick (`scene/PaisajeAldea.js`, `scene/paisajeRects.js`).
 
 ## 4. Tiempo, edades y eventos
 
