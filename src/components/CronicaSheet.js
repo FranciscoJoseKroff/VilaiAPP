@@ -3,12 +3,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../theme';
 import { AppIcon } from './icons';
 import { AvatarAldeano } from './AvatarAldeano';
+import { useEscapeWeb } from '../hooks/useEscapeWeb';
+import { cantidad } from '../game/format';
 
 const ICONOS = { evento: 'weather-lightning', construccion: 'hammer', edad: 'crown' };
 
 // Hoja inferior con la edad actual y la crónica completa (antes ocupaban la pantalla Aldea).
 export function CronicaSheet({ visible, onClose, edad, entradas }) {
   const insets = useSafeAreaInsets();
+  useEscapeWeb(visible, onClose);
   if (!visible) return null;
 
   return (
@@ -25,7 +28,7 @@ export function CronicaSheet({ visible, onClose, edad, entradas }) {
           </View>
 
           {edad ? (
-            <View style={styles.edad} accessible accessibilityLabel={`${edad.nombre}. Quedan ${edad.quedan} años. ${edad.descripcion}`}>
+            <View style={styles.edad} accessible accessibilityLabel={`${edad.nombre}. ${edad.quedan === 1 ? 'Queda' : 'Quedan'} ${cantidad(edad.quedan, 'año', 'años')}. ${edad.descripcion}`}>
               <View style={styles.edadFila}>
                 <AppIcon name={edad.icono || 'weather-partly-cloudy'} size={28} color={theme.colors.acento} />
                 <View style={styles.flex}>

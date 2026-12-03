@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Tabs, router, usePathname } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../theme';
 import { AppIcon } from '../../components/icons';
@@ -60,6 +60,8 @@ function LoadingVilai({ message, conexion }) {
 export default function TabsLayout() {
   const game = useGame();
   const pathname = usePathname();
+  // Con 4 pestañas en menos de 360 px, «Investigación» se cortaba («Investiga…»).
+  const etiquetaInvestigacion = useWindowDimensions().width < 360 ? 'Investigar' : 'Investigación';
   const [mostrarOnboarding, setMostrarOnboarding] = useState(false);
   const [onboardingComprobado, setOnboardingComprobado] = useState(false);
   const [mostrarMetas, setMostrarMetas] = useState(false);
@@ -206,7 +208,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="index" options={{ title: 'Aldea', tabBarIcon: ({ color }) => <AppIcon name="home-variant" size={20} color={color} /> }} />
         <Tabs.Screen name="aldeanos" options={{ title: 'Aldeanos', tabBarIcon: ({ color }) => <AppIcon name="account-group" size={20} color={color} /> }} />
         <Tabs.Screen name="construir" options={{ title: 'Construir', tabBarBadge: puedeConstruir ? '!' : undefined, tabBarBadgeStyle: styles.tabBadge, tabBarAccessibilityLabel: puedeConstruir ? 'Construir, hay edificios que puedes pagar' : 'Construir', tabBarIcon: ({ color }) => <AppIcon name="hammer-wrench" size={20} color={color} /> }} />
-        <Tabs.Screen name="investigacion" options={{ title: 'Investigación', tabBarBadge: puedeInvestigarAlgo ? '!' : undefined, tabBarBadgeStyle: styles.tabBadge, tabBarAccessibilityLabel: puedeInvestigarAlgo ? 'Investigación, hay investigaciones disponibles' : 'Investigación', tabBarIcon: ({ color }) => <AppIcon name={game.arbolDesbloqueado ? 'flask' : 'lock'} size={20} color={color} /> }} />
+        <Tabs.Screen name="investigacion" options={{ title: 'Investigación', tabBarLabel: etiquetaInvestigacion, tabBarBadge: puedeInvestigarAlgo ? '!' : undefined, tabBarBadgeStyle: styles.tabBadge, tabBarAccessibilityLabel: puedeInvestigarAlgo ? 'Investigación, hay investigaciones disponibles' : 'Investigación', tabBarIcon: ({ color }) => <AppIcon name={game.arbolDesbloqueado ? 'flask' : 'lock'} size={20} color={color} /> }} />
         {/* Ajustes se abre con el engranaje, no desde la barra. tabBarButton: () => null ocultaba el botón pero
             dejaba su espacio (un hueco a la derecha que cortaba los nombres); display: 'none' quita también ese
             espacio. No se usa href: null porque en esta versión deja la ruta /ajustes inaccesible. */}

@@ -39,7 +39,7 @@ export function biografiaDe(aldea, aldeano, catalogo = {}) {
   }
 
   const etapa = etapaVida(aldeano);
-  frases.push(`Hoy tiene ${edad} años y es ${NOMBRES_ETAPA[etapa].toLowerCase()}.`);
+  frases.push(`Hoy tiene ${edad} ${edad === 1 ? 'año' : 'años'} y es ${NOMBRES_ETAPA[etapa].toLowerCase()}.`);
 
   // Etapas vividas: solo entradas con su nombre exacto y desde que llegó, para no mezclar homónimos.
   const patronEtapa = new RegExp(`^${escaparRegex(nombre)} pasó de (\\S+) a (\\S+)\\.$`);

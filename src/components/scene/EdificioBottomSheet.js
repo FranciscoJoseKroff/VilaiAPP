@@ -4,9 +4,11 @@ import { useRouter } from 'expo-router';
 import { theme } from '../../../theme';
 import { AppIcon } from '../icons';
 import { describirEdificio } from '../../game/format';
+import { useEscapeWeb } from '../../hooks/useEscapeWeb';
 
 export function EdificioBottomSheet({ visible, edificio, catalogo, onClose }) {
   const router = useRouter();
+  useEscapeWeb(visible && Boolean(edificio), onClose);
   if (!visible || !edificio) return null;
 
   const informacion = catalogo?.tiposEdificio?.[edificio.tipoId] || {};

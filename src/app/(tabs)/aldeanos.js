@@ -1,8 +1,8 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../../theme';
 import { useGame } from '../../context/GameContext';
-import { aportePorOficio, razonPrincipal } from '../../game/format';
+import { aportePorOficio, cantidad, razonPrincipal } from '../../game/format';
 import { AppIcon } from '../../components/icons';
 import { useRouter } from 'expo-router';
 import PixelPanel from '../../components/pixel/PixelPanel';
@@ -13,6 +13,7 @@ import { EncabezadoPestana } from '../../components/EncabezadoPestana';
 import { FamiliaAldeano } from '../../components/FamiliaAldeano';
 import { BiografiaAldeano } from '../../components/BiografiaAldeano';
 import { CaracterAldeano } from '../../components/CaracterAldeano';
+import { useEscapeWeb } from '../../hooks/useEscapeWeb';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
 const TRABAJOS = {
@@ -73,7 +74,7 @@ const TarjetaAldeano = memo(function TarjetaAldeano({ aldeano, indice, indiceAld
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Abrir opciones de ${aldeano.nombre || 'aldeano'}. ${datosEtapaVida(aldeano).nombre}, ${Number(aldeano.edadAnios ?? aldeano.edad ?? 18)} años. ${trabajoActual}. ${razon}`}
+      accessibilityLabel={`Abrir opciones de ${aldeano.nombre || 'aldeano'}. ${datosEtapaVida(aldeano).nombre}, ${cantidad(Number(aldeano.edadAnios ?? aldeano.edad ?? 18), 'año', 'años')}. ${trabajoActual}. ${razon}`}
       accessibilityHint="Abre el oficio y los detalles del aldeano"
       hitSlop={8}
       style={styles.card}
@@ -91,7 +92,7 @@ const TarjetaAldeano = memo(function TarjetaAldeano({ aldeano, indice, indiceAld
         <Text style={styles.trait}>{nombreRasgo}</Text>
         <View style={styles.etapaVida}>
           <EtapaVidaIcon aldeano={aldeano} size={16} />
-          <Text style={styles.etapaTexto}>{datosEtapaVida(aldeano).nombre} · {Number(aldeano.edadAnios ?? aldeano.edad ?? 18)} años</Text>
+          <Text style={styles.etapaTexto}>{datosEtapaVida(aldeano).nombre} · {cantidad(Number(aldeano.edadAnios ?? aldeano.edad ?? 18), 'año', 'años')}</Text>
         </View>
         <View style={styles.currentJob}><AppIcon name={trabajo.icono} size={16} color={theme.colors.acento} /><Text style={styles.jobText}>{trabajoActual}</Text></View>
         <Text style={styles.reason} numberOfLines={1}>{razon}</Text>
@@ -124,13 +125,7 @@ export default function AldeanosTab() {
   const router = useRouter();
   const [filtro, setFiltro] = useState('todos');
   const [seleccionado, setSeleccionado] = useState(null);
-  // En web el Modal no se cierra con Escape por sí solo.
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !seleccionado) return undefined;
-    const alPresionar = (evento) => { if (evento.key === 'Escape') setSeleccionado(null); };
-    window.addEventListener('keydown', alPresionar);
-    return () => window.removeEventListener('keydown', alPresionar);
-  }, [seleccionado]);
+  useEscapeWeb(Boolean(seleccionado), () => setSeleccionado(null));
   const [opcionExpandida, setOpcionExpandida] = useState(null);
   const [cronicaAbierta, setCronicaAbierta] = useState(false);
   const aldeanos = game.aldea?.aldeanos || SIN_ALDEANOS;

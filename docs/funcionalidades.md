@@ -98,6 +98,8 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 - Sonido (8 efectos sintetizados) con **barra de volumen** de 0 a 100 % (tocar, arrastrar o botones − y +; ajustable con lector de pantalla), vibración (háptica), avisos, **reducir animaciones** y **calidad gráfica** (alta, media, baja o automática, con medición de FPS durante 5 s) (`BarraVolumen.js`, `src/servicios/sonidos.js`).
 - Áreas táctiles de 44 pt, texto de 16 sp, contraste AA y zonas seguras (`src/utils/accessibility.js`, `theme.js`).
+- En la web, **Escape cierra** las fichas, la crónica, las metas, el informe de ausencia y el tutorial (`useEscapeWeb.js`); el evento del año no, porque exige decidir.
+- Diseño probado a **320 px**: el HUD, los encabezados, la cinta de metas y la barra de pestañas no cortan su texto.
 - Pantalla de **Créditos** con las licencias de íconos, avatares y fuentes.
 - Política de privacidad pública (`public/privacidad.html`).
 
@@ -113,7 +115,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 - API REST con Express y Mongoose; esquema estricto y migraciones idempotentes para aldeas antiguas (`backend/src/utils/migracion*.js`).
 - **Antitrampas:** el servidor compara el guardado nuevo con el anterior (recursos, capacidad, años, logros y reliquias posibles); rechaza lo imposible o marca la aldea como sospechosa (`antiTrampas.js`).
-- `helmet`, CORS por lista, límites de peticiones (login, aldea por usuario, rutas públicas, chat, perfil y escenarios) y cuerpo JSON de hasta 1 MB.
+- `helmet`, CORS por lista, límites de peticiones (aldea por usuario, rutas públicas, chat, perfil y escenarios) y cuerpo JSON de hasta 1 MB. Los intentos fallidos de acceso se limitan por correo e IP (20 cada 15 min) y por IP (100), para que compañeros en la misma red no se bloqueen entre sí.
 - Secretos solo en variables de entorno; el servidor no arranca sin ellos.
 
 ## 12. Calidad y despliegue

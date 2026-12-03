@@ -54,7 +54,14 @@ async function main() {
     if (intento === 21) assert.strictEqual(respuesta.status, 429);
   }
   assert.strictEqual(estadoUltimoFallido, 429);
-  console.log('OK: /api/auth cuenta intentos fallidos y limita con 429');
+  // Otro compañero en la misma red (misma IP) no queda bloqueado por los errores del primero.
+  const otroDeLaMismaRed = await fetch(`${base}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ipAuth },
+    body: JSON.stringify({ email: 'otro@test.com', password: 'incorrecta' }),
+  });
+  assert.strictEqual(otroDeLaMismaRed.status, 401);
+  console.log('OK: /api/auth cuenta intentos fallidos y limita con 429 (por cuenta, sin bloquear a toda la red)');
 
   const loginExitoso = await fetch(`${base}/api/auth/login`, {
     method: 'POST',

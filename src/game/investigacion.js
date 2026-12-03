@@ -83,7 +83,7 @@ function puedeInvestigar(aldea, nodo) {
     (Number(aldea?.legado?.reliquias) || 0) - (Number(aldea?.legado?.reliquiasGastadas) || 0)
   );
   if (reliquiasDisponibles < costo.reliquias) {
-    return { ok: false, motivo: `Necesitas ${costo.reliquias} reliquias disponibles.` };
+    return { ok: false, motivo: `Necesitas ${costo.reliquias} ${costo.reliquias === 1 ? 'reliquia disponible' : 'reliquias disponibles'}.` };
   }
   return { ok: true, motivo: '' };
 }

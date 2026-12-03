@@ -14,6 +14,7 @@ import { armarInformeAusencia } from '../game/informeAusencia';
 import { VueloRecurso } from './VueloRecurso';
 import { ContadorAnimado } from './ContadorAnimado';
 import { CelebracionParticulas } from './CelebracionParticulas';
+import { useEscapeWeb } from '../hooks/useEscapeWeb';
 
 const LAST_ACTIVE_KEY = 'vilai_last_active';
 
@@ -267,6 +268,7 @@ function LineaInforme({ icono, color = theme.colors.acento, children }) {
 function OfflineModal({ visible, informe, catalogo, onRecoger }) {
   const insets = useSafeAreaInsets();
   const nombresLogros = new Map((catalogo?.logros || []).map((logro) => [logro.id, logro.nombre]));
+  useEscapeWeb(visible, onRecoger);
   const hayHechos = informe.evento || informe.reliquias.length || informe.investigaciones.length || informe.logros.length;
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onRecoger}>
@@ -295,7 +297,7 @@ function OfflineModal({ visible, informe, catalogo, onRecoger }) {
               {informe.reliquias.length === 1 ? <LineaInforme icono="diamond-stone">Año {informe.reliquias[0].anio}: {informe.reliquias[0].texto}.</LineaInforme> : null}
               {informe.reliquias.length > 1 ? (
                 <LineaInforme icono="diamond-stone">
-                  Se hallaron {informe.reliquias.length} reliquias entre las ruinas (años {informe.reliquias.map((c) => c.anio).join(', ')}).
+                  {informe.reliquias.length === 1 ? `Se halló 1 reliquia entre las ruinas (año ${informe.reliquias[0].anio}).` : `Se hallaron ${informe.reliquias.length} reliquias entre las ruinas (años ${informe.reliquias.map((c) => c.anio).join(', ')}).`}
                 </LineaInforme>
               ) : null}
               {informe.investigaciones.map((c, i) => <LineaInforme key={`i${i}`} icono="flask">Año {c.anio}: {c.texto}.</LineaInforme>)}

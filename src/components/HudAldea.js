@@ -6,6 +6,7 @@ import { FilaRecursos } from './FilaRecursos';
 import { estilosEncabezado } from './EncabezadoPestana';
 import PixelBar from './pixel/PixelBar';
 import { useDiagnostico } from '../diagnostico/useDiagnostico';
+import { cantidad } from '../game/format';
 
 // Barra fija de la pantalla Aldea: estación y año, accesos rápidos y recursos siempre visibles.
 // paddingRight deja libre el engranaje de ajustes, que (tabs)/_layout dibuja en posición absoluta.
@@ -18,7 +19,7 @@ export const HudAldea = memo(function HudAldea({ estacion, onCronica, onEstadist
         <View
           style={[styles.estacion, estacion.advertencia && styles.estacionAviso]}
           accessible
-          accessibilityLabel={`${estacion.titulo}, año ${estacion.anio}. Quedan ${estacion.restante} segundos${estacion.advertencia ? '. Se acerca el invierno' : ''}`}
+          accessibilityLabel={`${estacion.titulo}, año ${estacion.anio}. ${estacion.restante === 1 ? 'Queda' : 'Quedan'} ${cantidad(estacion.restante, 'segundo', 'segundos')}${estacion.advertencia ? '. Se acerca el invierno' : ''}`}
         >
           {/* En teléfonos angostos (<400 px) el recuadro mide ~70 px: no caben ícono, nombre y año («I…», «AÑ…»).
               Ahí va el año arriba y la barra con la nube de guardado abajo; la escena ya se tiñe según la
@@ -26,7 +27,8 @@ export const HudAldea = memo(function HudAldea({ estacion, onCronica, onEstadist
           {angosto ? null : <AppIcon name={estacion.icono} size={20} color={estacion.advertencia ? theme.colors.aviso : theme.colors.acento} />}
           {angosto ? (
             <View style={styles.estacionTexto}>
-              <Text style={styles.estacionAnio} numberOfLines={1}>AÑO {estacion.anio}</Text>
+              {/* Sin numberOfLines: a 320 px «AÑO 25» no cabe en una línea y pasa a dos en vez de cortarse. */}
+              <Text style={styles.estacionAnio}>AÑO {estacion.anio}</Text>
               <View style={styles.estacionFila}>
                 <View style={styles.flex}><PixelBar value={estacion.progreso} segments={8} continuous color={estacion.advertencia ? 'aviso' : 'acento'} height={10} /></View>
                 <EstadoGuardado />

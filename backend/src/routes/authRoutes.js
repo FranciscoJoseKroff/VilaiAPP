@@ -1,26 +1,37 @@
 const express = require('express');
-const { rateLimit } = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { registrar, iniciarSesion, obtenerPerfil, actualizarPerfil, verificarCorreo, reenviarVerificacion, iniciarSesionGoogle } = require('../controllers/authController');
 const requiereAutenticacion = require('../middleware/auth');
 
 const router = express.Router();
-const limiteFallidos = rateLimit({
+// Intentos fallidos (contraseña incorrecta, correo ya registrado, enlace inválido…). Antes había un solo
+// límite de 20 por IP: en la universidad los compañeros comparten IP pública, y los errores de unos pocos
+// bloqueaban el acceso de todo el curso. Ahora hay dos límites:
+// - por cuenta y red (correo + IP): quien se equivoca con su contraseña solo se bloquea a sí mismo;
+// - por IP, más alto: sigue frenando a quien pruebe muchos correos desde la misma red.
+const respuestaLimite = (req, res) => res.status(429).json({
+  error: 'Demasiados intentos de acceso fallidos. Espera quince minutos e inténtalo nuevamente.',
+});
+const opcionesFallidos = {
   windowMs: 15 * 60 * 1000,
-  limit: 20,
   skipSuccessfulRequests: true,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  handler: (req, res) => res.status(429).json({
-    error: 'Demasiados intentos de acceso fallidos. Espera quince minutos e inténtalo nuevamente.',
-  }),
+  handler: respuestaLimite,
+};
+const limiteFallidosPorIp = rateLimit({ ...opcionesFallidos, limit: 100 });
+const limiteFallidosPorCuenta = rateLimit({
+  ...opcionesFallidos,
+  limit: 20,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${String(req.body?.email || '').trim().toLowerCase()}`,
 });
 
-router.use(limiteFallidos);
+router.use(limiteFallidosPorIp, limiteFallidosPorCuenta);
 router.post('/registro', registrar);
 router.post('/login', iniciarSesion);
 router.post('/google', iniciarSesionGoogle);
 router.get('/perfil', requiereAutenticacion, obtenerPerfil);
-// Los enlaces fallidos cuentan para limiteFallidos: frena a quien intente adivinar tokens.
+// Los enlaces fallidos cuentan para los límites de fallidos: frena a quien intente adivinar tokens.
 router.get('/verificar', verificarCorreo);
 router.post('/reenviar-verificacion', requiereAutenticacion, reenviarVerificacion);
 const limitePerfilPorUsuario = rateLimit({

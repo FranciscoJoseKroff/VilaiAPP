@@ -7,7 +7,7 @@ import { AppIcon } from '../../components/icons';
 import NodoInvestigacion from '../../components/NodoInvestigacion';
 import InvestigacionBottomSheet from '../../components/InvestigacionBottomSheet';
 import { EncabezadoPestana } from '../../components/EncabezadoPestana';
-import { efectoDescripcion, formatearCosto, textoRequisito } from '../../game/format';
+import { cantidad, efectoDescripcion, formatearCosto, textoRequisito } from '../../game/format';
 import { costoDe, efectosActivos, nivelDe, puedeInvestigar } from '../../game/investigacion';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
@@ -140,7 +140,7 @@ function NodoEnRama({ nodo, aldea, sugerido, seleccionado, pulso, onSelect }) {
   const costo = costoDe(nodo, nivel);
   const costoTexto = [
     formatearCosto(costo.recursos),
-    costo.reliquias > 0 ? `${costo.reliquias} reliquias` : '',
+    costo.reliquias > 0 ? cantidad(costo.reliquias, 'reliquia', 'reliquias') : '',
   ].filter(Boolean).join(' · ') || 'sin costo';
   const nivelTexto = nodo.maxNivel == null ? `Nivel ${nivel}` : `Nivel ${nivel}/${nodo.maxNivel}`;
 

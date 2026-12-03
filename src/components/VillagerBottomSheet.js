@@ -1,5 +1,5 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { theme } from '../theme';
 import { AppIcon } from './icons';
@@ -10,6 +10,8 @@ import { EtapaVidaIcon, datosEtapaVida } from './EtapaVidaIcon';
 import { FamiliaAldeano } from './FamiliaAldeano';
 import { BiografiaAldeano } from './BiografiaAldeano';
 import { CaracterAldeano } from './CaracterAldeano';
+import { useEscapeWeb } from '../hooks/useEscapeWeb';
+import { cantidad } from '../game/format';
 
 const NOMBRES_PROFESION = { lenador: 'Leñador', granjero: 'Granjero', agricultor: 'Agricultor', minero: 'Minero', guardia: 'Guardia', sin_oficio: 'Sin oficio' };
 
@@ -27,12 +29,7 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
   }), []);
 
   // En web, Escape cierra la hoja (antes solo se cerraba arrastrándola hacia abajo).
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !aldeano) return undefined;
-    const alPresionar = (evento) => { if (evento.key === 'Escape') sheet.current?.close(); };
-    window.addEventListener('keydown', alPresionar);
-    return () => window.removeEventListener('keydown', alPresionar);
-  }, [aldeano]);
+  useEscapeWeb(Boolean(aldeano), () => sheet.current?.close());
 
   if (!aldeano) return null;
   const necesidades = aldeano.necesidades || {};
@@ -55,7 +52,7 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
           </Pressable>
         </View>
         {/* Etiqueta propia: sin ella el lector leía «19 años · · Sin oficio» (el ícono y la etapa quedaban fuera). */}
-        <Text style={styles.meta} accessibilityLabel={`${edad} años, ${datosEtapaVida(aldeano).nombre}, ${nombreProfesion}`}>{edad} años · <EtapaVidaIcon aldeano={aldeano} mostrarNombre /> · {nombreProfesion}</Text>
+        <Text style={styles.meta} accessibilityLabel={`${cantidad(edad, 'año', 'años')}, ${datosEtapaVida(aldeano).nombre}, ${nombreProfesion}`}>{cantidad(edad, 'año', 'años')} · <EtapaVidaIcon aldeano={aldeano} mostrarNombre /> · {nombreProfesion}</Text>
         {especialidad ? <Text style={styles.especialidad}>Especialidad: {especialidad}</Text> : null}
         <CaracterAldeano aldeano={aldeano} catalogo={catalogo} />
         <Text style={styles.activityTitle}>Ahora mismo</Text>

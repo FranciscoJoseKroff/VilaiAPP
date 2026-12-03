@@ -4,6 +4,7 @@ import { theme } from '../../theme';
 import { AppIcon } from './icons';
 import { useHapticsFeedback } from '../context/HapticsContext';
 import { useSonido } from '../servicios/sonidos';
+import { useEscapeWeb } from '../hooks/useEscapeWeb';
 
 function textoRecompensa(recompensa) {
   const partes = Object.entries(recompensa.recursos || {}).map(([recurso, cantidad]) => `+${cantidad} ${recurso}`);
@@ -24,6 +25,7 @@ export function PanelMetas({
 }) {
   const haptics = useHapticsFeedback();
   const sonido = useSonido();
+  useEscapeWeb(visible, onClose);
   const [expandida, setExpandida] = useState(false);
   const [reclamando, setReclamando] = useState(null);
   const [entrada] = useState(() => new Animated.Value(1));

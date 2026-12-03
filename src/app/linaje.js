@@ -7,14 +7,15 @@ import { arbolLinaje } from '../game/linaje';
 import { NOMBRES_ETAPA, etapaVida } from '../game/cicloVida';
 import { AvatarAldeano } from '../components/AvatarAldeano';
 import { AppIcon } from '../components/icons';
+import { cantidad } from '../game/format';
 export { ErrorPantalla as ErrorBoundary } from '../components/ErrorBoundaryGlobal';
 
 // Más allá de esta profundidad la sangría deja de crecer, para que no se aplaste en un teléfono.
 const SANGRIA_MAXIMA = 5;
 
 function detallePersona(persona) {
-  if (!persona.vivo) return `Murió el año ${persona.fallecioAnio}, a los ${persona.edadAnios} años`;
-  return `${persona.edadAnios} años · ${NOMBRES_ETAPA[etapaVida(persona)]}`;
+  if (!persona.vivo) return `Murió el año ${persona.fallecioAnio}, a los ${cantidad(persona.edadAnios, 'año', 'años')}`;
+  return `${cantidad(persona.edadAnios, 'año', 'años')} · ${NOMBRES_ETAPA[etapaVida(persona)]}`;
 }
 
 function Rama({ nodo, profundidad }) {

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../theme';
 import { AppIcon } from './icons';
+import { useEscapeWeb } from '../hooks/useEscapeWeb';
 
 const PASOS = [
   { icono: 'account-group', titulo: 'La aldea crece sola', texto: 'Los aldeanos llegan cuando juntan suficiente comida.' },
@@ -14,6 +15,8 @@ export function OnboardingModal({ visible, onClose }) {
   const [paso, setPaso] = useState(0);
   const actual = PASOS[paso];
   const terminar = async () => { await AsyncStorage.setItem('vilai_onboarding_visto', '1'); onClose(); };
+  // Escape equivale a «Saltar», igual que el botón Atrás de Android (onRequestClose).
+  useEscapeWeb(visible, terminar);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={terminar}>
       <View style={styles.overlay}><View style={styles.card}>

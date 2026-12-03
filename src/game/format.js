@@ -26,6 +26,11 @@ const NOMBRES_EVENTOS = {
   bestias: 'bestias', helada: 'heladas', recaudador: 'recaudadores', incendio: 'incendios',
 };
 
+// «1 año», «2 años»: el número con la palabra en singular o plural.
+export function cantidad(numero, singular, plural) {
+  return `${numero} ${Number(numero) === 1 ? singular : plural}`;
+}
+
 function numeroBonito(valor) {
   return Number((Number(valor) || 0).toFixed(2)).toString().replace('.', ',');
 }

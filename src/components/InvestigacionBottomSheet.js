@@ -6,6 +6,7 @@ import { AppIcon } from './icons';
 import { CostChips } from './CostChips';
 import PixelPanel from './pixel/PixelPanel';
 import PixelButton from './pixel/PixelButton';
+import { useEscapeWeb } from '../hooks/useEscapeWeb';
 
 function requisitosDelNodo(nodo, aldea) {
   const tecnologias = (nodo.requiere || []).map((requisito) => ({
@@ -41,6 +42,7 @@ export default function InvestigacionBottomSheet({
   onClose,
   onInvestigar,
 }) {
+  useEscapeWeb(visible && Boolean(nodo && aldea), onClose);
   if (!nodo || !aldea) return null;
 
   const nivel = nivelDe(aldea, nodo.id);
