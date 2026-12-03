@@ -24,7 +24,7 @@ const BUILDING_ICONS = {
   observatorio: 'telescope',
   almacen: 'warehouse',
   barraca: 'shield-home',
-  taberna: 'beer-stein',
+  taberna: 'beerStein', // id del catálogo GAME_ICONS (antes 'beer-stein': la taberna salía sin ícono)
   biblioteca: 'bookshelf',
   torreVigilancia: 'watchtower',
 };

@@ -27,7 +27,7 @@ export function EventoModal({ evento, tipo, recursos, puedeDefender, onDefender,
     ? 'Daño en granjas y hornos.'
     : tipo === 'bestias'
       ? 'Daño en edificios y posible pérdida de integridad.'
-      : `Pérdida de hasta ${evento.perdidaMadera || 15} madera.`;
+      : `Pérdida de hasta ${evento.perdidaMadera || 15} de madera.`;
 
   return (
     <Modal visible={visible} transparent animationType="fade">

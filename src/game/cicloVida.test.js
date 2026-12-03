@@ -310,3 +310,28 @@ test('nombreLibre no repite el nombre de alguien vivo y solo numera si se agotan
   assert.equal(nombreLibre(0, [...NOMBRES_NACIMIENTO]), `${NOMBRES_NACIMIENTO[0]} 2`);
   assert.equal(nombreLibre(0.999, [NOMBRES_NACIMIENTO.at(-1)]), NOMBRES_NACIMIENTO[0]);
 });
+
+test('un forastero no toma el nombre de alguien que murió hace poco (front y servidor iguales)', () => {
+  let repeticiones = 0;
+  for (let semilla = 0; semilla < 200; semilla += 1) {
+    // Un anciano que muere este año y dos adultos: llega 1 forastero para mantener 3 aldeanos.
+    const aldea = asegurarAldeaVida({
+      _id: `nombres-${semilla}`,
+      ciclo: { dia: 40, segundos: 0 },
+      recursos: { comida: 0 },
+      poblacionMaxima: 3,
+      aldeanos: [
+        { _id: 'viejo', nombre: 'Elena', edadAnios: 82, esperanza: 62, trabajo: 'libre' },
+        { _id: 'a', nombre: 'Gaspar', edadAnios: 30, esperanza: 80, trabajo: 'libre' },
+        { _id: 'b', nombre: 'Paz', edadAnios: 30, esperanza: 80, trabajo: 'libre' },
+      ],
+    });
+    const siguiente = avanzarAnioVida(aldea);
+    assert.deepEqual(siguiente, cicloVidaBackend.avanzarAnioVida(aldea));
+    const recientes = siguiente.difuntos.map((difunto) => difunto.nombre);
+    assert.ok(recientes.includes('Elena'), 'el anciano debía morir');
+    const llegados = siguiente.aldeanos.filter((aldeano) => !['Gaspar', 'Paz'].includes(aldeano.nombre));
+    if (llegados.some((aldeano) => recientes.includes(aldeano.nombre))) repeticiones += 1;
+  }
+  assert.equal(repeticiones, 0);
+});

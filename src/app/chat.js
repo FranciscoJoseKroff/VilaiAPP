@@ -207,6 +207,13 @@ export default function ChatScreen() {
                 multiline
                 accessibilityLabel="Mensaje para el chat"
                 onSubmitEditing={enviar}
+                // En la web, un campo multilínea no envía con Enter (agregaba un salto de línea):
+                // Enter envía y Shift+Enter hace el salto, como en cualquier chat.
+                onKeyPress={(evento) => {
+                  if (Platform.OS !== 'web' || evento.nativeEvent.key !== 'Enter' || evento.nativeEvent.shiftKey) return;
+                  evento.preventDefault();
+                  enviar();
+                }}
               />
               <Text style={styles.contador}>{caracteres}/{MAX_CARACTERES}</Text>
             </View>

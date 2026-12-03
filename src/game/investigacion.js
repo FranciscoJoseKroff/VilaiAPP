@@ -43,16 +43,13 @@ function requisitosCumplidos(aldea, nodo) {
   return { ok: faltantes.length === 0, faltantes };
 }
 
-function redondearADecima(valor) {
-  return Math.round((valor + Number.EPSILON * Math.abs(valor)) * 10) / 10;
-}
-
 function costoDe(nodo, nivelActual = 0) {
   if (!nodo) return { recursos: {}, reliquias: 0 };
   const nivel = Math.max(0, Number(nivelActual) || 0);
   const factor = Math.pow(Number(nodo.factorCosto) || 1, nivel);
   const recursos = Object.fromEntries(Object.entries(nodo.costoBase || {}).map(([recurso, cantidad]) => (
-    [recurso, redondearADecima(Number(cantidad) * factor)]
+    // Enteros hacia arriba, como los costos de construir: en pantalla salía «Costo · 102.4 madera».
+    [recurso, Math.ceil(Number(cantidad) * factor - 1e-9)]
   )));
   return { recursos, reliquias: Math.max(0, Number(nodo.costoReliquias) || 0) };
 }

@@ -43,7 +43,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 ### Ciclo de vida, linaje y biografía
 - Etapas niño (hasta los 6 años), adulto y anciano (desde los 50); esperanza de vida de 62 a 82 años.
 - **Nacimientos** (25 % de probabilidad al año, deterministas) y **muertes**; los niños consumen comida. Se guardan los últimos 200 difuntos (`cicloVida.js`).
-- **Nombres:** banco de 40 nombres; un aldeano nuevo nunca repite el nombre de alguien vivo (`nombreLibre`, igual en front y servidor).
+- **Nombres:** banco de 40 nombres; un aldeano nuevo no repite el nombre de alguien vivo ni de quien murió en los últimos 5 años (`nombreLibre`, igual en front y servidor).
 - **Crónica de los aldeanos** en la pestaña Aldeanos: llegadas, nacimientos, muertes y cambios de etapa, con su año.
 - **Linaje:** árbol familiar con padres, hijos y fallecidos (pantalla `src/app/linaje.js`).
 - **Biografía:** texto generado sin azar ni LLM a partir de sus datos, su especialidad, su carácter (y de qué padre lo heredó), su familia y la crónica (`src/game/biografia.js`).
@@ -91,7 +91,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 ## 8. Social
 
-- **Chat global en tiempo real:** Socket.IO solo avisa; enviar, reportar y moderar pasan por la API. Límite de 1 mensaje cada 3 s, filtro de groserías, reportes, y moderadores que pueden ocultar, restaurar y silenciar. Nunca se muestra el correo (`chatController.js`, `tiempoReal.js`, `src/app/chat.js`).
+- **Chat global en tiempo real:** Socket.IO solo avisa; enviar, reportar y moderar pasan por la API. En la web, Enter envía y Shift+Enter hace un salto de línea. Límite de 1 mensaje cada 3 s, filtro de groserías, reportes, y moderadores que pueden ocultar, restaurar y silenciar. Nunca se muestra el correo (`chatController.js`, `tiempoReal.js`, `src/app/chat.js`).
 - **Ranking** por años, reliquias o población. Solo aparecen quienes lo activaron; excluye aldeas de demostración y sospechosas; caché de 30 s (`rankingController.js`, `src/app/ranking.js`).
 
 ## 9. Ajustes y accesibilidad

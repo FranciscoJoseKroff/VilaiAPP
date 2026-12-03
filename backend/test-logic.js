@@ -109,6 +109,8 @@ async function correrTests() {
   const nodosArbol = Object.fromEntries(ARBOL_INVESTIGACION.map((nodo) => [nodo.id, nodo]));
   assert.deepStrictEqual(costoDe(nodosArbol.herramientas, 0), { recursos: { madera: 40, comida: 25 }, reliquias: 0 });
   assert.deepStrictEqual(costoDe(nodosArbol.herramientas, 1), { recursos: { madera: 64, comida: 40 }, reliquias: 0 });
+  // 40 × 1,6² = 102,4 → 103: los costos de investigación son enteros, redondeados hacia arriba.
+  assert.deepStrictEqual(costoDe(nodosArbol.herramientas, 2), { recursos: { madera: 103, comida: 64 }, reliquias: 0 });
   assert.deepStrictEqual(costoDe(nodosArbol.metalurgia, 0), { recursos: { madera: 60, hierro: 30, pan: 10 }, reliquias: 0 });
   assert.deepStrictEqual(costoDe(nodosArbol.planosAntiguos, 0), { recursos: {}, reliquias: 2 });
   const metalurgiaSinEdificios = requisitosCumplidos({ edificios: [] }, nodosArbol.metalurgia);

@@ -26,6 +26,18 @@ const NOMBRES_NACIMIENTO = Object.freeze([
   'Elena', 'Nicolás', 'Paz', 'Andrés', 'Olivia',
 ]);
 
+// Nombres que no conviene repetir: los de los vivos y los de quienes murieron hace poco. Si un anciano
+// muere y el mismo año llega un forastero con su nombre, la crónica y el linaje parecen la misma persona.
+const ANIOS_SIN_REPETIR_NOMBRE = 5;
+function nombresOcupados(aldea, anio) {
+  return [
+    ...(aldea.aldeanos || []).map((aldeano) => aldeano.nombre),
+    ...(aldea.difuntos || [])
+      .filter((difunto) => Number(difunto.fallecioAnio) >= anio - ANIOS_SIN_REPETIR_NOMBRE)
+      .map((difunto) => difunto.nombre),
+  ];
+}
+
 // Nombre para un aldeano nuevo: parte de una posición del banco (azar en [0, 1), determinista) y toma el
 // primero que no use nadie vivo. Antes eran 10 nombres con sufijo («Lucas 2») y se repetían enseguida.
 // Solo si los 40 están ocupados se agrega un número.
@@ -230,7 +242,7 @@ function avanzarAnioVida(aldea, opciones = {}) {
       : RASGOS_NACIMIENTO[
         Math.floor(aleatorio(semilla, `nacimiento:rasgo:${anio}`) * RASGOS_NACIMIENTO.length)
       ];
-    const nombre = nombreLibre(aleatorio(semilla, `nacimiento:nombre:${anio}`), resultado.aldeanos.map((aldeano) => aldeano.nombre));
+    const nombre = nombreLibre(aleatorio(semilla, `nacimiento:nombre:${anio}`), nombresOcupados(resultado, anio));
     const id = `nacimiento-${anio}`;
     const recienNacido = {
       id,
@@ -270,7 +282,7 @@ function avanzarAnioVida(aldea, opciones = {}) {
     const llegadasNecesarias = 3 - resultado.aldeanos.length;
     for (let indice = 0; indice < llegadasNecesarias; indice += 1) {
       const identidad = `forastero-${anio}-${indice}`;
-      const nombre = nombreLibre(aleatorio(semilla, `forastero:nombre:${anio}:${indice}`), resultado.aldeanos.map((aldeano) => aldeano.nombre));
+      const nombre = nombreLibre(aleatorio(semilla, `forastero:nombre:${anio}:${indice}`), nombresOcupados(resultado, anio));
       const rasgo = RASGOS_NACIMIENTO[
         Math.floor(aleatorio(semilla, `forastero:rasgo:${anio}:${indice}`) * RASGOS_NACIMIENTO.length)
       ];

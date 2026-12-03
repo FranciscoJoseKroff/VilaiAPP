@@ -55,7 +55,7 @@ function NodoInvestigacion({
     return () => animacion.stop();
   }, [movimientoReducido, pulso, valorPulso]);
 
-  const etiquetaAccesible = `${nodo.nombre}, nivel ${nivelTexto}, ${configEstado.label}, costo ${costoTexto || 'sin costo'}${sugerido ? ', sugerido' : ''}`;
+  const etiquetaAccesible = `${nodo.nombre}, ${nivelTexto}, ${configEstado.label}, costo ${costoTexto || 'sin costo'}${sugerido ? ', sugerido' : ''}`;
 
   return (
     <View style={styles.wrapper}>
