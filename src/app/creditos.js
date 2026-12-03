@@ -38,6 +38,7 @@ export default function CreditosScreen() {
       <CreditosCategoria titulo="Fuentes" elementos={CREDITOS.fuentes} />
       <CreditosCategoria titulo="Bibliotecas" elementos={CREDITOS.bibliotecas} />
       <CreditosCategoria titulo="Avatares" elementos={CREDITOS.avatares} />
+      <CreditosCategoria titulo="Efectos visuales" elementos={CREDITOS.efectos} />
       <CreditosCategoria titulo="Audio" elementos={CREDITOS.audio} />
     </ScrollView>
   );

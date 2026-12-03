@@ -33,6 +33,10 @@ export const CREDITOS = {
   avatares: [
     { nombre: 'DiceBear Pixel Art', autor: 'Florian Körner', licencia: 'Diseño CC0 1.0; código MIT', url: 'https://www.dicebear.com/styles/pixel-art/' },
   ],
+  efectos: [
+    { nombre: 'pixelfx (polvo, destello y mariposa, recoloreados)', autor: 'Patch y Hugo Duprez', licencia: 'MIT', url: 'https://github.com/patch-gg/pixelfx' },
+    { nombre: 'Pixel art VFX de Sprite Fusion (base de pixelfx)', autor: 'Hugo Duprez', licencia: 'MIT', url: 'https://www.spritefusion.com/pixel-art-vfx' },
+  ],
   audio: [
     { nombre: 'Efectos sintetizados para Vilai', autor: 'Francisco José Kroff Inzunza', licencia: 'MIT', url: 'https://github.com/FranciscoJoseKroff/VilaiAPP/blob/main/scripts/generar-sonidos.mjs' },
   ],

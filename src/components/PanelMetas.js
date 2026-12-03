@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../theme';
 import { AppIcon } from './icons';
 import { useHapticsFeedback } from '../context/HapticsContext';
 import { useSonido } from '../servicios/sonidos';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
+import { celebrarEnEscena } from '../game/sensacion';
 
 function textoRecompensa(recompensa) {
   const partes = Object.entries(recompensa.recursos || {}).map(([recurso, cantidad]) => `+${cantidad} ${recurso}`);
@@ -26,6 +27,13 @@ export function PanelMetas({
   const haptics = useHapticsFeedback();
   const sonido = useSonido();
   useEscapeWeb(visible, onClose);
+  // El panel tapa la escena: el destello dorado (pixelfx) se guarda y sale al cerrarlo, sobre la aldea.
+  const celebracionPendiente = useRef(false);
+  useEffect(() => {
+    if (visible || !celebracionPendiente.current) return;
+    celebracionPendiente.current = false;
+    celebrarEnEscena();
+  }, [visible]);
   const [expandida, setExpandida] = useState(false);
   const [reclamando, setReclamando] = useState(null);
   const [entrada] = useState(() => new Animated.Value(1));
@@ -46,6 +54,7 @@ export function PanelMetas({
       onReclamar(id);
       haptics.success();
       sonido.reproducir('reclamar');
+      celebracionPendiente.current = true;
       setReclamando(null);
     });
   }

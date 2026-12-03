@@ -4,9 +4,12 @@ import { GestureDetector, useCompetingGestures, usePanGesture, usePinchGesture, 
 import { Canvas, Circle, Group, Rect } from '@shopify/react-native-skia';
 import { aldeanosStore } from '../simulacion/villagerStore';
 import { medidasEdificio, posicionEdificio } from '../simulacion/mundo';
-import { VIVIENDA, mapaDe, nivelExpansion, viviendasDe } from '../simulacion/trazado';
+import { VIVIENDA, generarTrazado, mapaDe, nivelExpansion, viviendasDe } from '../simulacion/trazado';
 import { theme } from '../../theme';
 import { ParticulasAmbiente } from './scene/ParticulasAmbiente';
+import { SpriteEfecto, useHojasEfectos } from './scene/SpriteEfecto';
+import { EFECTOS } from '../data/efectos';
+import { duracionEfectoMs } from '../game/efectosSprite';
 import { MAPA, PaisajeAldea } from './scene/PaisajeAldea';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useCalidadGrafica } from '../context/CalidadGraficaContext';
@@ -15,8 +18,8 @@ import { useTemaTiempo } from '../hooks/useTemaTiempo';
 import { semillaDe } from '../game/tiempo';
 import { climaDe } from '../game/clima';
 import { detallesFachada, rectangulosTejado, variacionEdificio } from '../game/variacionEdificio';
-import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useDerivedValue, useSharedValue, withDecay, withSpring, withTiming } from 'react-native-reanimated';
-import { desplazamientoSacudida, duracionSacudida, suscribirSacudida } from '../game/sensacion';
+import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useDerivedValue, useSharedValue, withDecay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import { desplazamientoSacudida, duracionSacudida, suscribirCelebracion, suscribirSacudida } from '../game/sensacion';
 import {
   acotarCamara, acotarZoom, aPantalla as aPantallaCamara, camaraCentradaEn, DURACION_CAMARA_MS, DURACION_ZOOM_MS,
   focoDeEdificios, limitesCamara, zoomAnclado, ZOOM_MAXIMO, ZOOM_MINIMO,
@@ -100,20 +103,17 @@ function SpriteAldeano({ aldeano, indice, ahora, seleccionado, animarEntrada, re
   );
 }
 
-// Seis motas de polvo que salen de la base de un edificio recién construido o mejorado.
 // Tres franjas de niebla a distintas alturas (porcentajes del marco) y transparencias.
 const NIEBLA = [
   { top: '12%', height: '18%', opacity: 0.22 },
   { top: '42%', height: '22%', opacity: 0.28 },
   { top: '72%', height: '16%', opacity: 0.2 },
 ];
-const MOTAS_POLVO = [[-14, 6], [-9, 12], [-4, 15], [4, 15], [9, 12], [14, 6]];
-function Mota({ x, y, dx, dy, progreso }) {
-  const cx = useDerivedValue(() => x + dx * progreso.value);
-  const cy = useDerivedValue(() => y - dy * progreso.value);
-  const opacidad = useDerivedValue(() => (progreso.value >= 1 ? 0 : 0.7 * (1 - progreso.value)));
-  return <Rect x={cx} y={cy} width={3} height={3} color="#d9c9a3" opacity={opacidad} />;
-}
+// Duraciones de los efectos de pixelfx (src/data/efectos.js, generado por scripts/generar-efectos.mjs).
+const DURACION_POLVO = duracionEfectoMs(EFECTOS.polvo);
+const DURACION_DESTELLO = duracionEfectoMs(EFECTOS.destello);
+const DURACION_MARIPOSA = duracionEfectoMs(EFECTOS.mariposa);
+const LINEAL = { easing: Easing.linear };
 
 function Emote({ tipo }) {
   let color = '#f2ca52';
@@ -145,7 +145,7 @@ function Emote({ tipo }) {
   );
 }
 
-function Edificio({ edificio, indice, semilla, animarEntrada, reducido }) {
+function Edificio({ edificio, indice, semilla, animarEntrada, reducido, hojaPolvo }) {
   const posicion = posicionEdificio(edificio, indice, semilla);
   const x = posicion.x;
   const y = MAPA.alto - posicion.y;
@@ -181,7 +181,7 @@ function Edificio({ edificio, indice, semilla, animarEntrada, reducido }) {
   useEffect(() => {
     if (pop.get() < 1) {
       pop.set(withSpring(1, RESORTE_POP));
-      polvo.set(withTiming(1, { duration: 450 }));
+      polvo.set(withTiming(1, { duration: DURACION_POLVO, ...LINEAL }));
     }
   }, [pop, polvo]);
   useEffect(() => {
@@ -192,7 +192,7 @@ function Edificio({ edificio, indice, semilla, animarEntrada, reducido }) {
       pop.set(0.6);
       pop.set(withSpring(1, RESORTE_POP));
       polvo.set(0);
-      polvo.set(withTiming(1, { duration: 450 }));
+      polvo.set(withTiming(1, { duration: DURACION_POLVO, ...LINEAL }));
     }
     // Daño: un solo destello rojo tenue (muy por debajo del límite de 3 destellos por segundo).
     if (integridad < previo.integridad) {
@@ -253,7 +253,8 @@ function Edificio({ edificio, indice, semilla, animarEntrada, reducido }) {
       ) : null}
       <Rect x={x} y={y + 2} width={ancho} height={alto + 8} color={theme.colors.peligro} opacity={destello} />
       </Group>
-      {MOTAS_POLVO.map(([dx, dy], i) => <Mota key={i} x={baseX - 1} y={baseY - 3} dx={dx} dy={dy} progreso={polvo} />)}
+      {/* Nube de polvo de pixelfx (spawn/poof) que se apoya en la base del edificio. */}
+      <SpriteEfecto id="polvo" imagen={hojaPolvo} x={baseX} y={baseY} progreso={polvo} />
     </Group>
   );
 }
@@ -325,6 +326,8 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   const nivel = nivelExpansion(poblacion);
   const mapa = useMemo(() => mapaDe(nivel), [nivel]);
   const viviendas = useMemo(() => viviendasDe(semilla, poblacion), [semilla, poblacion]);
+  // Efectos de pixelfx: las hojas se cargan una vez para toda la escena.
+  const hojas = useHojasEfectos();
 
   // ── Cámara (ver src/game/camara.js) ──
   // Vive en SharedValues del hilo de UI: arrastrar y pellizcar no re-renderizan React (antes cada
@@ -348,6 +351,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   // Destino de la animación en curso: dos toques rápidos en + suman dos pasos, no uno.
   const objetivo = useRef(null);
   useEffect(() => { reducidoCompartido.set(!animacionEscena); }, [animacionEscena, reducidoCompartido]);
+
 
   // Lo que se dibuja siempre pasa por acotarCamara: aunque una animación de zoom y otra de
   // desplazamiento vayan a destiempo, la vista nunca muestra lo que hay fuera del mapa.
@@ -395,6 +399,21 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       if (terminado) runOnJS(sincronizarVista)();
     }));
   }, [animacionEscena, sincronizarVista]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Destello dorado al reclamar una meta o desbloquear un logro: aparece en el centro de lo que se ve.
+  // Centro de la pantalla en el mapa: la inversa de transformacionMapa con el punto (ancho/2, alto/2).
+  const destelloProgreso = useSharedValue(1);
+  const destelloX = useSharedValue(0);
+  const destelloY = useSharedValue(0);
+  useEffect(() => suscribirCelebracion(() => {
+    if (!animacionEscena) return;
+    const { x, y, escala } = camaraVisible.get();
+    destelloX.set(mapaCompartido.get().ancho / 2 - x / escala);
+    // El pivote del destello está en su base: se baja un poco para que el anillo quede centrado.
+    destelloY.set(MAPA.alto / 2 - y / escala + 40);
+    destelloProgreso.set(0);
+    destelloProgreso.set(withTiming(1, { duration: DURACION_DESTELLO, ...LINEAL }));
+  }), [animacionEscena]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Foco de la aldea: el centro de los edificios (no se mueven solos, a diferencia de los aldeanos).
   const foco = useMemo(() => focoDeEdificios(edificios.map((edificio, indice) => {
@@ -567,6 +586,22 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   // Clima visual de esta estación de este año (src/game/clima.js). No afecta la producción.
   const clima = climaDe(semilla, Number(aldea?.ciclo?.dia || 1), estacion).id;
   const estacionPaisaje = estacion === 'otoño' ? 'otono' : estacion;
+  // Mariposas de pixelfx en primavera y verano: una junto a la granja (o al centro de la aldea) y otra
+  // junto al estanque. Solo visual; no aparecen con «Reducir animaciones» ni en ahorro de batería.
+  const conMariposas = (estacion === 'primavera' || estacion === 'verano') && animacionEscena && !ahorroBateria && particulas;
+  const mariposas = useMemo(() => {
+    const granja = edificios.findIndex((edificio) => edificio.tipoId === 'granja');
+    const cerca = granja >= 0 ? posicionEdificio(edificios[granja], granja, semilla) : { x: foco.x, y: MAPA.alto - foco.y };
+    const { estanque } = generarTrazado(semilla);
+    return [{ x: cerca.x + 20, y: MAPA.alto - cerca.y - 20, desfase: 0 }, { x: estanque.x, y: estanque.y - 26, desfase: 0.5 }];
+  }, [edificios, semilla, foco]);
+  const vueloMariposas = useSharedValue(0);
+  useEffect(() => {
+    if (!conMariposas) return undefined;
+    vueloMariposas.set(0);
+    vueloMariposas.set(withRepeat(withTiming(1, { duration: DURACION_MARIPOSA, ...LINEAL }), -1));
+    return () => cancelAnimation(vueloMariposas);
+  }, [conMariposas, vueloMariposas]);
   // Mapa → pantalla con la copia de React. Es la misma fórmula que mueve el dibujo de Skia.
   const escalaVista = ESCALA_ESCENA * vista.zoom;
   const camaraVista = acotarCamara(vista, marco, mapa, escalaVista);
@@ -589,9 +624,11 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       <Canvas style={StyleSheet.flatten(styles.canvas)}>
         <Group transform={transformacionMapa}>
           <PaisajeAldea estacion={estacionPaisaje} semilla={semilla} nivel={nivel} />
-          {edificios.map((edificio, indice) => <Edificio key={firmaEdificio(edificio, indice)} edificio={edificio} indice={indice} semilla={semilla} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} />)}
+          {edificios.map((edificio, indice) => <Edificio key={firmaEdificio(edificio, indice)} edificio={edificio} indice={indice} semilla={semilla} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} hojaPolvo={hojas.polvo} />)}
           {viviendas.map((vivienda) => <Vivienda key={vivienda.id} vivienda={vivienda} semilla={semilla} />)}
           {aldeanosEscena.map((aldeano, indice) => <SpriteAldeano key={String(aldeano.id || indice)} aldeano={aldeano} indice={indice} ahora={ahora} seleccionado={String(aldeano.id) === seleccionId} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} />)}
+          {conMariposas ? mariposas.map((m, i) => <SpriteEfecto key={`mariposa-${i}`} id="mariposa" imagen={hojas.mariposa} x={m.x} y={m.y} progreso={vueloMariposas} desfase={m.desfase} />) : null}
+          <SpriteEfecto id="destello" imagen={hojas.destello} x={destelloX} y={destelloY} progreso={destelloProgreso} />
           {particulas && !ahorroBateria && estacion === 'invierno' && perfilGrafico.coposNieve > 0
             ? Array.from({ length: perfilGrafico.coposNieve }, (_, indice) => {
               const size = indice % 2 === 0 ? 3 : 4;

@@ -68,6 +68,11 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
   - la vista nunca muestra lo que hay fuera del mapa;
   - la cámara sigue el centro de los edificios (antes seguía el promedio de los aldeanos y temblaba sola); al tocar un aldeano va hacia él con una transición de 0,35 s que no depende de los FPS; **doble toque** vuelve a la vista inicial;
   - corre en el hilo de UI (Reanimated y Gesture Handler): mover la vista no vuelve a dibujar la pantalla; con «Reducir animaciones» los cambios son cortes directos, sin transición ni inercia.
+- **Efectos pixel art de pixelfx** (librería MIT de Patch y Hugo Duprez, https://github.com/patch-gg/pixelfx): tres sprite sheets recoloreados con la paleta de `theme.js`, generados por `scripts/generar-efectos.mjs` (necesita el repositorio clonado en `~/pixelfx` o en `PIXELFX_DIR`) en `assets/efectos/` (unos 200 KB en total), con sus medidas en `src/data/efectos.js`. Se dibujan en Skia con `scene/SpriteEfecto.js`: la hoja se recorta al cuadro que toca, que sale de un valor de Reanimated (no re-renderiza la pantalla), y se escala sin suavizar. La matemática de los cuadros está en `src/game/efectosSprite.js`, con pruebas.
+  - **Polvo** al construir o mejorar un edificio (antes, seis motas): una nube de tierra con estrellitas en la base del edificio.
+  - **Destello dorado** al reclamar una meta (sale al cerrar el panel, para que se vea sobre la aldea) o al desbloquear un logro, en el centro de lo que se ve.
+  - **Mariposas** en primavera y verano: una junto a la granja y otra junto al estanque.
+  - No aparecen con «Reducir animaciones»; las mariposas tampoco con el ahorro de batería ni sin partículas.
 - **Simulación visual** (no se guarda ni afecta la producción): los trabajadores caminan a su edificio y se paran en puestos distintos frente a la puerta; los que no tienen trabajo pasean; descansan en la «noche» corta (los últimos 15 s del año) y se ven trabajando al llegar a su puesto (`src/simulacion/`).
 - **Sensación de juego** (skill *game-feel*), por niveles y con «Reducir animaciones» respetado (`src/game/sensacion.js`):
   - pequeño: los botones se encogen al presionarlos y vuelven con rebote; el anillo del aldeano seleccionado «salta»;

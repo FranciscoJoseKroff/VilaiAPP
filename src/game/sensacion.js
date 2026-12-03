@@ -38,6 +38,16 @@ export function suscribirSacudida(oyente) {
   return () => oyentes.delete(oyente);
 }
 
+// Mismo canal para el destello dorado de pixelfx (reclamar una meta, desbloquear un logro).
+const oyentesCelebracion = new Set();
+export function celebrarEnEscena() {
+  oyentesCelebracion.forEach((oyente) => oyente());
+}
+export function suscribirCelebracion(oyente) {
+  oyentesCelebracion.add(oyente);
+  return () => oyentesCelebracion.delete(oyente);
+}
+
 // La ficha de un recurso «late» con una subida de golpe (recompensa, informe de ausencia),
 // no con la producción normal de cada segundo.
 export function esSubidaNotoria(anterior, actual, tasaPorSegundo) {

@@ -15,7 +15,7 @@ import { VueloRecurso } from './VueloRecurso';
 import { ContadorAnimado } from './ContadorAnimado';
 import { CelebracionParticulas } from './CelebracionParticulas';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
-import { sacudirEscena, TRAUMA } from '../game/sensacion';
+import { celebrarEnEscena, sacudirEscena, TRAUMA } from '../game/sensacion';
 import { nivelExpansion } from '../simulacion/trazado';
 
 const LAST_ACTIVE_KEY = 'vilai_last_active';
@@ -67,6 +67,7 @@ export function GameFeedback({ enPausa = false }) {
       sonido.reproducir('edad nueva');
     });
     if (notificar.length) {
+      celebrarEnEscena();
       setTimeout(() => setCelebracion(true), 0);
     }
   }, [game.aldea?.logros, game.catalogo?.logros, game.resumenOffline?.logrosDesbloqueados, game.resumenOffline?.segundosAusente, toast, haptics, sonido]);
