@@ -31,6 +31,8 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
   const [mensaje, setMensaje] = useState('');
   const [progresoInactivo, setProgresoInactivo] = useState(null);
   const [resumenTiempo, setResumenTiempo] = useState(null);
+  // true mientras la aldea actual es un escenario y el servidor guarda la aldea real para volver a ella.
+  const [tieneRespaldo, setTieneRespaldo] = useState(false);
   const [resumenOffline, setResumenOffline] = useState(null);
   const aldeaRef = useRef(null);
   const catalogoRef = useRef(null);
@@ -76,8 +78,9 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     const temporizadorCarga = setTimeout(iniciarCarga, 0);
     let activo = true;
     conReintentos(() => apiFetch('/aldea', { token }), { alEstado: (estado) => activo && setConexionAldea(estado), cancelado: () => !activo })
-      .then(({ aldea: aldeaCargada, progresoInactivo, resumenTiempo, resumenOffline }) => {
+      .then(({ aldea: aldeaCargada, progresoInactivo, resumenTiempo, resumenOffline, tieneRespaldo: respaldo }) => {
         aplicarAldeaDelServidor(aldeaCargada);
+        setTieneRespaldo(Boolean(respaldo));
         setResumenTiempo(resumenTiempo || null);
         setResumenOffline(resumenOffline || null);
         const ganancias = Object.entries(progresoInactivo || {});
@@ -165,11 +168,12 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       while (guardadosEnCursoRef.current > 0) {
         await new Promise((resolve) => setTimeout(resolve, 25));
       }
-      const { aldea: aldeaEscenario } = await apiFetch('/aldea/escenario', {
+      const { aldea: aldeaEscenario, tieneRespaldo: respaldo } = await apiFetch('/aldea/escenario', {
         method: 'POST',
         token,
         body: { escenario },
       });
+      setTieneRespaldo(Boolean(respaldo));
       aldeaRef.current = aldeaEscenario;
       setAldea(aldeaEscenario);
       return aldeaEscenario;
@@ -178,6 +182,24 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       escenarioEnCursoRef.current = false;
     }
   }, [token]);
+
+  // «Volver a mi aldea»: el servidor reemplaza el escenario por la aldea real guardada.
+  const restaurarAldea = useCallback(async () => {
+    escenarioEnCursoRef.current = true;
+    try {
+      while (guardadosEnCursoRef.current > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      const { aldea: aldeaReal } = await apiFetch('/aldea/restaurar', { method: 'POST', token, body: {} });
+      aplicarAldeaDelServidor(aldeaReal);
+      setTieneRespaldo(false);
+      setError('');
+      return aldeaReal;
+    } finally {
+      hayGuardadoPendiente.current = false;
+      escenarioEnCursoRef.current = false;
+    }
+  }, [token, aplicarAldeaDelServidor]);
 
   const importarPartida = useCallback(async (partida) => {
     const { aldea: aldeaImportada } = await apiFetch('/aldea/importar', {
@@ -399,6 +421,6 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     aldea, setAldea, aldeaRef, catalogo, setCatalogo, catalogoRef, costosMejora, setCostosMejora,
     cargandoAldea, conexion: conexionAldea || conexionCatalogo, hayGuardadoPendiente, error, setError, mensaje, setMensaje, progresoInactivo,
     setProgresoInactivo, resumenTiempo, setResumenTiempo, resumenOffline, setResumenOffline, guardar,
-    aplicarEscenario, importarPartida, marcarDemo, siguienteEstacion, forzarCambioEdad, dispararEventoAnual,
+    aplicarEscenario, restaurarAldea, tieneRespaldo, importarPartida, marcarDemo, siguienteEstacion, forzarCambioEdad, dispararEventoAnual,
   };
 }

@@ -1,7 +1,7 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const requiereAutenticacion = require('../middleware/auth');
-const { obtenerAldea, guardarAldea, aplicarEscenario, marcarAldeaDemo, importarAldea } = require('../controllers/villageController');
+const { obtenerAldea, guardarAldea, aplicarEscenario, marcarAldeaDemo, importarAldea, restaurarAldea } = require('../controllers/villageController');
 
 const router = express.Router();
 const limiteEscenariosPorUsuario = rateLimit({
@@ -28,6 +28,8 @@ const limitePorUsuario = rateLimit({
 router.use(requiereAutenticacion);
 router.use(limitePorUsuario);
 router.post('/escenario', limiteEscenariosPorUsuario, aplicarEscenario);
+// Sin el límite de escenarios: volver a la aldea real nunca debe quedar bloqueado.
+router.post('/restaurar', restaurarAldea);
 router.post('/marca-demo', marcarAldeaDemo);
 router.post('/importar', importarAldea);
 router.get('/', obtenerAldea);

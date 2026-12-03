@@ -598,6 +598,33 @@ async function main() {
   assert.strictEqual(await migrarEstadisticas(Aldea), 0);
   console.log('OK: migración de estadísticas inicializa los datos legacy y es idempotente');
 
+  // Respaldo de escenarios: un compañero cargó un escenario y perdió su aldea real.
+  const regRespaldo = await post('/api/auth/registro', { email: 'respaldo@test.com', password: '123456', nombre: 'Respaldo' });
+  const tokenRespaldo = regRespaldo.body.token;
+  const aldeaReal = (await get('/api/aldea', tokenRespaldo)).body;
+  assert.strictEqual(aldeaReal.tieneRespaldo, false);
+  assert.strictEqual((await post('/api/aldea/restaurar', {}, tokenRespaldo)).status, 404);
+  assert.strictEqual((await post('/api/aldea/escenario', { escenario: 'aldea-viva' }, tokenRespaldo)).status, 200);
+  // Un segundo escenario no pisa el respaldo: se sigue guardando la aldea real, no la del primer escenario.
+  assert.strictEqual((await post('/api/aldea/escenario', { escenario: 'invierno-helada' }, tokenRespaldo)).status, 200);
+  const enEscenario = (await get('/api/aldea', tokenRespaldo)).body;
+  assert.strictEqual(enEscenario.tieneRespaldo, true);
+  assert.strictEqual(enEscenario.aldea.ciclo.dia, 58);
+  const restaurada = await post('/api/aldea/restaurar', {}, tokenRespaldo);
+  assert.strictEqual(restaurada.status, 200);
+  assert.strictEqual(restaurada.body.aldea._id, aldeaReal.aldea._id);
+  assert.strictEqual(restaurada.body.aldea.ciclo.dia, aldeaReal.aldea.ciclo.dia);
+  assert.strictEqual(restaurada.body.aldea.aldeanos.length, aldeaReal.aldea.aldeanos.length);
+  assert.strictEqual(restaurada.body.aldea.edificios.length, aldeaReal.aldea.edificios.length);
+  assert.notStrictEqual(restaurada.body.aldea.marcaDemo, true);
+  const despues = (await get('/api/aldea', tokenRespaldo)).body;
+  assert.strictEqual(despues.tieneRespaldo, false);
+  assert.strictEqual(despues.aldea.ciclo.dia, aldeaReal.aldea.ciclo.dia);
+  // Se puede seguir jugando: un guardado normal de la aldea restaurada pasa el antitrampas.
+  assert.strictEqual((await put('/api/aldea', despues.aldea, tokenRespaldo)).status, 200);
+  assert.strictEqual((await post('/api/aldea/restaurar', {}, tokenRespaldo)).status, 404);
+  console.log('OK: un escenario guarda la aldea real y «volver a mi aldea» la restaura (y se puede seguir jugando)');
+
   console.log('\nTODOS LOS TESTS END-TO-END (HTTP real + Mongo en memoria) PASARON ✅');
   await mongod.stop();
   process.exit(0);

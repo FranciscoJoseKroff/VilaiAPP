@@ -54,6 +54,9 @@ const { aplicarProgresoInactivo } = require('./src/utils/offlineProgress');
 const requiereAutenticacion = require('./src/middleware/auth');
 const Usuario = require('./src/models/User');
 const Aldea = require('./src/models/Village');
+const RespaldoAldea = require('./src/models/RespaldoAldea');
+// Sin base de datos en estas pruebas: obtenerAldea consulta si hay respaldo de escenario.
+RespaldoAldea.exists = async () => null;
 const authController = require('./src/controllers/authController');
 const villageController = require('./src/controllers/villageController');
 

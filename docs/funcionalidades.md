@@ -105,7 +105,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 ## 10. Herramientas para presentar y depurar
 
-- **Escenarios de demostración** (Ajustes → «Para presentaciones»): *aldea viva*, *invierno con helada* y *cambio de edad*. Reemplazan la aldea y la marcan como demo para que no entre al ranking (`backend/src/utils/escenarios.js`).
+- **Escenarios de demostración** (Ajustes → «Para presentaciones», visible solo con el modo demo o mientras hay un escenario cargado): *aldea viva*, *invierno con helada* y *cambio de edad*. Antes de cargar el primero, el servidor guarda la aldea real (colección `respaldos`); **«Volver a mi aldea»** la restaura tal como estaba (`POST /api/aldea/restaurar`). Las aldeas de escenario se marcan como demo y no entran al ranking (`backend/src/utils/escenarios.js`, `models/RespaldoAldea.js`).
 - **Modo de demostración** oculto: se activa tocando 5 veces la versión en Ajustes.
 - **Copia de partida:** exportar la aldea como JSON (descarga en la web, portapapeles en el teléfono), sin campos privados. La opción de importar se quitó de la app; la ruta `POST /api/aldea/importar` sigue en el servidor por la regla de API aditiva (`HerramientasPartida.js`, `copiaPartida.js`).
 - **Panel de diagnóstico:** últimos errores, respuestas de la API, fallos de red y último guardado, copiable como texto (`src/diagnostico/`, `DiagnosticoPanel.js`).

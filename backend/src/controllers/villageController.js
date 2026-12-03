@@ -1,4 +1,5 @@
 const Aldea = require('../models/Village');
+const RespaldoAldea = require('../models/RespaldoAldea');
 const mongoose = require('mongoose');
 const { crearAldeaPorDefecto, MADERA_INICIAL, LOGROS, calcularCapacidades } = require('../utils/villageDefaults');
 const { aplicarProgresoInactivo } = require('../utils/offlineProgress');
@@ -60,7 +61,9 @@ async function obtenerAldea(req, res) {
     delete aldeaPublica.sospechosa;
     delete aldeaPublica.poblacionRanking;
     delete aldeaPublica.anclaAntiTrampas;
-    res.json({ aldea: aldeaPublica, progresoInactivo, resumenTiempo, resumenOffline });
+    // tieneRespaldo: la aldea actual es un escenario y se puede volver a la real (campo nuevo, API aditiva).
+    const tieneRespaldo = Boolean(await RespaldoAldea.exists({ usuario: req.usuarioId }));
+    res.json({ aldea: aldeaPublica, progresoInactivo, resumenTiempo, resumenOffline, tieneRespaldo });
   } catch (error) {
     res.status(500).json({ error: 'Error al obtener la aldea', detalle: error.message });
   }
@@ -170,6 +173,18 @@ async function aplicarEscenario(req, res) {
   }
 
   try {
+    // Antes de reemplazarla, se guarda la aldea real. Si ya hay un respaldo, la aldea actual es otro
+    // escenario: se conserva el respaldo existente ($setOnInsert) para no perder la aldea original.
+    const actual = await Aldea.findOne({ usuario: req.usuarioId })
+      .select(`+poblacionRanking +sospechosa ${CAMPOS_ANCLA}`)
+      .lean();
+    if (actual) {
+      await RespaldoAldea.updateOne(
+        { usuario: req.usuarioId },
+        { $setOnInsert: { usuario: req.usuarioId, aldea: actual } },
+        { upsert: true }
+      );
+    }
     const crearEscenario = ESCENARIOS[nombre];
     const datos = crearEscenario(req.usuarioId);
     datos.marcaDemo = true;
@@ -182,7 +197,7 @@ async function aplicarEscenario(req, res) {
       { ...datos, aldeanos: asegurarAldeaVida(datos).aldeanos },
       { new: true, upsert: true, runValidators: true }
     );
-    return res.json({ aldea });
+    return res.json({ aldea, tieneRespaldo: Boolean(actual) });
   } catch (error) {
     if (error instanceof mongoose.Error.ValidationError) {
       console.error('Error de validación al aplicar un escenario:', error.message);
@@ -251,4 +266,35 @@ async function importarAldea(req, res) {
   }
 }
 
-module.exports = { obtenerAldea, guardarAldea, aplicarEscenario, marcarAldeaDemo, importarAldea };
+// POST /api/aldea/restaurar — vuelve a la aldea real guardada antes del primer escenario.
+async function restaurarAldea(req, res) {
+  try {
+    const respaldo = await RespaldoAldea.findOne({ usuario: req.usuarioId }).lean();
+    if (!respaldo) return res.status(404).json({ error: 'No hay una aldea guardada a la que volver.' });
+    const { _id, __v, createdAt, updatedAt, ...datos } = respaldo.aldea;
+    const ahora = new Date();
+    // El tiempo jugado en el escenario no cuenta como ausencia: la aldea sigue donde quedó.
+    datos.ultimoGuardado = ahora;
+    datos.anclaAntiTrampas = { cicloDia: Number(datos.ciclo?.dia || 1), inicio: ahora };
+    const aldea = await Aldea.findOneAndReplace(
+      { usuario: req.usuarioId },
+      { ...datos, usuario: req.usuarioId },
+      { new: true, upsert: true, runValidators: true }
+    );
+    await RespaldoAldea.deleteOne({ usuario: req.usuarioId });
+    const aldeaPublica = aldea.toObject();
+    delete aldeaPublica.sospechosa;
+    delete aldeaPublica.poblacionRanking;
+    delete aldeaPublica.anclaAntiTrampas;
+    return res.json({ aldea: aldeaPublica, tieneRespaldo: false });
+  } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError || error instanceof mongoose.Error.CastError) {
+      console.error('Error de validación al restaurar la aldea:', error.message);
+      return res.status(400).json({ error: 'La aldea guardada no es válida', detalle: error.message });
+    }
+    console.error('Error al restaurar la aldea:', error.message);
+    return res.status(500).json({ error: 'No se pudo volver a tu aldea.' });
+  }
+}
+
+module.exports = { obtenerAldea, guardarAldea, aplicarEscenario, marcarAldeaDemo, importarAldea, restaurarAldea };

@@ -185,6 +185,20 @@ export default function AjustesScreen() {
     }
   };
 
+  const volverAMiAldea = async () => {
+    if (aplicandoEscenario) return;
+    setAplicandoEscenario(true);
+    setErrorEscenario('');
+    try {
+      await game.restaurarAldea();
+      router.replace('/');
+    } catch (error) {
+      setErrorEscenario(error.message || 'No se pudo volver a tu aldea.');
+    } finally {
+      setAplicandoEscenario(false);
+    }
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text accessibilityRole="header" style={styles.title}>Ajustes</Text>
@@ -348,8 +362,25 @@ export default function AjustesScreen() {
         {calidadGrafica.error ? <Text accessibilityRole="alert" style={styles.scenarioError}>{calidadGrafica.error}</Text> : null}
       </View>
 
+      {/* Solo con el modo demo (5 toques en la versión) o si ya hay una aldea de demostración cargada.
+          Antes la veía cualquier jugador, y un compañero reemplazó su aldea sin querer. */}
+      {game.modoDemo || game.tieneRespaldo ? (
       <View style={styles.presentations}>
         <Text style={styles.sectionTitle}>Para presentaciones</Text>
+        {game.tieneRespaldo ? (
+          <View style={[styles.card, styles.correoCard]}>
+            <Text style={styles.label}>Estás en una aldea de demostración</Text>
+            <Text style={styles.detail}>Tu aldea real está guardada tal como la dejaste.</Text>
+            <Pressable
+              accessibilityRole="button"
+              disabled={aplicandoEscenario}
+              style={[styles.profileButton, aplicandoEscenario && styles.disabled]}
+              onPress={volverAMiAldea}
+            >
+              <Text style={styles.profileButtonText}>{aplicandoEscenario ? 'Volviendo…' : 'Volver a mi aldea'}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <Text style={styles.detail}>Carga una aldea preparada para mostrar el juego.</Text>
         {ESCENARIOS_PRESENTACION.map((escenario) => (
           <View key={escenario.id} style={styles.card}>
@@ -369,7 +400,7 @@ export default function AjustesScreen() {
             </Pressable>
             {escenarioPendiente === escenario.id ? (
               <View style={styles.confirmation}>
-                <Text style={styles.confirmationText}>Esto reemplaza tu aldea actual.</Text>
+                <Text style={styles.confirmationText}>{game.tieneRespaldo ? 'Cambia la aldea de demostración; tu aldea real sigue guardada.' : 'Tu aldea se guarda y podrás volver a ella desde aquí con «Volver a mi aldea».'}</Text>
                 <View style={styles.confirmationActions}>
                   <Pressable
                     accessibilityRole="button"
@@ -394,6 +425,7 @@ export default function AjustesScreen() {
         ))}
         {errorEscenario ? <Text accessibilityRole="alert" style={styles.scenarioError}>{errorEscenario}</Text> : null}
       </View>
+      ) : null}
 
       <View>
         <Text style={styles.sectionTitle}>Diagnóstico</Text>

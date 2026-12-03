@@ -129,7 +129,7 @@ npx expo-doctor && npx expo lint
 - **Límites extra:** chat (1 mensaje cada 3 s, 120 consultas y 20 reportes por minuto por usuario), ranking, perfil (el apodo se cambia una vez al día) y escenarios, todos por usuario.
 - **Rutas:**
   - Auth: `POST /api/auth/registro`, `POST /api/auth/login`, `POST /api/auth/google`, `GET` y `PATCH /api/auth/perfil`, `GET /api/auth/verificar`, `POST /api/auth/reenviar-verificacion`.
-  - Aldea: `GET` y `PUT /api/aldea`, `POST /api/aldea/escenario`, `POST /api/aldea/marca-demo`, `POST /api/aldea/importar`.
+  - Aldea: `GET` y `PUT /api/aldea`, `POST /api/aldea/escenario` (guarda antes la aldea real), `POST /api/aldea/restaurar` (vuelve a ella), `POST /api/aldea/marca-demo`, `POST /api/aldea/importar`.
   - Catálogo: `GET /api/catalogo`, `GET /api/catalogo/:tipoId/mejora/:nivelActual`.
   - Chat: `GET` y `POST /api/chat`, `POST /api/chat/:id/reportar`; solo moderadores: `DELETE /api/chat/:id`, `POST /api/chat/:id/restaurar`, `POST /api/chat/silenciar/:usuarioId`.
   - Otras: `GET /api/ranking`, `GET /api/salud`.
