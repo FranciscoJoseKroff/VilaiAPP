@@ -10,7 +10,8 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useCalidadGrafica } from '../context/CalidadGraficaContext';
 import { perfilCalidadGrafica } from '../game/calidadGrafica';
 import { useTemaTiempo } from '../hooks/useTemaTiempo';
-import Animated from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { desplazamientoSacudida, duracionSacudida, suscribirSacudida } from '../game/sensacion';
 
 // Escala fija: un aldeano (23 unidades) mide unos 26 pt; el paisaje rellena lo que el mapa no cubre.
 const ESCALA_ESCENA = 1.15;
@@ -26,7 +27,22 @@ function firmaEdificio(edificio, indice) {
   return String(edificio._id || `${edificio.tipoId || 'edificio'}-${edificio.x || 0}-${edificio.y || 0}-${indice}`);
 }
 
-function SpriteAldeano({ aldeano, indice, ahora, seleccionado }) {
+// «Sensación de juego»: resortes con un poco de rebote (vuelven a 1 pasando un poco de largo).
+const RESORTE_POP = { damping: 9, stiffness: 260 };
+
+function SpriteAldeano({ aldeano, indice, ahora, seleccionado, animarEntrada, reducido }) {
+  // Pop al llegar (solo si aparece con la escena ya abierta) y anillo de selección que «salta».
+  const pop = useSharedValue(animarEntrada && !reducido ? 0 : 1);
+  const radioAnillo = useSharedValue(12);
+  useEffect(() => {
+    if (pop.get() < 1) pop.set(withSpring(1, RESORTE_POP));
+  }, [pop]);
+  useEffect(() => {
+    if (!seleccionado || reducido) return;
+    radioAnillo.set(5);
+    radioAnillo.set(withSpring(12, RESORTE_POP));
+  }, [seleccionado, reducido, radioAnillo]);
+  const transformacionPop = useDerivedValue(() => [{ scale: pop.value }]);
   const posicion = aldeano.posicion || { x: 240, y: 300 };
   const x = Number(posicion.x || 0);
   const y = MAPA.alto - Number(posicion.y || 0);
@@ -47,8 +63,9 @@ function SpriteAldeano({ aldeano, indice, ahora, seleccionado }) {
     // Espejo en el lugar: tras scaleX(-1) se corre -12 (el ancho del sprite) para que siga ocupando x..x+12.
     <Group transform={[{ translateX: x }, { translateY: y }, { scaleX: escala }, { translateX: direccion < 0 ? -12 : 0 }]}>
       {seleccionado ? (
-        <Circle cx={4} cy={25} r={12} color="#e7b85c" style="stroke" strokeWidth={2} />
+        <Circle cx={4} cy={25} r={radioAnillo} color="#e7b85c" style="stroke" strokeWidth={2} />
       ) : null}
+      <Group origin={{ x: 6, y: 23 }} transform={transformacionPop}>
       <Rect x={-2} y={18} width={10 + frame * 2} height={2} color="#5d3f2a" opacity={0.45} />
       {durmiendo ? (
         <>
@@ -69,8 +86,18 @@ function SpriteAldeano({ aldeano, indice, ahora, seleccionado }) {
       )}
       {cargaVisible ? <Rect x={2} y={-8} width={8} height={5} color="#9b6738" /> : null}
       {aldeano.emote ? <Emote tipo={aldeano.emote} /> : null}
+      </Group>
     </Group>
   );
+}
+
+// Seis motas de polvo que salen de la base de un edificio recién construido o mejorado.
+const MOTAS_POLVO = [[-14, 6], [-9, 12], [-4, 15], [4, 15], [9, 12], [14, 6]];
+function Mota({ x, y, dx, dy, progreso }) {
+  const cx = useDerivedValue(() => x + dx * progreso.value);
+  const cy = useDerivedValue(() => y - dy * progreso.value);
+  const opacidad = useDerivedValue(() => (progreso.value >= 1 ? 0 : 0.7 * (1 - progreso.value)));
+  return <Rect x={cx} y={cy} width={3} height={3} color="#d9c9a3" opacity={opacidad} />;
 }
 
 function Emote({ tipo }) {
@@ -103,7 +130,7 @@ function Emote({ tipo }) {
   );
 }
 
-function Edificio({ edificio, indice }) {
+function Edificio({ edificio, indice, animarEntrada, reducido }) {
   const posicion = posicionEdificio(edificio, indice);
   const x = posicion.x;
   const y = MAPA.alto - posicion.y;
@@ -121,8 +148,44 @@ function Edificio({ edificio, indice }) {
     torreVigilancia: [theme.colors.maderaEnvejecida, theme.colors.castañoOscuro],
   };
   const [pared, techo] = colores[tipoId] || colores.casa;
+  const nivel = Number(edificio.nivel || 1);
+  const integridad = Number(edificio.integridad ?? 100);
+
+  // Squash & stretch al construir o subir de nivel: se aplasta, se estira y se asienta en su base.
+  // `pop` va de 0,6 a 1 con rebote; el ancho hace lo contrario para conservar el "volumen".
+  const pop = useSharedValue(animarEntrada && !reducido ? 0.6 : 1);
+  const polvo = useSharedValue(animarEntrada && !reducido ? 0 : 1);
+  const destello = useSharedValue(0);
+  const anterior = useRef({ nivel, integridad });
+  useEffect(() => {
+    if (pop.get() < 1) {
+      pop.set(withSpring(1, RESORTE_POP));
+      polvo.set(withTiming(1, { duration: 450 }));
+    }
+  }, [pop, polvo]);
+  useEffect(() => {
+    const previo = anterior.current;
+    anterior.current = { nivel, integridad };
+    if (reducido) return;
+    if (nivel > previo.nivel) {
+      pop.set(0.6);
+      pop.set(withSpring(1, RESORTE_POP));
+      polvo.set(0);
+      polvo.set(withTiming(1, { duration: 450 }));
+    }
+    // Daño: un solo destello rojo tenue (muy por debajo del límite de 3 destellos por segundo).
+    if (integridad < previo.integridad) {
+      destello.set(0.45);
+      destello.set(withTiming(0, { duration: 380 }));
+    }
+  }, [nivel, integridad, reducido, pop, polvo, destello]);
+  const transformacionPop = useDerivedValue(() => [{ scaleY: pop.value }, { scaleX: 2 - pop.value }]);
+  const baseX = x + ancho / 2;
+  const baseY = y + 10 + alto;
+
   return (
     <Group>
+      <Group origin={{ x: baseX, y: baseY }} transform={transformacionPop}>
       <Rect x={x - 4} y={y + 30} width={ancho + 8} height={5} color="#3f5a32" opacity={0.55} />
       <Rect x={x} y={y + 10} width={ancho} height={alto} color={completo ? pared : '#9a7654'} />
       {torre ? (
@@ -159,6 +222,9 @@ function Edificio({ edificio, indice }) {
           <Rect x={x + 17} y={y + 29} width={5} height={6} color={theme.colors.coral} />
         </>
       ) : null}
+      <Rect x={x} y={y + 2} width={ancho} height={alto + 8} color={theme.colors.peligro} opacity={destello} />
+      </Group>
+      {MOTAS_POLVO.map(([dx, dy], i) => <Mota key={i} x={baseX - 1} y={baseY - 3} dx={dx} dy={dy} progreso={polvo} />)}
     </Group>
   );
 }
@@ -172,10 +238,34 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
   const [pan, setPan] = useState(null);
   const [marco, setMarco] = useState({ ancho: 0, alto: 0 });
   const ultimoToque = useRef(0);
+  // Lo que ya estaba al abrir la escena no rebota; solo lo que aparece después (construir, llegar).
+  const [escenaLista, setEscenaLista] = useState(false);
+  useEffect(() => {
+    const temporizador = setTimeout(() => setEscenaLista(true), 1500);
+    return () => clearTimeout(temporizador);
+  }, []);
   const seleccionId = String(aldeanoSeleccionadoId || '');
   const movimientoReducido = useReducedMotion();
   const { calidad } = useCalidadGrafica();
   const perfilGrafico = perfilCalidadGrafica(calidad, movimientoReducido);
+  // Sacudida (solo visual): mueve el contenedor del dibujo, no a los aldeanos ni la simulación.
+  // El trauma baja a 0 y un reloj avanza en el mismo tiempo; sin bucle por cuadro cuando está quieta.
+  const trauma = useSharedValue(0);
+  const reloj = useSharedValue(0);
+  const animacionEscena = perfilGrafico.animacionEscena;
+  useEffect(() => suscribirSacudida((cantidad) => {
+    if (!animacionEscena) return;
+    const nuevo = Math.min(1, trauma.get() + cantidad);
+    const duracion = duracionSacudida(nuevo);
+    trauma.set(nuevo);
+    trauma.set(withTiming(0, { duration: duracion, easing: Easing.linear }));
+    reloj.set(0);
+    reloj.set(withTiming(duracion / 1000, { duration: duracion, easing: Easing.linear }));
+  }), [animacionEscena, trauma, reloj]);
+  const estiloSacudida = useAnimatedStyle(() => {
+    const { x, y } = desplazamientoSacudida(trauma.value, reloj.value);
+    return { transform: [{ translateX: x }, { translateY: y }] };
+  });
   const temaTiempo = useTemaTiempo();
   const aldeanos = useSyncExternalStore(
     perfilGrafico.animacionEscena ? aldeanosStore.subscribe : noSuscribirse,
@@ -274,11 +364,12 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
       }}
       {...panResponder.panHandlers}
     >
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, estiloSacudida]}>
       <Canvas style={StyleSheet.flatten(styles.canvas)}>
         <Group transform={transformacionMapa}>
           <PaisajeAldea estacion={estacionPaisaje} />
-          {edificios.map((edificio, indice) => <Edificio key={firmaEdificio(edificio, indice)} edificio={edificio} indice={indice} />)}
-          {aldeanosEscena.map((aldeano, indice) => <SpriteAldeano key={String(aldeano.id || indice)} aldeano={aldeano} indice={indice} ahora={ahora} seleccionado={String(aldeano.id) === seleccionId} />)}
+          {edificios.map((edificio, indice) => <Edificio key={firmaEdificio(edificio, indice)} edificio={edificio} indice={indice} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} />)}
+          {aldeanosEscena.map((aldeano, indice) => <SpriteAldeano key={String(aldeano.id || indice)} aldeano={aldeano} indice={indice} ahora={ahora} seleccionado={String(aldeano.id) === seleccionId} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} />)}
           {particulas && !ahorroBateria && estacion === 'invierno' && perfilGrafico.coposNieve > 0
             ? Array.from({ length: perfilGrafico.coposNieve }, (_, indice) => {
               const size = indice % 2 === 0 ? 3 : 4;
@@ -288,6 +379,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
         </Group>
         {noche ? <Rect x={0} y={0} width={marco.ancho} height={marco.alto} color="#182b4a" opacity={0.48} /> : null}
       </Canvas>
+      </Animated.View>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.12 }, temaTiempo.cieloOverlayStyle]} />
       {marco.ancho > 0 ? aldeanosEscena.map((aldeano, indice) => {
         const x = Number(aldeano.posicion?.x || 240 + indice * 18);

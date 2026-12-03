@@ -54,6 +54,10 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 ### Escena de la aldea
 - Escena pixel art con Skia: paisaje por estación, edificios y aldeanos, con zoom, arrastre y avatares de DiceBear (`PixelVillage.js`).
 - **Simulación visual** (no se guarda ni afecta la producción): los trabajadores caminan a su edificio y se paran en puestos distintos frente a la puerta; los que no tienen trabajo pasean; descansan en la «noche» corta (los últimos 15 s del año) y se ven trabajando al llegar a su puesto (`src/simulacion/`).
+- **Sensación de juego** (skill *game-feel*), por niveles y con «Reducir animaciones» respetado (`src/game/sensacion.js`):
+  - pequeño: los botones se encogen al presionarlos y vuelven con rebote; el anillo del aldeano seleccionado «salta»;
+  - medio: un edificio nuevo o mejorado aparece con *squash and stretch* y polvo; un aldeano que llega entra con un «pop»; la ficha de un recurso late cuando sube de golpe;
+  - grande: aceptar un evento que hace daño sacude la escena (pico ~4–6 px, 0,5 s, solo visual) y el edificio dañado da un destello rojo tenue; el cambio de edad suma una sacudida suave.
 - **Rendimiento:** el paisaje (~7.000 rectángulos) se graba una vez por estación en un `Picture` de Skia, así la escena no bloquea la app en cada tick (`scene/PaisajeAldea.js`, `scene/paisajeRects.js`).
 
 ## 4. Tiempo, edades y eventos

@@ -15,6 +15,7 @@ import { VueloRecurso } from './VueloRecurso';
 import { ContadorAnimado } from './ContadorAnimado';
 import { CelebracionParticulas } from './CelebracionParticulas';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
+import { sacudirEscena, TRAUMA } from '../game/sensacion';
 
 const LAST_ACTIVE_KEY = 'vilai_last_active';
 
@@ -74,6 +75,7 @@ export function GameFeedback({ enPausa = false }) {
       if (edad) {
         toast.showToast(`Comienza ${edad.nombre}: ${edad.descripcion}`, 'info');
         sonido.reproducir('edad nueva');
+        sacudirEscena(TRAUMA.edad);
         haptics.medium();
         setTimeout(() => setCelebracion(true), 0);
       }
@@ -209,6 +211,14 @@ export function GameFeedback({ enPausa = false }) {
       if (diferencia) cambios[recurso] = diferencia;
     });
     if (Object.keys(cambios).length) setVuelo(cambios);
+    // Nivel grande: si el evento hizo daño (aceptarlo con edificios o perder recursos), la escena se sacude.
+    const edificiosAntes = game.aldea?.edificios || [];
+    const huboDano = Object.values(cambios).some((diferencia) => diferencia < 0)
+      || (actualizada?.edificios || []).some((edificio, i) => Number(edificio.integridad ?? 100) < Number(edificiosAntes[i]?.integridad ?? 100));
+    if (!defender && huboDano) {
+      sacudirEscena(TRAUMA.grande);
+      haptics.medium();
+    }
     setEventoActual(null);
   };
 

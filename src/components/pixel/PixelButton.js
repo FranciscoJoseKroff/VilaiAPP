@@ -3,6 +3,8 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from '
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../../../theme';
 import { useSonido } from '../../../src/servicios/sonidos';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 const VARIANTS = {
   primario: { foreground: theme.colors.fondo, background: theme.colors.acento, border: theme.colors.cobre },
@@ -25,6 +27,10 @@ function PixelButton({
   const colors = VARIANTS[variant] || VARIANTS.primario;
   const unavailable = disabled || loading;
   const sonido = useSonido();
+  // Sensación al tocar: se encoge un poco al presionar y vuelve con un leve rebote al soltar.
+  const reducido = useReducedMotion();
+  const escala = useSharedValue(1);
+  const estiloEscala = useAnimatedStyle(() => ({ transform: [{ scale: escala.value }] }));
 
   return (
     <Pressable
@@ -33,8 +39,14 @@ function PixelButton({
       accessibilityState={{ disabled: unavailable, busy: loading }}
       disabled={unavailable}
       onPress={() => { sonido.reproducir('clic'); onPress?.(); }}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
+      onPressIn={() => {
+        setPressed(true);
+        if (!reducido) escala.set(withTiming(0.95, { duration: 70 }));
+      }}
+      onPressOut={() => {
+        setPressed(false);
+        escala.set(reducido ? 1 : withSpring(1, { damping: 10, stiffness: 420 }));
+      }}
       style={({ focused }) => [
         styles.pressable,
         pressed && !unavailable && styles.pressed,
@@ -44,6 +56,7 @@ function PixelButton({
         style,
       ]}
     >
+      <Animated.View style={[styles.escalable, estiloEscala]}>
       {variant === 'primario' && !unavailable ? (
         <LinearGradient
           colors={[theme.colors.oro, theme.colors.acento, theme.colors.cobre]}
@@ -58,6 +71,7 @@ function PixelButton({
           {loading ? <ActivityIndicator color={colors.foreground} /> : <Text style={[styles.label, { color: colors.foreground }, textStyle]}>{children}</Text>}
         </View>
       )}
+      </Animated.View>
       {!pressed && !unavailable ? <View pointerEvents="none" style={styles.shadow} /> : null}
     </Pressable>
   );
@@ -66,6 +80,7 @@ function PixelButton({
 export default memo(PixelButton);
 
 const styles = StyleSheet.create({
+  escalable: { alignSelf: 'stretch' },
   pressable: { minHeight: 44, minWidth: 44, justifyContent: 'center', position: 'relative', marginBottom: 3 },
   // alignSelf stretch: el relleno ocupa todo el botón aunque quien lo use pase alignItems: 'center'.
   fill: { alignSelf: 'stretch', minHeight: 44, paddingHorizontal: theme.spacing[16], alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: 4 },

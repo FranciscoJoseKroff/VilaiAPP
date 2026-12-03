@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../theme';
 import { RESOURCE_ICONS, ResourceIcon } from './icons';
@@ -7,6 +7,9 @@ import { formatoCorto } from '../game/format';
 import { useGame } from '../context/GameContext';
 import { calcularCapacidadesAldea } from '../game/simulation';
 import { estacionEn } from '../game/tiempo';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+import { esSubidaNotoria } from '../game/sensacion';
 
 // Primero los recursos del inicio de la partida; los de la cadena del pan quedan al final de la fila.
 const ORDEN_RECURSOS = ['madera', 'comida', 'oro', 'hierro', 'trigo', 'harina', 'pan'];
@@ -47,7 +50,18 @@ export function FilaRecursos() {
 }
 
 function PildoraRecurso({ recurso, activa, onPress }) {
-  const { id, cantidad, capacidad } = recurso;
+  const { id, cantidad, capacidad, tasa } = recurso;
+  // La ficha «late» (crece y vuelve con rebote) cuando el recurso sube de golpe.
+  const reducido = useReducedMotion();
+  const escala = useSharedValue(1);
+  const anterior = useRef(cantidad);
+  useEffect(() => {
+    const previo = anterior.current;
+    anterior.current = cantidad;
+    if (reducido || !esSubidaNotoria(previo, cantidad, tasa)) return;
+    escala.set(withSequence(withTiming(1.15, { duration: 90 }), withSpring(1, { damping: 8, stiffness: 300 })));
+  }, [cantidad, tasa, reducido, escala]);
+  const estiloLatido = useAnimatedStyle(() => ({ transform: [{ scale: escala.value }] }));
   const lleno = capacidad > 0 && cantidad >= capacidad;
   const proporcion = capacidad > 0 ? Math.min(1, cantidad / capacidad) : 0;
   const nombre = RESOURCE_ICONS[id]?.label || id;
@@ -59,10 +73,10 @@ function PildoraRecurso({ recurso, activa, onPress }) {
       onPress={onPress}
       style={({ pressed }) => [styles.pildora, lleno && styles.pildoraLlena, activa && styles.pildoraActiva, pressed && styles.presionado]}
     >
-      <View style={styles.pildoraFila}>
+      <Animated.View style={[styles.pildoraFila, estiloLatido]}>
         <ResourceIcon resource={id} size={18} />
         <Text style={[styles.cantidad, lleno && styles.cantidadLlena]}>{formatoCorto(cantidad)}</Text>
-      </View>
+      </Animated.View>
       {capacidad > 0 ? (
         <View style={styles.capacidad}>
           <View style={[styles.capacidadRelleno, { width: `${proporcion * 100}%` }, lleno && styles.capacidadLlena]} />
