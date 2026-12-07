@@ -62,7 +62,7 @@ export default function AldeaTab() {
   ].filter(([, edificio]) => !edificio || edificiosDisponibles.includes(edificio)).map(([id, , nombre]) => ({ id, nombre }));
 
   // Clima visual de la estación (src/game/clima.js); despejado no se anuncia.
-  const clima = climaDe(semillaAldea(aldea), edadAnio, estacion.id);
+  const clima = climaDe(semillaAldea(aldea), edadAnio, estacion.id, aldea?.ubicacion?.latitud);
   const estadoEstacion = {
     titulo: clima.id === 'despejado' ? tituloEstacion : `${tituloEstacion} · ${clima.nombre}`,
     anio: edadAnio,
@@ -162,7 +162,7 @@ export default function AldeaTab() {
         </PixelVillage>
       </Suspense>
 
-      <CronicaSheet visible={cronicaVisible} onClose={() => setCronicaVisible(false)} edad={edadCronica} entradas={entradasCronica} semilla={semillaAldea(aldea)} />
+      <CronicaSheet visible={cronicaVisible} onClose={() => setCronicaVisible(false)} edad={edadCronica} entradas={entradasCronica} semilla={semillaAldea(aldea)} ubicacion={aldea?.ubicacion} />
       <VillagerBottomSheet
         ref={villagerSheet}
         aldeano={aldeanoSeleccionado}

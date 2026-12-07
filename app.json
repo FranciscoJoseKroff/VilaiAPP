@@ -44,7 +44,13 @@
           "color": "#e7b85c"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Vilai usa tu ubicación una sola vez para fundar tu aldea en tu lugar."
+        }
+      ]
     ]
   }
 }

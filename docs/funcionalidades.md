@@ -56,7 +56,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 ### Escena de la aldea
 - Escena pixel art con Skia: paisaje por estación, edificios y aldeanos, con avatares de DiceBear (`PixelVillage.js`).
-- **Clima visual** (`src/game/clima.js`): cada estación de cada año tiene su clima, elegido con la semilla de la aldea y pesos por estación (lluvia en primavera, niebla en otoño, nevada en invierno; el verano casi siempre despejado). Lluvia y nevada son partículas (respetan «reducir animaciones», el ahorro de batería y la calidad gráfica); la niebla son franjas translúcidas quietas. El encabezado lo anuncia («Otoño · niebla»). Es solo visual: no cambia la producción.
+- **Clima visual** (`src/game/clima.js`): cada estación de cada año tiene su clima, elegido con la semilla de la aldea y pesos por estación (lluvia en primavera, niebla en otoño, nevada en invierno; el verano casi siempre despejado). Lluvia y nevada son partículas (respetan «reducir animaciones», el ahorro de batería y la calidad gráfica); la niebla son franjas translúcidas quietas. El encabezado lo anuncia («Otoño · niebla»). Si la aldea tiene ubicación, la latitud ajusta los pesos (sin nieve en el trópico, más nieve hacia los polos). Es solo visual: no cambia la producción.
 - **Aldea procedural** (skill *procedural-gen*; `src/simulacion/trazado.js`, con un barrido de 200 semillas en `trazado.test.js`): cada aldea tiene su propio pueblo, generado de forma determinista con la semilla de su `_id`.
   - El mapa se divide en lotes que no tocan el camino. La semilla elige el lote del estanque y el orden en que se ocupan los demás: primero los cercanos al camino, así la aldea crece desde el cruce hacia afuera. En los lotes que sobran crecen árboles sueltos.
   - La posición de cada edificio sale de su lote (no de los `x`/`y` guardados, que dejaban fuera del mapa a los edificios desde el 7.º). Para caber en su lote, el edificio crece con el nivel solo hasta el nivel 7.
@@ -127,6 +127,8 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - Diseño probado a **320 px**: el HUD, los encabezados, la cinta de metas y la barra de pestañas no cortan su texto.
 - Pantalla de **Créditos** con las licencias de íconos, avatares y fuentes.
 - Política de privacidad pública (`public/privacidad.html`).
+- **Ubicación de la aldea (GPS, funcionalidad nativa):** en Ajustes, «Fundar aquí» pide permiso de ubicación *solo mientras se usa* (`expo-location`), lee la posición una vez y la guarda en `aldea.ubicacion` con **latitud y longitud redondeadas a 2 decimales** (~1 km), el nombre del lugar (geocodificación inversa, no existe en web) y la fecha. Se puede actualizar u **olvidar** (borra el campo). Si el permiso se negó para siempre, ofrece abrir los ajustes del teléfono. La crónica muestra «Aldea fundada en …» y la **latitud cambia el clima visual**: cerca del ecuador no nieva y hacia los polos hay más nevadas y niebla (`pesosPorLatitud` en `clima.js`). Nunca aparece en el ranking ni en el chat (`UbicacionAldea.js`, `src/servicios/ubicacion.js`).
+- Servidor: `PUT /api/aldea/ubicacion` valida tipos y rangos (latitud −90..90, longitud −180..180, lugar ≤ 80 caracteres; 400 si no) y redondea; `DELETE /api/aldea/ubicacion` la borra. El guardado completo (`PUT /api/aldea`) y la importación de partidas **no la tocan** (`villageController.js`, `Village.js`).
 
 ## 10. Herramientas para presentar y depurar
 

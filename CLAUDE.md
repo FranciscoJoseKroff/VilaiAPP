@@ -8,7 +8,7 @@
 
 - Repositorio (monorepo, público, licencia MIT): https://github.com/FranciscoJoseKroff/VilaiAPP
 - Informe del proyecto: "VILAI: Diseño y arquitectura de una aldea incremental con aldeanos autónomos" (26 de septiembre de 2026).
-- Objetivos: (1) Avance N°1 del curso (rúbrica de Diseño UI/UX y Frontend Móvil: defensa 60 pts + producto 40 pts; se entrega repositorio, enlace a Figma o Penpot y `bitacora.md` (en la raíz)); (2) presentarlo en un **demo-day** de la carrera, donde el ganador recibe un premio.
+- Objetivos: (1) Avance N°1 del curso (rúbrica de Diseño UI/UX y Frontend Móvil: defensa 60 pts + producto 40 pts; se entrega repositorio, enlace a Figma o Penpot y `docs/bitacora.md`); (2) presentarlo en un **demo-day** de la carrera, donde el ganador recibe un premio.
 - El juego debe sentirse **simple pero adictivo**.
 
 ## 2. Cómo trabajar con Francisco
@@ -55,7 +55,7 @@ VilaiAPP/
 ├── fixtures/ scripts/  Vectores de paridad y scripts de verificación y generación
 ├── e2e/                Pruebas Playwright
 └── docs/               prompts por fases (01- a 07-), funcionalidades.md, wireframes, logo, bd-nosql.md, img/bd/
-                        (bitacora.md está en la raíz)
+                        (bitacora.md, con el Avance N°2 en la sección 8)
 ```
 
 Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
@@ -136,7 +136,7 @@ npx expo-doctor && npx expo lint
 
 ## 9. Referencias en el repositorio
 
-- `bitacora.md` (en la raíz): identidad, flujo, evidencia, justificación y bitácora de IA.
+- `docs/bitacora.md`: identidad, flujo, evidencia, justificación, bitácora de IA y Avance N°2 (sección 8). En la raíz queda un `bitacora.md` que solo enlaza ahí.
 - `docs/funcionalidades.md`: inventario de todas las funcionalidades con el archivo donde vive cada una.
 - `mejoras.txt` (en la raíz): pendientes anotados por Francisco.
 - `docs/01-` a `docs/07-`: guías de prompts por fases (UX/UI, tiempo, IA, árbol, interfaz, despliegue, mejoras extra).

@@ -86,6 +86,8 @@ async function guardarAldea(req, res) {
     delete datos.poblacionRanking;
     delete datos.anclaAntiTrampas;
     delete datos.ultimoGuardado;
+    // La ubicación solo cambia por PUT/DELETE /api/aldea/ubicacion: el guardado de cada segundo no la pisa.
+    delete datos.ubicacion;
 
     const aldeaExistente = await Aldea.findOne({ usuario: req.usuarioId }).select(`+sospechosa +poblacionRanking ${CAMPOS_ANCLA}`);
     if (Array.isArray(datos.cronica) && aldeaExistente) {
@@ -219,7 +221,7 @@ async function importarAldea(req, res) {
     const datos = { ...fuente };
     for (const campo of [
       'usuario', '_id', 'id', '__v', 'createdAt', 'updatedAt', 'ultimoGuardado',
-      'marcaDemo', 'sospechosa', 'poblacionRanking', 'anclaAntiTrampas',
+      'marcaDemo', 'sospechosa', 'poblacionRanking', 'anclaAntiTrampas', 'ubicacion',
     ]) delete datos[campo];
 
     const candidata = new Aldea({
@@ -246,6 +248,8 @@ async function importarAldea(req, res) {
     const aldeaExistente = await Aldea.findOne({ usuario: req.usuarioId });
     const reemplazo = candidata.toObject();
     if (aldeaExistente) reemplazo._id = aldeaExistente._id;
+    // La ubicación es del jugador, no de la partida: importar una copia no la cambia.
+    if (aldeaExistente?.ubicacion) reemplazo.ubicacion = aldeaExistente.ubicacion.toObject();
     const importada = await Aldea.findOneAndReplace(
       { usuario: req.usuarioId },
       reemplazo,
@@ -297,4 +301,42 @@ async function restaurarAldea(req, res) {
   }
 }
 
-module.exports = { obtenerAldea, guardarAldea, aplicarEscenario, marcarAldeaDemo, importarAldea, restaurarAldea };
+const redondear = (valor) => Math.round(valor * 100) / 100;
+
+// PUT /api/aldea/ubicacion — guarda dónde se fundó la aldea (GPS del teléfono).
+// El esquema valida los rangos (latitud ±90, longitud ±180): un dato fuera de rango responde 400.
+async function guardarUbicacion(req, res) {
+  const { latitud, longitud, lugar } = req.body || {};
+  if (!Number.isFinite(latitud) || !Number.isFinite(longitud) || (lugar != null && typeof lugar !== 'string')) {
+    return res.status(400).json({ error: 'La ubicación debe traer latitud y longitud numéricas.' });
+  }
+  try {
+    const aldea = await Aldea.findOneAndUpdate(
+      { usuario: req.usuarioId },
+      { $set: { ubicacion: { latitud: redondear(latitud), longitud: redondear(longitud), lugar: lugar || '', fijadaEn: new Date() } } },
+      { new: true, runValidators: true }
+    ).select('ubicacion');
+    if (!aldea) return res.status(404).json({ error: 'No se encontró la aldea.' });
+    return res.json({ ubicacion: aldea.ubicacion });
+  } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError || error instanceof mongoose.Error.CastError) {
+      return res.status(400).json({ error: 'Ubicación inválida', detalle: error.message });
+    }
+    console.error('Error al guardar la ubicación:', error.message);
+    return res.status(500).json({ error: 'No se pudo guardar la ubicación.' });
+  }
+}
+
+// DELETE /api/aldea/ubicacion — «Olvidar mi ubicación»: borra el campo del documento.
+async function olvidarUbicacion(req, res) {
+  try {
+    const aldea = await Aldea.findOneAndUpdate({ usuario: req.usuarioId }, { $unset: { ubicacion: 1 } }, { new: true });
+    if (!aldea) return res.status(404).json({ error: 'No se encontró la aldea.' });
+    return res.json({ ubicacion: null });
+  } catch (error) {
+    console.error('Error al borrar la ubicación:', error.message);
+    return res.status(500).json({ error: 'No se pudo borrar la ubicación.' });
+  }
+}
+
+module.exports = { obtenerAldea, guardarAldea, aplicarEscenario, marcarAldeaDemo, importarAldea, restaurarAldea, guardarUbicacion, olvidarUbicacion };

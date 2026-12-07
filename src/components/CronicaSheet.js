@@ -7,11 +7,12 @@ import { useEscapeWeb } from '../hooks/useEscapeWeb';
 import { cantidad } from '../game/format';
 import { relatoDeEntrada } from '../game/relatos';
 import { nombreDeAldea } from '../game/nombres';
+import { textoUbicacion } from './UbicacionAldea';
 
 const ICONOS = { evento: 'weather-lightning', construccion: 'hammer', edad: 'crown', oficio: 'school' };
 
 // Hoja inferior con la edad actual y la crónica completa (antes ocupaban la pantalla Aldea).
-export function CronicaSheet({ visible, onClose, edad, entradas, semilla = 0 }) {
+export function CronicaSheet({ visible, onClose, edad, entradas, semilla = 0, ubicacion }) {
   const insets = useSafeAreaInsets();
   useEscapeWeb(visible, onClose);
   if (!visible) return null;
@@ -29,6 +30,12 @@ export function CronicaSheet({ visible, onClose, edad, entradas, semilla = 0 }) 
             </Pressable>
           </View>
 
+          {ubicacion ? (
+            <View style={styles.lugar}>
+              <AppIcon name="map-marker-radius" size={18} color={theme.colors.acento} />
+              <Text style={[styles.texto, styles.flex]}>Aldea fundada en {textoUbicacion(ubicacion)}</Text>
+            </View>
+          ) : null}
           {edad ? (
             <View style={styles.edad} accessible accessibilityLabel={`${edad.nombre}. ${edad.quedan === 1 ? 'Queda' : 'Quedan'} ${cantidad(edad.quedan, 'año', 'años')}. ${edad.descripcion}`}>
               <View style={styles.edadFila}>
@@ -76,6 +83,7 @@ export function CronicaSheet({ visible, onClose, edad, entradas, semilla = 0 }) 
 }
 
 const styles = StyleSheet.create({
+  lugar: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8], marginBottom: theme.spacing[12] },
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.62)' },
   backdrop: { ...StyleSheet.absoluteFillObject },
   sheet: {

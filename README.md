@@ -9,7 +9,7 @@ Juego incremental de construcción de aldea para móviles. La aldea crece de for
 
 ## Documentación del proyecto
 
-- **Bitácora de diseño y frontend móvil:** [`bitacora.md`](bitacora.md)
+- **Bitácora de diseño y frontend móvil:** [`docs/bitacora.md`](docs/bitacora.md)
 - **Diseño en Figma / Penpot:**  https://www.figma.com/design/X8yNy89cUgXimP0LtBgoNP/Vilai-%E2%80%93-Avance-N%C2%B01--UI-UX-?node-id=3-139&t=lFJr9fOqioXKBscK-1
 - **Prompts usados con IA generativa:** [`docs/`](docs/) (archivos `01-` a `07-`)
 - **Política de privacidad:** https://vilai-six.vercel.app/privacidad.html
@@ -149,7 +149,7 @@ VilaiAPP/
 ├── e2e/                Pruebas de extremo a extremo
 ├── assets/             Íconos, fuentes, imágenes y sonidos
 ├── docs/               Prompts, wireframes, logo, informe NoSQL y capturas
-└── bitacora.md         Bitácora de diseño y frontend móvil
+└── bitacora.md         Enlace a docs/bitacora.md
 ```
 
 ## Pruebas

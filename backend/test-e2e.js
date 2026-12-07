@@ -300,6 +300,26 @@ async function main() {
   }
   console.log('OK: un guardado con tipos imposibles responde 400');
 
+  // Funcionalidad nativa (GPS): la ubicación se valida, se guarda redondeada, el guardado normal no la pisa y se borra.
+  for (const invalida of [{ latitud: 200, longitud: 0 }, { latitud: '-41.8', longitud: -73.8 }, {}, { latitud: 0, longitud: 0, lugar: 5 }]) {
+    const rechazada = await put('/api/aldea/ubicacion', invalida, token);
+    assert.strictEqual(rechazada.status, 400, JSON.stringify(invalida));
+  }
+  const ubicada = await put('/api/aldea/ubicacion', { latitud: -42.48271, longitud: -73.76249, lugar: 'Castro, Los Lagos' }, token);
+  assert.strictEqual(ubicada.status, 200);
+  assert.strictEqual(ubicada.body.ubicacion.latitud, -42.48);
+  assert.strictEqual(ubicada.body.ubicacion.longitud, -73.76);
+  assert.strictEqual(ubicada.body.ubicacion.lugar, 'Castro, Los Lagos');
+  assert.ok(!Number.isNaN(Date.parse(ubicada.body.ubicacion.fijadaEn)), 'fijadaEn es una fecha');
+  const conUbicacion = (await get('/api/aldea', token)).body.aldea;
+  const pisada = await put('/api/aldea', { ...conUbicacion, ubicacion: { latitud: 10, longitud: 10, fijadaEn: new Date() } }, token);
+  assert.strictEqual(pisada.status, 200);
+  assert.strictEqual((await get('/api/aldea', token)).body.aldea.ubicacion.latitud, -42.48, 'el PUT /api/aldea no cambia la ubicación');
+  const borrada = await fetch(base + '/api/aldea/ubicacion', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  assert.strictEqual(borrada.status, 200);
+  assert.strictEqual((await get('/api/aldea', token)).body.aldea.ubicacion, undefined);
+  console.log('OK: la ubicación del GPS se valida, se guarda redondeada, no se pisa al guardar y se puede borrar');
+
   const decisionPrueba = {
     anio: 2,
     segundos: 120,

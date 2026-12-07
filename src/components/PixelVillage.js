@@ -584,7 +584,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
 
   const noche = Number(aldea?.ciclo?.segundos || 0) >= 120;
   // Clima visual de esta estación de este año (src/game/clima.js). No afecta la producción.
-  const clima = climaDe(semilla, Number(aldea?.ciclo?.dia || 1), estacion).id;
+  const clima = climaDe(semilla, Number(aldea?.ciclo?.dia || 1), estacion, aldea?.ubicacion?.latitud).id;
   const estacionPaisaje = estacion === 'otoño' ? 'otono' : estacion;
   // Mariposas de pixelfx en primavera y verano: una junto a la granja (o al centro de la aldea) y otra
   // junto al estanque. Solo visual; no aparecen con «Reducir animaciones» ni en ahorro de batería.

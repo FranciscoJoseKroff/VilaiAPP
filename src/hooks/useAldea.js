@@ -275,6 +275,15 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     return estado;
   }, [setMensaje]);
 
+  // Ubicación (GPS): se guarda por su propia ruta (servicios/ubicacion.js); aquí solo se refleja en el estado.
+  const aplicarUbicacion = useCallback((ubicacion) => {
+    const actual = aldeaRef.current;
+    if (!actual) return;
+    const actualizada = { ...actual, ubicacion: ubicacion || undefined };
+    aldeaRef.current = actualizada;
+    setAldea(actualizada);
+  }, []);
+
   const marcarDemo = useCallback(async () => {
     const actual = aldeaRef.current;
     if (!actual) return false;
@@ -424,6 +433,6 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     aldea, setAldea, aldeaRef, catalogo, setCatalogo, catalogoRef, costosMejora, setCostosMejora,
     cargandoAldea, conexion: conexionAldea || conexionCatalogo, hayGuardadoPendiente, error, setError, mensaje, setMensaje, progresoInactivo,
     setProgresoInactivo, resumenTiempo, setResumenTiempo, resumenOffline, setResumenOffline, guardar,
-    aplicarEscenario, restaurarAldea, tieneRespaldo, importarPartida, marcarDemo, siguienteEstacion, forzarCambioEdad, dispararEventoAnual,
+    aplicarEscenario, restaurarAldea, tieneRespaldo, importarPartida, marcarDemo, aplicarUbicacion, siguienteEstacion, forzarCambioEdad, dispararEventoAnual,
   };
 }

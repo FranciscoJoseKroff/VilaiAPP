@@ -94,6 +94,15 @@ const difuntoSchema = new mongoose.Schema({
   fallecioAnio: { type: Number, min: 1 },
 }, { _id: false });
 
+// Dónde se fundó la aldea (GPS del teléfono, expo-location). Embebida: se lee siempre junto con la aldea.
+// Coordenadas redondeadas a 2 decimales (~1 km) por privacidad; nunca salen en el ranking ni en el chat.
+const ubicacionSchema = new mongoose.Schema({
+  latitud: { type: Number, required: true, min: -90, max: 90 },
+  longitud: { type: Number, required: true, min: -180, max: 180 },
+  lugar: { type: String, trim: true, maxlength: 80, default: '' },
+  fijadaEn: { type: Date, required: true },
+}, { _id: false });
+
 const aldeanoSchema = new mongoose.Schema({
   nombre: { type: String, required: true },
   x: { type: Number, required: true },
@@ -257,6 +266,7 @@ const aldeaSchema = new mongoose.Schema(
       validate: { validator: (logros) => new Set(logros.map((logro) => logro.id)).size === logros.length, message: 'No se puede repetir un logro.' },
     },
     marcaDemo: { type: Boolean, default: false },
+    ubicacion: { type: ubicacionSchema, default: undefined },
     sospechosa: { type: Boolean, default: false, select: false },
     poblacionRanking: { type: Number, default: 0, min: 0, select: false },
     anclaAntiTrampas: {

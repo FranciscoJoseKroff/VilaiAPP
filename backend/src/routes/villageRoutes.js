@@ -1,7 +1,7 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const requiereAutenticacion = require('../middleware/auth');
-const { obtenerAldea, guardarAldea, aplicarEscenario, marcarAldeaDemo, importarAldea, restaurarAldea } = require('../controllers/villageController');
+const { obtenerAldea, guardarAldea, aplicarEscenario, marcarAldeaDemo, importarAldea, restaurarAldea, guardarUbicacion, olvidarUbicacion } = require('../controllers/villageController');
 
 const router = express.Router();
 const limiteEscenariosPorUsuario = rateLimit({
@@ -34,5 +34,8 @@ router.post('/marca-demo', marcarAldeaDemo);
 router.post('/importar', importarAldea);
 router.get('/', obtenerAldea);
 router.put('/', guardarAldea);
+// Ubicación de la fundación (GPS): se guarda y se borra aparte del estado del juego.
+router.put('/ubicacion', guardarUbicacion);
+router.delete('/ubicacion', olvidarUbicacion);
 
 module.exports = router;

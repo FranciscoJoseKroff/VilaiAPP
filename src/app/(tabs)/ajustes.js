@@ -12,6 +12,7 @@ import { useCalidadGrafica } from '../../context/CalidadGraficaContext';
 import { CALIDADES_GRAFICAS } from '../../game/calidadGrafica';
 import { DiagnosticoPanel } from '../../components/DiagnosticoPanel';
 import { HerramientasPartida } from '../../components/HerramientasPartida';
+import { UbicacionAldea } from '../../components/UbicacionAldea';
 import { BarraVolumen } from '../../components/BarraVolumen';
 import { useAvisosAusencia } from '../../servicios/notificaciones';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
@@ -213,6 +214,8 @@ export default function AjustesScreen() {
           </Pressable>
         </View>
       ) : null}
+
+      <UbicacionAldea />
 
       <View style={styles.card}>
         <Text style={styles.label}>Perfil y ranking</Text>
