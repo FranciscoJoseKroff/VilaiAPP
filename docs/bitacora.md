@@ -292,7 +292,7 @@ Cada fila es un caso real del proyecto, con el hallazgo y la decisión.
 | # | Problema o alucinación | Cómo se detectó | Qué se decidió | Estado |
 |---|---|---|---|---|
 | 1 | Texto con codificación rota (`â†’`, `Ã`) en la interfaz | Lectura del código | Corregir la codificación y pasar los iconos a una librería de iconos | Corregido |
-| 2 | Credenciales reales de la base de datos en `.env.example` | Revisión del repositorio antes de publicarlo | Crear usuarios nuevos con permisos mínimos y borrar el usuario antiguo |
+| 2 | Credenciales reales de la base de datos en `.env.example` | Revisión del repositorio antes de publicarlo | Crear usuarios nuevos con permisos mínimos y borrar el usuario antiguo | Corregido (el 8 dic 2026 se borró el administrador y se quitó un rol amplio que tenía el usuario de desarrollo) |
 | 3 | Los bonos de investigación estaban escritos a mano en varios lugares | Lectura del código | Centralizarlos en un módulo de efectos con pruebas (T1) | Corregido |
 | 4 | El esquema de Mongoose tenía campos fijos para las tecnologías: las nuevas se habrían descartado al guardar | Revisión del esquema antes de implementar | El prompt T1 exige una prueba de guardar y leer | Corregido |
 | 5 | La escena (Skia) fallaba en web: `Failed to set an indexed property [0] on 'CSSStyleDeclaration'` | Consola del navegador en el build de producción | Pasar el estilo del `Canvas` como objeto con `StyleSheet.flatten`, no como lista | Corregido |
@@ -431,12 +431,13 @@ Ejemplos (recortados; los `_id` son ficticios):
 | ![Colecciones](img/avance2/atlas-colecciones.png) | Las 4 colecciones de `vilai_beta` y su cantidad de documentos (`aldeas` con 10 o más) |
 | ![Aldea con ubicación](img/avance2/atlas-aldea-ubicacion.png) | Un documento de `aldeas` con el campo `ubicacion` guardado desde el teléfono |
 | ![Usuarios de base de datos](img/avance2/atlas-usuarios-bd.png) | `vilai_app` con `readWrite` solo sobre `vilai_beta` |
-| ![Acceso de red](img/avance2/atlas-acceso-red.png) | La lista de acceso de red del clúster |
+| ![Acceso de red](img/avance2/atlas-acceso-red.png) | La regla `0.0.0.0/0` de la lista de acceso de red (justificada en 8.4); la captura está recortada para no mostrar las IP personales |
 
 ### 8.4 Seguridad e integridad
 
 - **Credenciales:** la cadena de conexión y el `JWT_SECRET` están solo en las variables de entorno de Render (`MONGODB_URI`, `JWT_SECRET`); `.env.example` no tiene valores y el servidor no arranca sin ellos. El repositorio es público y no contiene secretos.
-- **Mínimo privilegio:** el servidor se conecta con `vilai_app`, que solo puede leer y escribir en `vilai_beta`.
+- **Mínimo privilegio:** el servidor se conecta con `vilai_app`, que solo puede leer y escribir en `vilai_beta`. Cada base tiene su propio usuario (`vilai_app` → `vilai_beta`, `vilai_dev_user` → `vilai_dev`, `vilai_bd_user` → `vilai_bd`), y el 8 de diciembre se borró el usuario administrador antiguo.
+- **Acceso de red (`0.0.0.0/0`):** la lista de IP de Atlas acepta conexiones desde cualquier dirección. Es una decisión consciente: el plan gratis de Render no tiene una IP de salida fija y propia, así que limitar por IP podría dejar a la API sin base de datos. La protección no depende de la IP: cada conexión exige usuario y contraseña (SCRAM), va cifrada con TLS y el usuario solo tiene permiso sobre su base. Mejora pendiente: reemplazar `0.0.0.0/0` por las IP de salida que Render publica para el servicio. La captura se recortó para no mostrar las IP personales, porque el repositorio es público.
 - **Autorización:** toda ruta `/api/aldea` exige un JWT válido y filtra por `usuario: req.usuarioId`; nadie puede leer ni cambiar la aldea de otro.
 - **Validación en el servidor (esquema estricto):** lo no declarado se descarta, y la ubicación se valida antes de guardar:
 
@@ -471,9 +472,9 @@ const ubicacionSchema = new mongoose.Schema({
 
 | Captura | Qué muestra |
 |---|---|
-| ![Permiso](img/avance2/movil-permiso.png) | El diálogo de permiso de Android |
-| ![Ubicación guardada](img/avance2/movil-ubicacion.png) | La tarjeta de Ajustes con «Fundada en …» y las coordenadas |
-| ![Crónica](img/avance2/movil-cronica.png) | La crónica con «Aldea fundada en …» |
+| ![Permiso](img/avance2/movil-permiso.webp) | El diálogo que pide permiso de ubicación |
+| ![Ubicación guardada](img/avance2/movil-ubicacion.webp) | La tarjeta de Ajustes con «Fundada en …» y las coordenadas |
+| ![Crónica](img/avance2/movil-cronica.webp) | La crónica con «Aldea fundada en …» |
 
 Archivos: `src/servicios/ubicacion.js` (permiso, lectura, API), `src/components/UbicacionAldea.js` (tarjeta), `backend/src/controllers/villageController.js` (`guardarUbicacion`, `olvidarUbicacion`).
 
