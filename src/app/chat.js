@@ -12,7 +12,7 @@ import { AppIcon } from '../components/icons';
 import PixelButton from '../components/pixel/PixelButton';
 export { ErrorPantalla as ErrorBoundary } from '../components/ErrorBoundaryGlobal';
 
-const MAX_CARACTERES = 200;
+const MAX_CARACTERES = 100;
 const MAX_EN_PANTALLA = 200;
 const sinCodigo = (mensaje) => String(mensaje || '').replace(/ \(\d+\)$/, '');
 const hora = (fecha) => new Date(fecha).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
