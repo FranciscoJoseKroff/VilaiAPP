@@ -5,7 +5,7 @@ const Usuario = require('../models/User');
 const { contienePalabraProhibida } = require('../utils/apodos');
 const { emitirPorPersona, esModerador } = require('../utils/tiempoReal');
 
-const MAX_CARACTERES = 200;
+const MAX_CARACTERES = 100;
 const MENSAJES_POR_PAGINA = 50;
 const REPORTES_PARA_OCULTAR = 3;
 
