@@ -1,0 +1,170 @@
+GUION DEL PITCH · VILAI
+Demo-day · 8 láminas · 3 minutos
+
+Cómo leerlo:
+- Lo que va después de "DI:" se dice en voz alta.
+- Lo que va entre [corchetes] es una acción, no se lee.
+- El tiempo entre paréntesis es el minuto en que deberías pasar de lámina.
+
+
+==================================================
+LÁMINA 1 · PORTADA                  10 s  (0:10)
+==================================================
+
+DI:
+Hola, soy Francisco Kroff, de Ingeniería Civil en Informática.
+Y esto es Vilai: la aldea que crece sola.
+
+[Pausa corta. Pasa a la siguiente.]
+
+
+==================================================
+LÁMINA 2 · TIENES 3 MINUTOS         20 s  (0:30)
+==================================================
+
+DI:
+Imagínense esto: vas en la micro, de pie, con una mano en el fierro
+y la otra en el teléfono.
+Tienes tres minutos antes de bajarte.
+¿A qué juegas?
+
+[Espera un segundo completo, mirando al público.]
+
+
+==================================================
+LÁMINA 3 · EL PROBLEMA              25 s  (0:55)
+==================================================
+
+DI:
+A mí me gustan los juegos de construir aldeas.
+Pero muchos te piden estar siempre ahí: recolectar, asignar, vigilar
+y volver a entrar.
+Y tú tienes tres minutos.
+No calza, y al final uno los abandona.
+Entonces me pregunté: ¿y si la aldea no te necesitara todo el tiempo?
+
+
+==================================================
+LÁMINA 4 · LA IDEA                  30 s  (1:25)
+==================================================
+
+DI:
+En Vilai, tú construyes y ellos deciden.
+Los aldeanos eligen solos su oficio, según lo que le falta a la aldea
+y para qué tienen talento.
+Cada invierno llega una amenaza, y ahí sí decides tú: defiendes
+o aceptas el daño.
+Y si cierras el juego, la aldea sigue viviendo.
+Siete horas fuera son ciento cuarenta años adentro.
+
+Mejor se los muestro.
+
+
+==================================================
+LÁMINA 5 · DEMO                     50 s  (2:15)
+==================================================
+
+[El video se repite solo y dura 23 segundos. Puedes hablar sobre él
+o hacer lo mismo en tu teléfono. El orden es igual.]
+
+DI:
+[Paso 1: informe "Mientras no estabas"]
+Esto es lo primero que ves al volver: qué pasó mientras no estabas.
+Cambiaron las edades, aparecieron reliquias, se desbloquearon logros.
+
+[Paso 2: ficha de Ana]
+Esta es Ana. Hoy trabaja de leñadora, y nadie se lo ordenó.
+Si abro su ficha, el juego me explica por qué eligió ese oficio.
+
+[Paso 3: mejorar el almacén]
+Con lo que juntaron, yo mejoro un edificio. Un toque, y listo.
+
+[Paso 4: helada de invierno]
+Y cuando llega el invierno, me toca decidir: gasto madera
+y defiendo la aldea.
+
+Eso es una partida completa. Cabe en un viaje en micro.
+
+
+==================================================
+LÁMINA 6 · QUÉ LO HACE DISTINTO     20 s  (2:35)
+==================================================
+
+DI:
+Esto es lo que más me gusta: cada aldeano te dice por qué.
+Cada oficio recibe un puntaje y gana el más alto.
+Pesan la necesidad de la aldea, su talento y su carácter.
+Y ese carácter lo heredan sus hijos.
+
+
+==================================================
+LÁMINA 7 · YA FUNCIONA              15 s  (2:50)
+==================================================
+
+DI:
+Y no es una maqueta: ya está publicado.
+Tiene trece edificios, seis edades que cambian las reglas
+y hasta ocho horas de progreso sin jugar, que calcula el servidor.
+
+
+==================================================
+LÁMINA 8 · CIERRE                   10 s  (3:00)
+==================================================
+
+DI:
+Tu aldea puede empezar hoy.
+Escaneen el código y funden la suya.
+Muchas gracias.
+
+[Deja esta lámina puesta durante las preguntas.]
+
+
+==================================================
+SI TE FALTA TIEMPO
+==================================================
+
+- Lámina 5: muestra solo los pasos 2 y 4 (Ana y el invierno).
+- Lámina 7: di solo "Y no es una maqueta: ya está publicado".
+- No recortes la pausa de la lámina 2 ni el cierre.
+
+
+==================================================
+PREGUNTAS PROBABLES
+==================================================
+
+¿Los aldeanos usan ChatGPT o algo parecido?
+  No. Es una IA de utilidad: cada oficio recibe un puntaje según la
+  necesidad, el talento, el carácter y otros factores, y gana el más
+  alto. Por eso el juego puede mostrar la razón exacta.
+
+¿Cómo avanza la aldea con la app cerrada?
+  Al volver, el servidor calcula el tiempo que pasó, con un tope de ocho
+  horas, usando las mismas reglas que la app. Un año dura tres minutos.
+
+¿Se puede hacer trampa?
+  El servidor compara cada guardado con el anterior. Rechaza lo
+  imposible y marca lo sospechoso, que no entra al ranking.
+
+¿Con qué está hecho?
+  La app con Expo y React Native, el servidor con Node.js y Express,
+  y la base de datos es MongoDB Atlas.
+
+¿Está en la tienda de aplicaciones?
+  Todavía no. Hoy se juega en el navegador, también desde el teléfono.
+  El siguiente paso es el instalador para Android.
+
+¿Tienes datos de que ese problema existe?
+  Es una observación de diseño a partir de mi experiencia como jugador.
+  Todavía no hago una encuesta; sería un buen paso siguiente.
+
+
+==================================================
+ANTES DE SUBIR
+==================================================
+
+[ ] Abrir vilai-six.vercel.app unos minutos antes, para despertar
+    el servidor (la primera carga puede tardar un minuto).
+[ ] Tener la sesión iniciada en el teléfono, con una aldea avanzada.
+[ ] Dejar la presentación de Canva abierta y en la lámina 1.
+[ ] Tener flujos-vilai.mp4 en el computador, por si falla internet.
+[ ] Teléfono con batería, brillo alto y notificaciones silenciadas.
