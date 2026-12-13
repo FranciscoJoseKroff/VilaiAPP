@@ -134,9 +134,9 @@ function Emote({ tipo }) {
         </>
       ) : forma === 'dialogo' ? (
         <>
-          <Rect x={2} y={-27} width={2} height={2} color="#342923" />
-          <Rect x={5} y={-27} width={2} height={2} color="#342923" />
-          <Rect x={8} y={-27} width={2} height={2} color="#342923" />
+          <Rect x={2} y={-27} width={2} height={2} color="#fff8df" />
+          <Rect x={5} y={-27} width={2} height={2} color="#fff8df" />
+          <Rect x={8} y={-27} width={2} height={2} color="#fff8df" />
         </>
       ) : (
         <Rect x={5} y={-28} width={2} height={7} color={color} />
