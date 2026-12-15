@@ -1,7 +1,7 @@
 # Story 001: Diagnosticar y arreglar el enlace de verificación de correo
 
 > **Epic**: vilai
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: M
@@ -87,3 +87,15 @@ Los secretos van solo en las variables de entorno del servidor; nada en el repos
 
 - Depends on: None
 - Unlocks: None
+
+---
+
+## Completion Notes
+**Completed**: 2026-12-15
+**Criteria**: 5/6 passing (criterio 5 aceptado sin cumplir)
+**Deviations**: La causa real del fallo no se identificó: el arreglo ya estaba hecho cuando se comprobó. Francisco aceptó cerrar sin la causa. Fuera de alcance, solo informativo: se actualizaron `CLAUDE.md`, `design/game-brief.md`, `mejoras.txt` y `docs/funcionalidades.md`.
+**Test Evidence**: waived at qa.level minimal (`backend/test-verificacion.js` ya existía y pasa; el enlace se comprobó a mano con un correo real)
+**Reviewed by**: self, no independent review
+
+## Calls beyond the design
+- none beyond the design

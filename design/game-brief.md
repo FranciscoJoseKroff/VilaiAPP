@@ -55,7 +55,7 @@ El primer invierno (segundo 120 del año 1) trae un evento (bestias, helada, rec
 - [x] Árbol de investigación T1–T3
 - [x] Progreso offline (tope de 8 h) e informe «Mientras no estabas»
 - [x] Metas, logros, estadísticas, chat y ranking
-- [ ] Enlace de verificación de correo (historia 001) *(you said)*
+- [x] Enlace de verificación de correo (historia 001; comprobado por Francisco el 2026-12-15)
 - [x] Botón de cerrar sesión, arreglado para la web
 - [x] Tutorial con botón «Atrás»
 - [x] Opción de importar partida desde JSON quitada de la app
@@ -77,7 +77,7 @@ El primer invierno (segundo 120 del año 1) trae un evento (bestias, helada, rec
 ## Build order
 1. Hecho: economía, tiempo e IA de aldeanos.
 2. Hecho: investigación, progreso offline y social.
-3. Pendiente: arreglar el enlace de verificación de correo (cerrar sesión, tutorial con «Atrás» y quitar importar JSON ya están hechos).
+3. Hecho: enlace de verificación de correo, cerrar sesión, tutorial con «Atrás» y quitar importar JSON.
 4. Más adelante: APK de Android, cuando el juego esté lo suficientemente bueno *(you said)*; árbol T4–T8 sin decidir.
 
 ---

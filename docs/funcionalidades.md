@@ -156,7 +156,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 ## Pendiente
 
-- Las 8 mejoras de `mejoras.txt` están aplicadas; el enlace de verificación de correo falta probarlo con un correo real.
+- Quedan 4 pendientes en `mejoras.txt`: los ataques no empiezan hasta construir el primer edificio, la heurística del estado del sistema, la barra de sonido y el rendimiento de la escena de la aldea. El enlace de verificación de correo se comprobó con un correo real el 15 de diciembre de 2026.
 - Árbol de investigación **T4 a T8** (tiempo de investigación, doctrinas, refundar colonia) y la idea **E2** (voz de los aldeanos con LLM).
 - El APK con EAS Build.
 - Seguimiento del QA: `docs/QA_VERCEL_2026-12-02.md` (versión publicada) y `docs/QA_LOCAL_2026-12-02.md` (pulido).

@@ -8,4 +8,4 @@
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | Diagnosticar y arreglar el enlace de verificación de correo | Integration | Ready | N/A |
+| 001 | Diagnosticar y arreglar el enlace de verificación de correo | Integration | Complete | N/A |
