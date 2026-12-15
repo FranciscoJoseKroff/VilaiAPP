@@ -1,12 +1,12 @@
 # Story 001: Diagnosticar y arreglar el enlace de verificación de correo
 
 > **Epic**: vilai
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: —
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -46,6 +46,12 @@ La causa **no está diagnosticada** (`CLAUDE.md` §7). Sospechas, a comprobar en
 
 Los secretos van solo en las variables de entorno del servidor; nada en el repositorio ni en los logs.
 
+**Diagnóstico (2026-12-15), sin causa todavía:**
+- Descartado en el código: `backend/test-verificacion.js` (ya existe, pasa completo) cubre registro, armado del enlace, uso único, vencimiento, reenvío y Brevo caído.
+- Descartado en producción: `GET /api/auth/verificar?token=<64 hex falso>` en `vilai-api.onrender.com` responde 400 con la página de error de Vilai, así que la ruta existe y el host es el correcto. Los logs de Render (30 días) no muestran el aviso «Correo de verificación omitido» ni «Brevo rechazó».
+- Síntoma reportado por Francisco: al abrir el enlace de un correo nuevo sale «El enlace no es válido o ya se usó» y la cuenta sigue sin verificar. Es decir, la petición llega a nuestro servidor, pero el token del enlace no coincide con ningún hash guardado.
+- Sospechas que quedan: el enlace que llega al correo no trae el token original (reescritura de enlaces o seguimiento de clics de Brevo, o recorte del cliente de correo), o el enlace abierto es de un correo anterior a un reenvío. Para decidir hace falta el enlace real de un correo nuevo, con el token tapado, y comparar con el que arma el código.
+
 ---
 
 ## Out of Scope
@@ -57,11 +63,7 @@ Los secretos van solo en las variables de entorno del servidor; nada en el repos
 
 ## Files
 
-- `backend/src/utils/correo.js`
-- `backend/src/controllers/authController.js`
-- `backend/test-e2e.js`
-
----
+- `production/epics/vilai/story-001-verificacion-correo.md` (solo notas de diagnóstico; no se cambió código)
 
 ## QA Test Cases
 
