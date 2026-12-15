@@ -328,7 +328,7 @@ async function main() {
     opciones: [{
       trabajo: 'lenador',
       puntaje: 0.4,
-      factores: { necesidad: 0, saturacion: 0, rasgo: 0.28, contexto: 0, inercia: 0, variedad: 0, caracter: 0.12, experiencia: 0.06 },
+      factores: { necesidad: 0, saturacion: 0, rasgo: 0.28, contexto: 0, inercia: 0, variedad: 0, caracter: 0.12, experiencia: 0.06, memoria: -0.04 },
     }],
   };
   const aldeaConDecision = {
@@ -626,6 +626,22 @@ async function main() {
   assert.deepStrictEqual(oficioMigrado.aldeanos[0].experiencia, { lenador: 0, agricultor: 0, minero: 0, guardia: 0 });
   assert.strictEqual(await migrarCicloVida(Aldea), 0, 'repetirla no cambia nada');
   console.log('OK: la experiencia por oficio se guarda, se valida y se migra de forma idempotente');
+
+  // Memoria por oficio: se guarda y se lee, el tope rechaza valores imposibles y las partidas antiguas leen 0.
+  const aldeaMemoria = await Aldea.create({
+    usuario: new mongoose.Types.ObjectId(),
+    aldeanos: [{ nombre: 'Memo', x: 0, y: 0, memoria: { lenador: -0.04, agricultor: 0.12 } }],
+  });
+  const memoriaLeida = (await Aldea.findById(aldeaMemoria._id)).toObject().aldeanos[0].memoria;
+  assert.deepStrictEqual({ ...memoriaLeida }, { lenador: -0.04, agricultor: 0.12, minero: 0, guardia: 0 });
+  await assert.rejects(
+    Aldea.create({ usuario: new mongoose.Types.ObjectId(), aldeanos: [{ nombre: 'X', x: 0, y: 0, memoria: { minero: 5 } }] }),
+    /memoria/
+  );
+  await Aldea.updateOne({ _id: aldeaMemoria._id }, { $unset: { 'aldeanos.$[].memoria': 1 } });
+  const memoriaAntigua = (await Aldea.findById(aldeaMemoria._id)).toObject().aldeanos[0].memoria;
+  assert.deepStrictEqual({ ...memoriaAntigua }, { lenador: 0, agricultor: 0, minero: 0, guardia: 0 });
+  console.log('OK: la memoria por oficio se guarda, se valida y las partidas antiguas leen 0');
 
   const aldeaEstadisticasAntigua = await Aldea.create({ usuario: new mongoose.Types.ObjectId() });
   await Aldea.updateOne({ _id: aldeaEstadisticasAntigua._id }, { $unset: { estadisticas: 1 } });

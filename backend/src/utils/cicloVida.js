@@ -111,6 +111,42 @@ function normalizarExperiencia(experiencia) {
   return resultado;
 }
 
+// Memoria por oficio: lección de cada oficio entre −tope y +tope, inspirada en cómo la mosca de la fruta
+// aprende qué le sirvió (FlyWire, Nature 2024). Se actualiza una vez al año, igual en la app y el servidor.
+const MEMORIA_OFICIO = Object.freeze({ tope: 0.12, paso: 0.04, olvido: 0.7, lleno: 0.95, escaso: 0.25 });
+const RECURSO_OFICIO = Object.freeze({ lenador: 'madera', agricultor: 'comida', minero: 'hierro' });
+
+function redondearMemoria(valor) {
+  const limitado = Math.max(-MEMORIA_OFICIO.tope, Math.min(MEMORIA_OFICIO.tope, valor));
+  // Bajo 0,001 se da por olvidado: redondear 0,0007 daría 0,001 para siempre.
+  return Math.abs(limitado) < 0.001 ? 0 : Math.round(limitado * 1000) / 1000;
+}
+
+function normalizarMemoria(memoria) {
+  const resultado = {};
+  for (const oficio of OFICIOS_EXPERIENCIA) {
+    const valor = Number(memoria?.[oficio]);
+    resultado[oficio] = Number.isFinite(valor) ? redondearMemoria(valor) : 0;
+  }
+  return resultado;
+}
+
+// Olvida un 30 % y aprende del año: si el almacén de su recurso terminó lleno, trabajó de más (baja);
+// si terminó escaso, hizo falta (sube). Sin capacidad conocida solo olvida.
+function memoriaTrasAnio(aldeano, recursos = {}, capacidades = {}) {
+  const memoria = normalizarMemoria(aldeano?.memoria);
+  for (const oficio of OFICIOS_EXPERIENCIA) memoria[oficio] *= MEMORIA_OFICIO.olvido;
+  const recurso = RECURSO_OFICIO[aldeano?.trabajo];
+  const capacidad = Number(capacidades?.[recurso]);
+  if (recurso && Number.isFinite(capacidad) && capacidad > 0) {
+    const llenado = Number(recursos?.[recurso] || 0) / capacidad;
+    if (llenado >= MEMORIA_OFICIO.lleno) memoria[aldeano.trabajo] -= MEMORIA_OFICIO.paso;
+    else if (llenado < MEMORIA_OFICIO.escaso) memoria[aldeano.trabajo] += MEMORIA_OFICIO.paso;
+  }
+  for (const oficio of OFICIOS_EXPERIENCIA) memoria[oficio] = redondearMemoria(memoria[oficio]);
+  return memoria;
+}
+
 function asegurarAldeaVida(aldea) {
   if (!aldea || typeof aldea !== 'object') return aldea;
   const aldeanos = (aldea.aldeanos || []).map((aldeano, indice) => {
@@ -141,6 +177,7 @@ function asegurarAldeaVida(aldea) {
       padres: Array.isArray(aldeano.padres) ? aldeano.padres.slice(0, 2).map(String) : [],
       dueloAniosRestantes: Math.min(1, Math.max(0, Number(aldeano.dueloAniosRestantes || 0))),
       experiencia: normalizarExperiencia(aldeano.experiencia),
+      memoria: normalizarMemoria(aldeano.memoria),
     };
     if (etapaVida(edadAnios) === 'nino') {
       resultado.trabajo = 'libre';
@@ -197,6 +234,7 @@ function avanzarAnioVida(aldea, opciones = {}) {
     return {
       ...aldeano,
       experiencia,
+      memoria: memoriaTrasAnio(aldeano, recursos, opciones.capacidades),
       edad: edadAnios,
       edadAnios,
       dueloAniosRestantes: Math.max(0, Number(aldeano.dueloAniosRestantes || 0) - 1),
@@ -290,6 +328,7 @@ function avanzarAnioVida(aldea, opciones = {}) {
       padres: [primerPadre.linajeId, segundoPadre.linajeId],
       dueloAniosRestantes: 0,
       experiencia: normalizarExperiencia(),
+      memoria: normalizarMemoria(),
       trabajo: 'libre',
       modoTrabajo: 'automatico',
       rasgo,
@@ -333,6 +372,7 @@ function avanzarAnioVida(aldea, opciones = {}) {
         padres: [],
         dueloAniosRestantes: 0,
         experiencia: normalizarExperiencia(),
+        memoria: normalizarMemoria(),
         trabajo: 'libre',
         modoTrabajo: 'automatico',
         rasgo,
@@ -381,6 +421,8 @@ module.exports = {
   nivelOficio,
   experienciaEn,
   bonoExperiencia,
+  MEMORIA_OFICIO,
+  memoriaTrasAnio,
   asegurarAldeaVida,
   avanzarAnioVida,
 };

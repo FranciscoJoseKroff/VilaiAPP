@@ -36,6 +36,7 @@ const FACTORES = [
   { id: 'saturacion', nombre: 'Saturación', icono: 'account-group' },
   { id: 'rasgo', nombre: 'Especialidad', icono: 'star' },
   { id: 'experiencia', nombre: 'Experiencia', icono: 'school' },
+  { id: 'memoria', nombre: 'Memoria', icono: 'brain' },
   { id: 'caracter', nombre: 'Carácter', icono: 'emoticon-outline' },
   { id: 'contexto', nombre: 'Contexto', icono: 'weather-partly-cloudy' },
   { id: 'inercia', nombre: 'Inercia', icono: 'history' },

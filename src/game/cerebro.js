@@ -116,6 +116,8 @@ export function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
       // Años en el oficio: 0,03 por nivel (máximo 0,12, menos que la especialidad). Inclina a seguir en lo
       // que domina sin congelarlo, y solo si el trabajo sirve (misma condición que la especialidad).
       experiencia: necesidad > 0 || hayEspacio(trabajo) ? 0.03 * nivelOficio(experienciaEn(aldeano, trabajo)) : 0,
+      // Lo que aprendió en años anteriores (memoriaTrasAnio en cicloVida.js); puede ser negativo.
+      memoria: Number(aldeano.memoria?.[trabajo]) || 0,
     };
     const puntaje = Object.values(factores).reduce((total, factor) => total + factor, 0);
     return { trabajo, estado, pensamiento, puntaje, factores };

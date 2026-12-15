@@ -113,6 +113,8 @@ function aplicarProgresoInactivo(aldea) {
     aldeano.dueloAniosRestantes = actualizado.dueloAniosRestantes;
     // Los años de oficio ganados mientras no estaba (sin esto se perderían al guardar).
     aldeano.experiencia = actualizado.experiencia;
+    // Lo que aprendieron en los años que pasaron mientras no estaba.
+    aldeano.memoria = actualizado.memoria;
     aldeanosGuardados.push(aldeano);
   }
   aldea.aldeanos = aldeanosGuardados;

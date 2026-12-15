@@ -21,6 +21,8 @@ const factoresDecisionSchema = new mongoose.Schema({
   caracter: { type: Number, default: 0 },
   // Aporte de la experiencia en el oficio (cicloVida.js). Con default para las decisiones guardadas antes.
   experiencia: { type: Number, default: 0 },
+  // Lección aprendida en ese oficio (memoriaTrasAnio en utils/cicloVida.js). Con default para las decisiones guardadas antes.
+  memoria: { type: Number, default: 0 },
 }, { _id: false });
 
 // Años trabajados en cada oficio (ver nivelOficio en utils/cicloVida.js).
@@ -30,6 +32,15 @@ const experienciaSchema = new mongoose.Schema({
   agricultor: aniosOficio,
   minero: aniosOficio,
   guardia: aniosOficio,
+}, { _id: false });
+
+// Lección por oficio entre −0,12 y +0,12 (MEMORIA_OFICIO en utils/cicloVida.js). El tope acota cualquier trampa.
+const leccionOficio = { type: Number, default: 0, min: -0.12, max: 0.12 };
+const memoriaSchema = new mongoose.Schema({
+  lenador: leccionOficio,
+  agricultor: leccionOficio,
+  minero: leccionOficio,
+  guardia: leccionOficio,
 }, { _id: false });
 
 const opcionDecisionSchema = new mongoose.Schema({
@@ -115,6 +126,7 @@ const aldeanoSchema = new mongoose.Schema({
   padres: { type: [String], default: [], validate: { validator: (padres) => padres.length <= 2, message: 'Un aldeano tiene como máximo 2 padres.' } },
   dueloAniosRestantes: { type: Number, default: 0, min: 0, max: 1, validate: Number.isInteger },
   experiencia: { type: experienciaSchema, default: () => ({}) },
+  memoria: { type: memoriaSchema, default: () => ({}) },
   profesion: {
     type: String,
     enum: ['lenador', 'granjero', 'minero', 'sin_oficio'],

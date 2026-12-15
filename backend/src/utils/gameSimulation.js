@@ -71,9 +71,8 @@ function avanzarCiclo(estado, duracion) {
   }
   estado.ciclo = resultado.ciclo;
   if (resultado.eventos.cruzoAnio) {
-    Object.assign(estado, avanzarAnioVida(estado, {
-      capacidadComida: calcularCapacidades(estado).comida,
-    }));
+    const capacidades = calcularCapacidades(estado);
+    Object.assign(estado, avanzarAnioVida(estado, { capacidadComida: capacidades.comida, capacidades }));
     asegurarEdad(estado);
     avanzarEdad(estado, EDADES);
   }

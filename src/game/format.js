@@ -199,6 +199,7 @@ export function razonPrincipal(decision, catalogo = {}) {
   if (dominante === 'saturacion') return 'Ya hay muchos en este oficio';
   if (dominante === 'inercia') return 'Ya estaba en este oficio';
   if (dominante === 'experiencia') return 'Lleva años en este oficio';
+  if (dominante === 'memoria') return 'Aprendió que aquí hace falta';
   if (dominante === 'contexto') return 'Por la edad/estación actual';
   if (dominante === 'variedad') return 'Un pequeño ajuste para variar los oficios';
   return 'Todo está en orden';

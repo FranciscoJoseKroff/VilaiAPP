@@ -208,9 +208,8 @@ export function simularPasoActivo(aldea, catalogo) {
   const { cruzoAnio, ...cambiosAldea } = cambiosCiclo;
   let conCiclo = { ...preparada, ...cambiosAldea };
   if (cruzoAnio) {
-    conCiclo = avanzarAnioVida(conCiclo, {
-      capacidadComida: calcularCapacidadesAldea(conCiclo, catalogo).comida,
-    });
+    const capacidades = calcularCapacidadesAldea(conCiclo, catalogo);
+    conCiclo = avanzarAnioVida(conCiclo, { capacidadComida: capacidades.comida, capacidades });
   }
   const aldeanos = actualizarAgentesAutonomos(conCiclo, catalogo);
   const conAgentes = { ...conCiclo, aldeanos };
