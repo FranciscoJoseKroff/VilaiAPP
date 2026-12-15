@@ -69,3 +69,13 @@ yarn-error.*
 # Salida de Playwright (se genera al correr las pruebas e2e)
 test-results/
 playwright-report/
+
+# === Claude Code Game Studios (rama estudio) ===
+CLAUDE.local.md
+project.local.yaml
+production/session-logs/
+production/session-state/
+.scratch/
+.claude/agent-memory/
+.claude/worktrees/
+docs/consistency-failures.md

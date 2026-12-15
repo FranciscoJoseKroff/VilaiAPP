@@ -141,3 +141,16 @@ npx expo-doctor && npx expo lint
 - `mejoras.txt` (en la raíz): pendientes anotados por Francisco.
 - `docs/01-` a `docs/07-`: guías de prompts por fases (UX/UI, tiempo, IA, árbol, interfaz, despliegue, mejoras extra).
 - `.github/copilot-instructions.md`: reglas para Copilot (mismas que la sección 4).
+
+## 10. Claude Code Game Studios (rama `estudio`)
+
+Esta rama tiene instalada la plantilla [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) v1.3.0 (MIT): agentes en `.claude/agents/`, skills en `.claude/skills/` (`/start`, `/adopt`, `/next-step`, `/balance-check`, `/playtest-report`, `/ux-review`, `/security-audit`…), hooks en `.claude/hooks/` y su configuración en `project.yaml`.
+
+- **Mandan las reglas de Vilai.** Si una regla, agente o skill de la plantilla choca con las secciones 2 y 4 de este archivo, se sigue este archivo. En particular: los commits los hace Francisco, y se responde en español.
+- **Protocolo de la plantilla, compatible con el de Francisco:** pregunta → opciones → decisión → borrador → aprobación; preguntar antes de escribir archivos y mostrar el cambio completo antes de aplicarlo.
+- `project.yaml` es la fuente de la configuración de la plantilla (motor `Web`, código y pruebas en `src/`, comandos de npm). `/start` agrega `modes.rigor` y `modes.automation`; no agregues a mano las otras perillas de `modes` (ver el comentario del archivo).
+- `production/session-state/active.md` es el punto de control de la sesión de la plantilla (no se sube al repositorio): léelo después de compactar o reiniciar.
+- Los scripts de `.claude/scripts/` entregan observaciones, no veredictos.
+- Reglas de coordinación de los agentes: @.claude/docs/coordination-rules.md
+- Para mantenerla al día, ver `UPGRADING.md` en el repositorio original.
+
