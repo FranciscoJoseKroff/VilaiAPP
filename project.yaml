@@ -32,7 +32,7 @@ framework:
 project:
   name: "Vilai"
   genre: "Incremental / construcción de aldea"
-  stage: Production
+  stage: Concept
   kind: game
   goal: learn
 
@@ -67,3 +67,7 @@ accessibility:
 
 updates:
   check: true
+
+modes:
+  rigor: minimal
+  automation: guided
