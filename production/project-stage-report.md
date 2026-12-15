@@ -5,23 +5,26 @@
 **Rigor (workflow)**: minimal
 **Etapa configurada**: Concept (puesta por `/start`; en `minimal` no avanza sola)
 **Etapa observada**: Production (169 archivos de código en `src/`; regla: 10 o más)
-**Confianza de la etapa**: CONCERNS. La señal de código dice Production; la de documentos dice Concept, porque falta `design/game-brief.md`.
+**Confianza de la etapa**: PASS. El brief (`design/game-brief.md`) existe y el código ya llega al umbral de Production. La etapa configurada no avanza en `minimal`, así que la diferencia es esperada.
 
 ## Resumen de completitud
 
-- **Diseño**: sin `design/game-brief.md` (el registro de diseño en `minimal`). Existe [docs/GDD.md](../docs/GDD.md), una página con pilares, ciclo principal, funcionalidades y decisiones; la plantilla no la lee porque está en `docs/`, no en `design/`.
+- **Diseño**: [design/game-brief.md](../design/game-brief.md) presente (el registro de diseño en `minimal`). Tiene campos `(inferred)`, `(provisional)` y un `INTENT UNKNOWN` por confirmar.
 - **Código**: 169 archivos bajo `src/`.
 - **Arquitectura**: 0 ADR (no se exigen en `minimal`).
-- **Producción**: sin épicas ni historias (no se exigen en `minimal`).
+- **Producción**: sin épicas ni historias (no se exigen en `minimal`). El orden de construcción del brief es el plan.
 - **Pruebas**: `npm test` pasa (122 de 122); la paridad front/back también.
 - **Prototipos**: ninguno (no se exigen).
 
 ## Brechas
 
-1. **Falta `design/game-brief.md`.** Es el único documento de diseño que `minimal` exige. Opciones: `/reverse-document design src` (lo escribe desde el código) o usar `docs/GDD.md` como fuente.
+Ninguna requerida en `minimal`. Pendientes del propio brief, para confirmar contigo:
+1. **Meta y fin de partida**: la lectura «no se pierde» sigue como `INTENT UNKNOWN`.
+2. **Campos vacíos**: `Avoid` y `Kill condition`.
+3. **Campos inferidos**: controles, pregunta del prototipo, aspecto y primer minuto.
 
 ## Próximos pasos recomendados (rol diseñador)
 
-1. Escribir `design/game-brief.md`, con `/reverse-document design src` o a partir de `docs/GDD.md`.
-2. Revisar si `docs/GDD.md` debe seguir siendo la fuente de diseño o moverse a `design/`.
-3. Volver a correr `/project-stage-detect designer` después del brief, para ver si la confianza pasa a PASS.
+1. Confirmar o corregir los campos `(inferred)` y el `INTENT UNKNOWN` del brief.
+2. Completar `Avoid` y `Kill condition`, si los tienes.
+3. Si el juego sigue creciendo, decidir si el árbol T4–T8 entra en el alcance o queda fuera.
