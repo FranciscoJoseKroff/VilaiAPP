@@ -328,7 +328,7 @@ async function main() {
     opciones: [{
       trabajo: 'lenador',
       puntaje: 0.4,
-      factores: { necesidad: 0, saturacion: 0, rasgo: 0.28, contexto: 0, inercia: 0, variedad: 0, caracter: 0.12, experiencia: 0.06, memoria: -0.04 },
+      factores: { necesidad: 0, saturacion: 0, rasgo: 0.28, contexto: 0, inercia: 0, variedad: 0, caracter: 0.12, experiencia: 0.06, memoria: -0.04, recuerdo: 0.08 },
     }],
   };
   const aldeaConDecision = {
@@ -643,6 +643,23 @@ async function main() {
   const memoriaAntigua = (await Aldea.findById(aldeaMemoria._id)).toObject().aldeanos[0].memoria;
   assert.deepStrictEqual({ ...memoriaAntigua }, { lenador: 0, agricultor: 0, minero: 0, guardia: 0 });
   console.log('OK: la memoria por oficio se guarda, se valida y las partidas antiguas leen 0');
+
+  // Memoria compartida: los recuerdos de la aldea se guardan, se validan y las partidas antiguas leen [].
+  const recuerdoPrueba = { evento: 'incendio', anio: 12, oficio: 'lenador', valor: 0.08 };
+  const aldeaRecuerdos = await Aldea.create({ usuario: new mongoose.Types.ObjectId(), recuerdos: [recuerdoPrueba] });
+  const recuerdosLeidos = (await Aldea.findById(aldeaRecuerdos._id)).toObject().recuerdos;
+  assert.deepStrictEqual(recuerdosLeidos.map((item) => ({ ...item })), [recuerdoPrueba]);
+  await assert.rejects(
+    Aldea.create({ usuario: new mongoose.Types.ObjectId(), recuerdos: [{ ...recuerdoPrueba, valor: 3 }] }),
+    /recuerdos/
+  );
+  await assert.rejects(
+    Aldea.create({ usuario: new mongoose.Types.ObjectId(), recuerdos: Array(6).fill(recuerdoPrueba) }),
+    /5 recuerdos/
+  );
+  await Aldea.updateOne({ _id: aldeaRecuerdos._id }, { $unset: { recuerdos: 1 } });
+  assert.deepStrictEqual((await Aldea.findById(aldeaRecuerdos._id)).toObject().recuerdos, []);
+  console.log('OK: los recuerdos de la aldea se guardan, se validan y las partidas antiguas leen []');
 
   const aldeaEstadisticasAntigua = await Aldea.create({ usuario: new mongoose.Types.ObjectId() });
   await Aldea.updateOne({ _id: aldeaEstadisticasAntigua._id }, { $unset: { estadisticas: 1 } });

@@ -8,8 +8,8 @@ import { decidir } from '../game/cerebro';
 import { incrementarContador } from '../game/estadisticas.js';
 import { aplicarLogros } from '../game/logros.js';
 import { calcularEfectosEdificios } from '../game/buildingEffects.js';
-import { seleccionarEdificiosAfectados } from '../game/eventEffects.js';
-import { bonoExperiencia, etapaVida } from '../game/cicloVida.js';
+import { recuerdoDeEvento, seleccionarEdificiosAfectados } from '../game/eventEffects.js';
+import { RECUERDOS_ALDEA, bonoExperiencia, etapaVida } from '../game/cicloVida.js';
 import { useProgramarAvisosAusencia } from '../servicios/notificaciones';
 
 // Para la crónica: "Se construyó la primera taberna" / "el primer molino".
@@ -322,8 +322,12 @@ export function GameProvider({ children }) {
         : 'No había madera que perder: el invierno pasó sin más daños.';
     }
     const nombreEvento = evento.nombre || tipoEvento;
-    const entradaEvento = { anio: Number(actual.ciclo?.dia || 1), tipo: 'evento', texto: defender ? `${nombreEvento}: el poblado defendió el invierno, sin daños` : `${nombreEvento}: ${resultado}` };
-    const cronica = [...(Array.isArray(actual.cronica) ? actual.cronica : []), entradaEvento]
+    const anioEvento = Number(actual.ciclo?.dia || 1);
+    // Con los recursos de antes del daño: lo que faltó para pagar la defensa.
+    const aprendizaje = defender ? { recuerdos: [], texto: null } : recuerdoDeEvento(actual.recursos, tipoEvento, evento, anioEvento);
+    const entradaEvento = { anio: anioEvento, tipo: 'evento', texto: defender ? `${nombreEvento}: el poblado defendió el invierno, sin daños` : `${nombreEvento}: ${resultado}` };
+    const entradaRecuerdo = aprendizaje.texto ? [{ anio: anioEvento, tipo: 'evento', texto: `${nombreEvento}: ${aprendizaje.texto}.` }] : [];
+    const cronica = [...(Array.isArray(actual.cronica) ? actual.cronica : []), entradaEvento, ...entradaRecuerdo]
       .filter((entrada, indice, lista) => lista.findIndex((otra) => otra.anio === entrada.anio && otra.tipo === entrada.tipo && otra.texto === entrada.texto) === indice)
       .slice(-50);
     const actualizada = aplicarLogros(incrementarContador({
@@ -331,6 +335,7 @@ export function GameProvider({ children }) {
       recursos,
       edificios,
       cronica,
+      recuerdos: [...(Array.isArray(actual.recuerdos) ? actual.recuerdos : []), ...aprendizaje.recuerdos].slice(-RECUERDOS_ALDEA.maximo),
       eventoNocturno: { tipo: null, dia: 0 },
       eventoPrevisto: { tipo: null, dia: 0, segundosRestantes: 0 },
     }, defender ? 'eventosDefendidos' : 'eventosAceptados'), game.catalogoRef.current?.logros);

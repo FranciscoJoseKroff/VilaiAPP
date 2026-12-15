@@ -166,7 +166,7 @@ export function textoTasa(tasa, estaLleno) {
   return `${tasa > 0 ? '+' : ''}${tasa.toFixed(1).replace('.', ',')}/s`;
 }
 
-export function razonPrincipal(decision, catalogo = {}) {
+export function razonPrincipal(decision, catalogo = {}, recuerdos = []) {
   if (!decision) return 'Aún no ha decidido nada';
   if (decision.libre || decision.elegida === 'libre') return 'Todo está en orden';
 
@@ -200,6 +200,14 @@ export function razonPrincipal(decision, catalogo = {}) {
   if (dominante === 'inercia') return 'Ya estaba en este oficio';
   if (dominante === 'experiencia') return 'Lleva años en este oficio';
   if (dominante === 'memoria') return 'Aprendió que aquí hace falta';
+  if (dominante === 'recuerdo') {
+    // El recuerdo más fuerte de ese oficio: «Recuerda: Incendio (año 12)».
+    const recuerdo = (Array.isArray(recuerdos) ? recuerdos : [])
+      .filter((item) => item?.oficio === opcion.trabajo)
+      .reduce((mejor, item) => (!mejor || Number(item.valor) > Number(mejor.valor) ? item : mejor), null);
+    const nombre = catalogo.eventosNocturnos?.[recuerdo?.evento]?.nombre;
+    return nombre ? `Recuerda: ${nombre} (año ${recuerdo.anio})` : 'La aldea recuerda un desastre';
+  }
   if (dominante === 'contexto') return 'Por la edad/estación actual';
   if (dominante === 'variedad') return 'Un pequeño ajuste para variar los oficios';
   return 'Todo está en orden';

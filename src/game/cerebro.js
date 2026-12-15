@@ -1,7 +1,7 @@
 import { esInvierno, estacionEn, semillaDe, aleatorio } from './tiempo.js';
 import { efectosActivos } from './investigacion.js';
 import { CARACTERES } from './caracter.js';
-import { experienciaEn, nivelOficio } from './cicloVida.js';
+import { experienciaEn, nivelOficio, recuerdoEn } from './cicloVida.js';
 
 const OBJETIVOS_IA_BASE = { madera: 0.42, comida: 0.40, hierro: 0.15 };
 const TOPE_OBJETIVO_BASE = null;
@@ -118,6 +118,8 @@ export function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
       experiencia: necesidad > 0 || hayEspacio(trabajo) ? 0.03 * nivelOficio(experienciaEn(aldeano, trabajo)) : 0,
       // Lo que aprendió en años anteriores (memoriaTrasAnio en cicloVida.js); puede ser negativo.
       memoria: Number(aldeano.memoria?.[trabajo]) || 0,
+      // Lo que la aldea recuerda de un desastre (recuerdoEn en cicloVida.js); solo si el oficio sirve, como la especialidad.
+      recuerdo: necesidad > 0 || hayEspacio(trabajo) ? recuerdoEn(aldea.recuerdos, trabajo) : 0,
     };
     const puntaje = Object.values(factores).reduce((total, factor) => total + factor, 0);
     return { trabajo, estado, pensamiento, puntaje, factores };

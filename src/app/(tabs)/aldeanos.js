@@ -37,6 +37,7 @@ const FACTORES = [
   { id: 'rasgo', nombre: 'Especialidad', icono: 'star' },
   { id: 'experiencia', nombre: 'Experiencia', icono: 'school' },
   { id: 'memoria', nombre: 'Memoria', icono: 'brain' },
+  { id: 'recuerdo', nombre: 'Recuerdo', icono: 'book-open-variant' },
   { id: 'caracter', nombre: 'Carácter', icono: 'emoticon-outline' },
   { id: 'contexto', nombre: 'Contexto', icono: 'weather-partly-cloudy' },
   { id: 'inercia', nombre: 'Inercia', icono: 'history' },
@@ -184,7 +185,7 @@ export default function AldeanosTab() {
         indice={index}
         indiceAldea={indiceAldea >= 0 ? indiceAldea : index}
         nombreRasgo={nombreRasgo(item)}
-        razon={item.modoTrabajo === 'automatico' ? razonPrincipal(item.decision, game.catalogo) : 'Tú decidiste su oficio'}
+        razon={item.modoTrabajo === 'automatico' ? razonPrincipal(item.decision, game.catalogo, game.aldea?.recuerdos) : 'Tú decidiste su oficio'}
         aporte={aportePorOficio(item, game.aldea, game.catalogo, game.capacidades)}
         onAbrir={abrirAldea}
       />

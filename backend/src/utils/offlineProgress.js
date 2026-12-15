@@ -35,6 +35,7 @@ function aplicarProgresoInactivo(aldea) {
     multiplicadores: aObjeto(aldea.multiplicadores),
     aldeanos: (aldea.aldeanos || []).map(aObjeto),
     difuntos: (aldea.difuntos || []).map(aObjeto),
+    recuerdos: (aldea.recuerdos || []).map(aObjeto),
     edificios: (aldea.edificios || []).map(aObjeto),
     investigaciones: aObjeto(aldea.investigaciones),
     tecnologias: aObjeto(aldea.tecnologias),
@@ -120,6 +121,8 @@ function aplicarProgresoInactivo(aldea) {
   }
   aldea.aldeanos = aldeanosGuardados;
   aldea.difuntos = [...(estado.difuntos || [])];
+  // Los recuerdos de la aldea se olvidan también en los años que pasaron sin abrir la app.
+  aldea.recuerdos = [...(estado.recuerdos || [])];
   aldea.legado = { ...estado.legado };
   aldea.edad = { ...estado.edad };
   aldea.cronica = [...(estado.cronica || [])];

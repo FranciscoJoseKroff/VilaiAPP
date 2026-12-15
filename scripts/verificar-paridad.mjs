@@ -122,6 +122,7 @@ for (const [indiceCaso, caso] of casosIA.entries()) {
     edad: { id: caso.edad || 'calma' },
     eventoNocturno: { tipo: caso.evento || null },
     tecnologias: { defensa: caso.defensa || 0 },
+    recuerdos: caso.recuerdos || [],
     aldeanos,
   };
   const indice = caso.indice ?? 0;

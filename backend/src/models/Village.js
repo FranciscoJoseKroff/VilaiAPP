@@ -23,6 +23,8 @@ const factoresDecisionSchema = new mongoose.Schema({
   experiencia: { type: Number, default: 0 },
   // Lección aprendida en ese oficio (memoriaTrasAnio en utils/cicloVida.js). Con default para las decisiones guardadas antes.
   memoria: { type: Number, default: 0 },
+  // Lo que la aldea recuerda de un desastre (recuerdoEn en utils/cicloVida.js). Con default para las decisiones guardadas antes.
+  recuerdo: { type: Number, default: 0 },
 }, { _id: false });
 
 // Años trabajados en cada oficio (ver nivelOficio en utils/cicloVida.js).
@@ -41,6 +43,14 @@ const memoriaSchema = new mongoose.Schema({
   agricultor: leccionOficio,
   minero: leccionOficio,
   guardia: leccionOficio,
+}, { _id: false });
+
+// Memoria compartida: un recuerdo por recurso que faltó para defender un evento (RECUERDOS_ALDEA en utils/cicloVida.js).
+const recuerdoSchema = new mongoose.Schema({
+  evento: { type: String, enum: ['bestias', 'helada', 'recaudador', 'incendio'], required: true },
+  anio: { type: Number, required: true, min: 1, validate: Number.isInteger },
+  oficio: { type: String, enum: ['lenador', 'agricultor', 'minero', 'guardia'], required: true },
+  valor: { type: Number, required: true, min: 0, max: 0.08 },
 }, { _id: false });
 
 const opcionDecisionSchema = new mongoose.Schema({
@@ -273,6 +283,11 @@ const aldeaSchema = new mongoose.Schema(
       duracionAnios: { type: Number, default: 10 },
     },
     cronica: [{ anio: { type: Number }, tipo: { type: String }, texto: { type: String } }],
+    recuerdos: {
+      type: [recuerdoSchema],
+      default: [],
+      validate: { validator: (lista) => lista.length <= 5, message: 'La aldea guarda como máximo 5 recuerdos.' },
+    },
     estadisticas: { type: estadisticasSchema, default: () => ({}) },
     logros: {
       type: [logroSchema],

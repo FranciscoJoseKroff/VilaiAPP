@@ -69,6 +69,7 @@ function crearAldeaDeVectorIA(caso) {
     edad: { id: caso.edad || 'calma' },
     eventoNocturno: { tipo: caso.evento || null },
     tecnologias: { defensa: caso.defensa || 0 },
+    recuerdos: caso.recuerdos || [],
     aldeanos: aldeanos.map((aldeano) => ({ modoTrabajo: 'automatico', ...aldeano })),
   };
 }

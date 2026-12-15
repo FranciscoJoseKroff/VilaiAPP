@@ -151,6 +151,27 @@ export function memoriaTrasAnio(aldeano, recursos = {}, capacidades = {}) {
   return memoria;
 }
 
+// Memoria compartida: lo que la aldea recuerda de un desastre que no pudo defender por falta de recursos.
+// Los crea la app al resolver el evento (eventEffects.js); aquí se olvidan y se suman, igual en la app y el servidor.
+export const RECUERDOS_ALDEA = Object.freeze({ valor: 0.08, tope: 0.12, maximo: 5 });
+
+export function olvidarRecuerdos(recuerdos) {
+  return (Array.isArray(recuerdos) ? recuerdos : [])
+    .filter((recuerdo) => OFICIOS_EXPERIENCIA.includes(recuerdo?.oficio) && Number.isFinite(Number(recuerdo?.valor)))
+    .map((recuerdo) => ({ ...recuerdo, valor: Number(recuerdo.valor) * MEMORIA_OFICIO.olvido }))
+    // Se filtra antes de redondear: 0,0007 redondeado daría 0,001 y el recuerdo no se iría nunca.
+    .filter((recuerdo) => recuerdo.valor >= 0.001)
+    .map((recuerdo) => ({ ...recuerdo, valor: Math.round(recuerdo.valor * 1000) / 1000 }))
+    .slice(-RECUERDOS_ALDEA.maximo);
+}
+
+export function recuerdoEn(recuerdos, oficio) {
+  const suma = (Array.isArray(recuerdos) ? recuerdos : [])
+    .filter((recuerdo) => recuerdo?.oficio === oficio)
+    .reduce((total, recuerdo) => total + (Number(recuerdo.valor) || 0), 0);
+  return Math.min(RECUERDOS_ALDEA.tope, suma);
+}
+
 export function asegurarAldeaVida(aldea) {
   if (!aldea || typeof aldea !== 'object') return aldea;
   const aldeanos = (aldea.aldeanos || []).map((aldeano, indice) => {
@@ -290,6 +311,7 @@ export function avanzarAnioVida(aldea, opciones = {}) {
     legado,
     difuntos: difuntos.slice(-MAX_DIFUNTOS),
     cronica: cronica.slice(-50),
+    recuerdos: olvidarRecuerdos(preparada.recuerdos),
   };
   const capacidadComida = Number(
     opciones.capacidadComida
