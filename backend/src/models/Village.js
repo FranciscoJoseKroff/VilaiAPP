@@ -127,6 +127,8 @@ const aldeanoSchema = new mongoose.Schema({
   dueloAniosRestantes: { type: Number, default: 0, min: 0, max: 1, validate: Number.isInteger },
   experiencia: { type: experienciaSchema, default: () => ({}) },
   memoria: { type: memoriaSchema, default: () => ({}) },
+  // Último oficio que tuvo en el año (lo anota la IA); la memoria aprende de él si al cierre está libre.
+  ultimoOficio: { type: String, enum: ['lenador', 'agricultor', 'minero', 'guardia', null], default: null },
   profesion: {
     type: String,
     enum: ['lenador', 'granjero', 'minero', 'sin_oficio'],

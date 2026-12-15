@@ -3,10 +3,12 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { MEMORIA_OFICIO, avanzarAnioVida, memoriaTrasAnio } from './cicloVida.js';
 import { decidir, evaluarOpciones } from './cerebro.js';
+import { actualizarAgentesAutonomos } from './simulation.js';
 
 const require = createRequire(import.meta.url);
 const cicloBack = require('../../backend/src/utils/cicloVida.js');
 const cerebroBack = require('../../backend/src/utils/cerebro.js');
+const { actualizarAgentes } = require('../../backend/src/utils/agentBrain.js');
 const d = require('../../backend/src/utils/villageDefaults.js');
 
 const capacidades = { madera: 250, comida: 250, hierro: 100 };
@@ -70,4 +72,32 @@ test('memoria por oficio: la IA la suma como factor y puede cambiar la elección
   assert.equal(opciones.find((o) => o.trabajo === otro).factores.memoria, 0.12);
   assert.equal(decidir(conMemoria, conMemoria.aldeanos[0], 0, catalogo).eleccion.trabajo, otro);
   assert.deepEqual(opciones, cerebroBack.evaluarOpciones(conMemoria, conMemoria.aldeanos[0], 0, catalogo));
+});
+
+test('memoria por oficio: si cerró el año libre, aprende del último oficio y lo olvida al año siguiente', () => {
+  const aldea = {
+    _id: 'aldea-ultimo-oficio',
+    recursos: { comida: 250 },
+    ciclo: { dia: 3 },
+    // El granero se llenó y la IA lo dejó libre antes del cierre: igual aprende que trabajó de más.
+    aldeanos: [{ _id: 'a', nombre: 'Arlinio', edadAnios: 30, esperanza: 80, trabajo: 'libre', ultimoOficio: 'agricultor' }],
+  };
+  const front = avanzarAnioVida(aldea, { capacidadComida: 250, capacidades });
+  assert.deepEqual(front.aldeanos[0].memoria, { ...vacia, agricultor: -0.04 });
+  assert.equal(front.aldeanos[0].ultimoOficio, null);
+  assert.deepEqual(cicloBack.avanzarAnioVida(aldea, { capacidadComida: 250, capacidades }), front);
+  // Un año entero libre ya no le enseña nada: solo olvida.
+  assert.deepEqual(avanzarAnioVida(front, { capacidadComida: 250, capacidades }).aldeanos[0].memoria, { ...vacia, agricultor: -0.028 });
+});
+
+test('memoria por oficio: la IA anota el último oficio antes de decidir, igual en la app y el servidor', () => {
+  const aldea = () => ({
+    _id: 'aldea-ia', recursos: { madera: 0, comida: 250, hierro: 0, pan: 0 }, edificios: [], ciclo: { segundos: 10, dia: 2 },
+    edad: { id: 'calma' }, eventoNocturno: { tipo: null }, tecnologias: {},
+    aldeanos: [{ _id: 'x', nombre: 'Arlinio', edadAnios: 30, esperanza: 80, trabajo: 'agricultor', rasgo: 'polivalente', modoTrabajo: 'automatico', rasgos: [] }],
+  });
+  const back = aldea();
+  actualizarAgentes(back);
+  assert.equal(back.aldeanos[0].ultimoOficio, 'agricultor');
+  assert.equal(actualizarAgentesAutonomos(aldea(), {})[0].ultimoOficio, 'agricultor');
 });

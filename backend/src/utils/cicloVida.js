@@ -132,16 +132,18 @@ function normalizarMemoria(memoria) {
 }
 
 // Olvida un 30 % y aprende del año: si el almacén de su recurso terminó lleno, trabajó de más (baja);
-// si terminó escaso, hizo falta (sube). Sin capacidad conocida solo olvida.
+// si terminó escaso, hizo falta (sube). Sin capacidad conocida solo olvida. Si al cierre está libre,
+// aprende del último oficio que tuvo ese año (ultimoOficio, lo anota la IA).
 function memoriaTrasAnio(aldeano, recursos = {}, capacidades = {}) {
   const memoria = normalizarMemoria(aldeano?.memoria);
   for (const oficio of OFICIOS_EXPERIENCIA) memoria[oficio] *= MEMORIA_OFICIO.olvido;
-  const recurso = RECURSO_OFICIO[aldeano?.trabajo];
+  const oficio = OFICIOS_EXPERIENCIA.includes(aldeano?.trabajo) ? aldeano.trabajo : aldeano?.ultimoOficio;
+  const recurso = RECURSO_OFICIO[oficio];
   const capacidad = Number(capacidades?.[recurso]);
   if (recurso && Number.isFinite(capacidad) && capacidad > 0) {
     const llenado = Number(recursos?.[recurso] || 0) / capacidad;
-    if (llenado >= MEMORIA_OFICIO.lleno) memoria[aldeano.trabajo] -= MEMORIA_OFICIO.paso;
-    else if (llenado < MEMORIA_OFICIO.escaso) memoria[aldeano.trabajo] += MEMORIA_OFICIO.paso;
+    if (llenado >= MEMORIA_OFICIO.lleno) memoria[oficio] -= MEMORIA_OFICIO.paso;
+    else if (llenado < MEMORIA_OFICIO.escaso) memoria[oficio] += MEMORIA_OFICIO.paso;
   }
   for (const oficio of OFICIOS_EXPERIENCIA) memoria[oficio] = redondearMemoria(memoria[oficio]);
   return memoria;
@@ -235,6 +237,8 @@ function avanzarAnioVida(aldea, opciones = {}) {
       ...aldeano,
       experiencia,
       memoria: memoriaTrasAnio(aldeano, recursos, opciones.capacidades),
+      // Cada año empieza sin último oficio: así no aprende de un oficio que dejó hace años.
+      ultimoOficio: null,
       edad: edadAnios,
       edadAnios,
       dueloAniosRestantes: Math.max(0, Number(aldeano.dueloAniosRestantes || 0) - 1),

@@ -630,10 +630,11 @@ async function main() {
   // Memoria por oficio: se guarda y se lee, el tope rechaza valores imposibles y las partidas antiguas leen 0.
   const aldeaMemoria = await Aldea.create({
     usuario: new mongoose.Types.ObjectId(),
-    aldeanos: [{ nombre: 'Memo', x: 0, y: 0, memoria: { lenador: -0.04, agricultor: 0.12 } }],
+    aldeanos: [{ nombre: 'Memo', x: 0, y: 0, memoria: { lenador: -0.04, agricultor: 0.12 }, ultimoOficio: 'agricultor' }],
   });
   const memoriaLeida = (await Aldea.findById(aldeaMemoria._id)).toObject().aldeanos[0].memoria;
   assert.deepStrictEqual({ ...memoriaLeida }, { lenador: -0.04, agricultor: 0.12, minero: 0, guardia: 0 });
+  assert.strictEqual((await Aldea.findById(aldeaMemoria._id)).aldeanos[0].ultimoOficio, 'agricultor');
   await assert.rejects(
     Aldea.create({ usuario: new mongoose.Types.ObjectId(), aldeanos: [{ nombre: 'X', x: 0, y: 0, memoria: { minero: 5 } }] }),
     /memoria/
