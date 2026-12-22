@@ -5,6 +5,8 @@ import { theme } from '../../theme';
 import { AppIcon } from '../components/icons';
 import PixelPanel from '../components/pixel/PixelPanel';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { useAcostado } from '../hooks/useAcostado';
+import { useEscritorio } from '../hooks/useEscritorio';
 import { AvatarAldeano } from '../components/AvatarAldeano';
 import { useSonido } from '../servicios/sonidos';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,8 +58,14 @@ const COLORS = { success: 'exito', info: 'acento', warning: 'aviso', error: 'pel
 
 function ToastHost({ toasts, onDismiss }) {
   const insets = useSafeAreaInsets();
+  const escritorio = useEscritorio();
+  const acostado = useAcostado();
+  // Justo sobre la cinta de metas y las pestañas (en computador las pestañas van a la izquierda).
+  let abajo = 124;
+  if (escritorio) abajo = 64;
+  else if (acostado) abajo = 116;
   return (
-    <View pointerEvents="box-none" style={[styles.host, { bottom: insets.bottom + 142 }]}>
+    <View pointerEvents="box-none" style={[styles.host, escritorio && styles.hostEscritorio, { bottom: insets.bottom + abajo }]}>
       {toasts.map((toast) => <Toast key={toast.id} {...toast} onDismiss={() => onDismiss(toast.id)} />)}
     </View>
   );
@@ -85,7 +93,7 @@ function Toast({ message, type, aldeano, onDismiss }) {
   }, [type, sonido]);
 
   return (
-    <Animated.View style={estiloEntrada}>
+    <Animated.View style={[styles.aviso, estiloEntrada]}>
     <PixelPanel variant={type === 'error' ? 'peligro' : 'elevada'} style={styles.toast}>
       <PressableToast onPress={onDismiss}>
         {aldeano ? <AvatarAldeano aldeano={aldeano} size={36} /> : <AppIcon name={ICONS[type] || ICONS.info} size={20} color={theme.colors[COLORS[type] || 'acento']} />}
@@ -101,9 +109,10 @@ function PressableToast({ children, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  // Abajo, sobre la barra de pestañas (72) y el botón de metas (bottom 82 + 52): no tapa los encabezados
-  // y queda al alcance del pulgar. column-reverse deja el aviso más nuevo pegado abajo.
+  // Abajo: no tapa los encabezados y queda al alcance del pulgar. column-reverse deja el aviso más nuevo abajo.
   host: { position: 'absolute', left: 12, right: 12, zIndex: 999, gap: 8, flexDirection: 'column-reverse' },
+  hostEscritorio: { left: 88 + 12 }, // 88: ancho de las pestañas
+  aviso: { width: '100%', maxWidth: 420, alignSelf: 'center' },
   toast: { borderWidth: 1, borderRadius: theme.radius[10], backgroundColor: theme.colors.superficieAlta, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, elevation: 5 },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
   message: { flex: 1, color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.semibold },

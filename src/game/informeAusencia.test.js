@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { armarInformeAusencia, formatearAusencia, informePendiente } from './informeAusencia.js';
+import { armarInformeAusencia, avisoBreve, formatearAusencia, informePendiente } from './informeAusencia.js';
 
 const resumenTiempo = {
   segundos: 5400,
@@ -94,4 +94,23 @@ test('formatea el tiempo ausente', () => {
   assert.equal(formatearAusencia(28800), '8 h');
   assert.equal(formatearAusencia(125), '2 min');
   assert.equal(formatearAusencia(20), 'menos de 1 min');
+});
+
+test('una ausencia corta y tranquila se cuenta con un aviso breve', () => {
+  const corta = (segundosAusente, cambios = [], extra = {}) => armarInformeAusencia({
+    resumenTiempo: { segundos: segundosAusente, anios: 0, cambios, ...extra },
+    resumenOffline: { segundosAusente, recursosGenerados: { oro: 2, madera: 172.4, comida: 169, trigo: 90, pan: 0.2 } },
+  });
+  assert.equal(corta(599).completo, false);
+  assert.equal(corta(600).completo, true);
+  for (const tipo of ['nacimiento', 'fallecimiento', 'edad']) assert.equal(corta(90, [{ anio: 2, tipo, texto: 'x' }]).completo, true, tipo);
+  assert.equal(corta(90, [], { edadAnterior: 'Calma', edadNueva: 'Hielo' }).completo, true);
+
+  const informe = corta(90, [
+    { anio: 2, tipo: 'investigacion', texto: 'Se completó Metalurgia' },
+    { anio: 2, tipo: 'aldeano', texto: 'Llegó Rosa' },
+  ]);
+  assert.equal(informe.completo, false);
+  assert.equal(avisoBreve(informe), '+172 madera, +169 comida, +90 trigo mientras no mirabas. Se completó Metalurgia. Llegó Rosa.');
+  assert.equal(avisoBreve({ recursos: [], investigaciones: [], poblacion: [] }), '');
 });

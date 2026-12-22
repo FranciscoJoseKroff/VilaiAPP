@@ -6,6 +6,8 @@
 import { conocidosTrasAusencia, familiaTrasAusencia } from './herederos.js';
 
 export const MINIMO_SEGUNDOS_INFORME = 60;
+// Solo de presentación: antes de este tiempo basta un aviso breve, salvo que haya algo importante que contar.
+export const SEGUNDOS_INFORME_COMPLETO = 600;
 
 export function formatearAusencia(segundos) {
   const horas = Math.floor(segundos / 3600);
@@ -48,6 +50,8 @@ export function armarInformeAusencia({ resumenTiempo, resumenOffline, aldea } = 
     // Solo si la ausencia fue larga: con "o pasó un año", unos segundos que cruzaban el cambio de año
     // (179 s → 181 s) mostraban el informe con "menos de 1 min", p. ej. al pulsar Reintentar (QA 2 dic).
     mostrar: segundosAusente > MINIMO_SEGUNDOS_INFORME,
+    completo: segundosAusente >= SEGUNDOS_INFORME_COMPLETO || Boolean(cambioEdad) || edades.length > 0
+      || deTipo('nacimiento', 'fallecimiento').length > 0,
     tiempo: formatearAusencia(segundosAusente),
     anios,
     cambioEdad,
@@ -71,4 +75,12 @@ export function armarInformeAusencia({ resumenTiempo, resumenOffline, aldea } = 
     // Sin un cupo libre no nacen hijos (avanzarAnioVida, en cicloVida.js).
     aldeaLlena: Boolean(aldea?.aldeanos?.length) && aldea.aldeanos.length >= Number(aldea.poblacionMaxima || 0),
   };
+}
+
+// Aviso de una ausencia corta: lo que más se ganó y lo que ocurrió. '' si no hay nada que contar.
+export function avisoBreve({ recursos, investigaciones, poblacion }) {
+  const ganado = [...recursos].sort((a, b) => b.cantidad - a.cantidad).slice(0, 3)
+    .map(({ recurso, cantidad }) => `+${Math.round(cantidad)} ${recurso}`).join(', ');
+  return [ganado && `${ganado} mientras no mirabas`, ...[...investigaciones, ...poblacion].map(({ texto }) => texto)]
+    .filter(Boolean).map((frase) => `${frase}.`).join(' ');
 }

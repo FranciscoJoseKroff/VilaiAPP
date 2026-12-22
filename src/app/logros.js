@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { volver } from '../utils/volver';
 import { theme } from '../../theme';
 import { useGame } from '../context/GameContext';
 import { progresoLogro } from '../game/logros';
@@ -65,13 +65,13 @@ export default function LogrosScreen() {
           accessibilityRole="button"
           accessibilityLabel="Volver a la aldea"
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={() => volver()}
         >
           <AppIcon name="arrow-left" size={20} color={theme.colors.acento} />
           <Text style={styles.backText}>Aldea</Text>
         </Pressable>
         <View style={styles.heading}>
-          <View>
+          <View style={styles.headingCopy}>
             <Text accessibilityRole="header" style={styles.title}>Logros</Text>
             <Text style={styles.subtitle}>Un registro de los hitos de tu comunidad.</Text>
           </View>
@@ -107,7 +107,8 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 8, marginBottom: theme.spacing[16] },
   title: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.large, fontWeight: theme.typography.weights.heavy },
   subtitle: { color: theme.colors.textoSecundario, marginTop: 5, fontSize: theme.typography.sizes.small },
-  counter: { color: theme.colors.acento, fontSize: theme.typography.sizes.large, fontWeight: theme.typography.weights.heavy },
+  headingCopy: { flex: 1 },
+  counter: { flexShrink: 0, color: theme.colors.acento, fontSize: theme.typography.sizes.large, fontWeight: theme.typography.weights.heavy },
   grid: { gap: theme.spacing[12] },
   gridTwoColumns: { flexDirection: 'row', flexWrap: 'wrap' },
   card: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[12], width: '100%', minHeight: 130, padding: theme.spacing[12], borderRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde, backgroundColor: theme.colors.superficie },

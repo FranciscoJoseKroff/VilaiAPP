@@ -36,7 +36,7 @@ function Fila({ titulo, linajeId, texto, seguida = false, onAbrir }) {
         accessibilityRole="button"
         accessibilityLabel={`${titulo}. ${nombre}. ${texto}`}
         accessibilityHint="Abre su ficha"
-        style={({ pressed }) => [styles.fila, pressed && styles.presionada]}
+        style={({ pressed, hovered }) => [styles.fila, (pressed || hovered) && styles.presionada]}
         onPress={() => onAbrir(aldeano, indice)}
       >
         <AvatarAldeano aldeano={aldeano} indice={indice} size={48} />

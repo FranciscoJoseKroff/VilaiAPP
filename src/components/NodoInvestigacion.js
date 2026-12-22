@@ -12,6 +12,8 @@ const ESTADOS = {
   available: { label: 'Disponible', icon: 'circle-outline' },
   reachable: { label: 'Alcanzable ahora', icon: 'target' },
   noResources: { label: 'Sin recursos', icon: 'alert-circle-outline' },
+  waiting: { label: 'En espera', icon: 'clock-outline' },
+  researching: { label: 'En curso', icon: 'flask' },
   complete: { label: 'Completado', icon: 'check-circle' },
 };
 
@@ -20,6 +22,8 @@ const COLOR_ESTADO = {
   available: theme.colors.acento,
   reachable: theme.colors.acento,
   noResources: theme.colors.peligro,
+  waiting: theme.colors.textoSecundario,
+  researching: theme.colors.acento,
   complete: theme.colors.exito,
 };
 
@@ -88,7 +92,7 @@ function NodoInvestigacion({
           ]}
           onPress={() => onSelect(nodo.id)}
         >
-          <PixelPanel variant={estado === 'reachable' ? 'acento' : estado === 'blocked' ? 'normal' : 'elevada'} style={styles.pixelCard}>
+          {({ hovered }) => <PixelPanel encima={hovered} variant={estado === 'reachable' ? 'acento' : estado === 'blocked' ? 'normal' : 'elevada'} style={styles.pixelCard}>
           <View style={styles.topRow}>
             <View style={[styles.iconWrap, { borderColor: `${colorEstado}80` }]}>
               <GameIcon id={nodo.icono || 'fallback'} size={30} color={colorEstado} />
@@ -105,7 +109,7 @@ function NodoInvestigacion({
           </View>
           <Text style={styles.effect} numberOfLines={2}>{efectoTexto || nodo.descripcion}</Text>
           {costoTexto ? <Text style={styles.cost} numberOfLines={2}>Costo · {costoTexto}</Text> : null}
-          </PixelPanel>
+          </PixelPanel>}
         </Pressable>
       </Animated.View>
     </View>

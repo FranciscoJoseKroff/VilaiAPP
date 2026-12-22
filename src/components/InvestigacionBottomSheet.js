@@ -4,6 +4,8 @@ import { costoDe, nivelDe } from '../game/investigacion';
 import { segundosAdelantados } from '../game/puntosInvestigacion';
 import { efectoDescripcion, textoRequisito } from '../game/format';
 import { AppIcon } from './icons';
+import GameIcon from './GameIcon';
+import { globo } from '../utils/globo';
 import { CostChips } from './CostChips';
 import PixelPanel from './pixel/PixelPanel';
 import PixelButton from './pixel/PixelButton';
@@ -72,13 +74,13 @@ export default function InvestigacionBottomSheet({
           <View style={styles.handle} />
           <View style={styles.heading}>
             <View style={styles.nodeIdentity}>
-              <View style={styles.iconWrap}><AppIcon name={nodo.icono || 'flask'} size={28} color={theme.colors.acento} /></View>
+              <View style={styles.iconWrap}><GameIcon id={nodo.icono || 'fallback'} size={28} color={theme.colors.acento} /></View>
               <View style={styles.titleCopy}>
                 <Text accessibilityRole="header" style={styles.title}>{nodo.nombre}</Text>
                 <Text style={styles.level}>{maximo ? 'MÁX' : `Nivel ${nivel}${nodo.maxNivel == null ? '' : `/${nodo.maxNivel}`}`}</Text>
               </View>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={8} style={styles.closeButton} onPress={onClose}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" ref={globo('Cerrar')} hitSlop={8} style={styles.closeButton} onPress={onClose}>
               <AppIcon name="close" size={22} color={theme.colors.textoPrimario} />
             </Pressable>
           </View>

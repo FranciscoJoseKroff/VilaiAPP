@@ -9,13 +9,17 @@ const VARIANTS = {
   peligro: { backgroundColor: theme.colors.superficie, borderColor: theme.colors.peligro },
 };
 
-function PixelPanel({ children, style, accessibilityLabel, variant = 'normal', ...rest }) {
+// Puntero encima de una tarjeta que se puede tocar (solo web). Objeto suelto como VARIANTS: en la web,
+// el borderColor en línea de la variante le ganaría a una clase de StyleSheet.
+const ENCIMA = { backgroundColor: theme.colors.superficieAlta, borderColor: theme.colors.acento };
+
+function PixelPanel({ children, style, accessibilityLabel, variant = 'normal', encima = false, ...rest }) {
   const variantStyle = VARIANTS[variant] || VARIANTS.normal;
 
   return (
     <View
       accessibilityLabel={accessibilityLabel}
-      style={[styles.wrapper, variantStyle, style]}
+      style={[styles.wrapper, variantStyle, style, encima && ENCIMA]}
       {...rest}
     >
       <View pointerEvents="none" style={styles.lightCorner} />

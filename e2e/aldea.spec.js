@@ -28,9 +28,13 @@ test('registra, inicia sesión, construye y conserva la aldea tras recargar', as
     await expect(registro.getByText('Tu aldea despierta')).toBeVisible();
     await expect(registro.locator('canvas').first()).toBeVisible();
 
+    // Una sola ventana manda: si esta siguiera abierta, sus guardados se rechazarían con 409.
+    await registro.close();
     sesion = await browser.newPage();
     vigilarPagina(sesion);
     await sesion.goto('/');
+    // Un navegador donde nunca se entró abre en «Crear cuenta».
+    await sesion.getByRole('tab', { name: 'Iniciar sesión' }).click();
     await sesion.getByLabel('Correo electrónico').fill(correo);
     await sesion.getByRole('textbox', { name: 'Contraseña' }).fill(contrasena);
     await sesion.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -61,7 +65,6 @@ test('registra, inicia sesión, construye y conserva la aldea tras recargar', as
     await sesion.getByRole('tab', { name: / Aldea$/ }).click();
     await expect(sesion.getByText('Tu aldea despierta')).toBeVisible();
     await expect(sesion.locator('canvas').first()).toBeVisible();
-    await expect(sesion.getByText(/Mientras no jugabas generaste:/)).toBeHidden({ timeout: 10_000 });
     const captura = path.resolve('docs', 'capturas-e2e', 'aldea.png');
     await mkdir(path.dirname(captura), { recursive: true });
     await sesion.screenshot({ path: captura, fullPage: true });

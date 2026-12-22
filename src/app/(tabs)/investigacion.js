@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { theme } from '../../../theme';
 import { useGame } from '../../context/GameContext';
 import { AppIcon } from '../../components/icons';
 import NodoInvestigacion from '../../components/NodoInvestigacion';
 import InvestigacionBottomSheet from '../../components/InvestigacionBottomSheet';
+import { useAnchoPestana } from '../../hooks/useColumnas';
 import { EncabezadoPestana } from '../../components/EncabezadoPestana';
 import { cantidad, efectoDescripcion, formatearCosto, textoRequisito } from '../../game/format';
 import { costoDe, efectosActivos, nivelDe, puedeInvestigar } from '../../game/investigacion';
@@ -136,7 +137,9 @@ function NodoEnRama({ nodo, aldea, sugerido, seleccionado, pulso, onSelect }) {
       ? 'blocked'
       : disponibilidad.ok
         ? sugerido ? 'reachable' : 'available'
-        : 'noResources';
+        : aldea.investigacionEnCurso?.id === nodo.id
+          ? 'researching'
+          : aldea.investigacionEnCurso?.id ? 'waiting' : 'noResources';
   const costo = costoDe(nodo, nivel);
   const costoTexto = completado ? '' : [
     formatearCosto(costo.recursos),
@@ -229,7 +232,7 @@ function InvestigacionBloqueada({ centroNivel }) {
 
 export default function InvestigacionTab() {
   const game = useGame();
-  const { width: anchoPantalla } = useWindowDimensions();
+  const anchoPantalla = useAnchoPestana();
   const [ramaSeleccionada, setRamaSeleccionada] = useState('economia');
   const [nodoSeleccionadoId, setNodoSeleccionadoId] = useState(null);
   const [pulso, setPulso] = useState(null);
@@ -337,7 +340,8 @@ export default function InvestigacionTab() {
 
           {!centro ? <InvestigacionBloqueada centroNivel={centroNivel} /> : (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.branchSelector}>
+              {/* Con las cuatro ramas a la vista, elegir una no cambia nada. */}
+              {esAncha ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.branchSelector}>
                 {RAMAS.map((rama) => {
                   const seleccionada = ramaSeleccionada === rama.id;
                   return (
@@ -347,16 +351,16 @@ export default function InvestigacionTab() {
                       accessibilityLabel={`Rama ${rama.nombre}`}
                       accessibilityState={{ selected: seleccionada }}
                       style={[styles.branchChip, seleccionada && { borderColor: rama.color, backgroundColor: `${rama.color}20` }]}
-                      onPress={() => { setRamaSeleccionada(rama.id); if (!esAncha) cerrarFicha(); }}
+                      onPress={() => { setRamaSeleccionada(rama.id); cerrarFicha(); }}
                     >
                       <View style={[styles.chipMark, { backgroundColor: rama.color }]} />
                       <Text style={[styles.branchChipText, seleccionada && { color: rama.color }]}>{rama.nombre}</Text>
                     </Pressable>
                   );
                 })}
-              </ScrollView>
+              </ScrollView>}
 
-              {sugeridoId ? <Text style={styles.suggestionRule}>Sugerido: menor coste relativo entre las investigaciones que ya puedes pagar.</Text> : null}
+              {sugeridoId ? <Text style={[styles.suggestionRule, esAncha && { marginTop: theme.spacing[12] }]}>Sugerido: menor coste relativo entre las investigaciones que ya puedes pagar.</Text> : null}
               <ScrollView horizontal={esAncha} showsHorizontalScrollIndicator={esAncha} contentContainerStyle={[styles.board, esAncha && { minWidth: anchoRama * RAMAS.length + theme.spacing[12] * (RAMAS.length - 1) }]}>
                 {ramasVisibles.map((rama) => (
                   <RamaArbol

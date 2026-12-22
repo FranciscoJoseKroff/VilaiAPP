@@ -3,8 +3,6 @@ import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platf
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../../theme';
 import { AppIcon } from '../components/icons';
-import { PixelTree } from '../components/PixelTree';
-import { PixelHouse } from '../components/PixelHouse';
 import PixelPanel from '../components/pixel/PixelPanel';
 import PixelButton from '../components/pixel/PixelButton';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -22,7 +20,7 @@ function Nube({ top, desde, duracion, quieta }) {
   const [x] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (quieta) return undefined;
-    const animacion = Animated.loop(Animated.timing(x, { toValue: 1, duration: duracion, easing: Easing.linear, useNativeDriver: true }));
+    const animacion = Animated.loop(Animated.timing(x, { toValue: 1, duration: duracion, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }));
     animacion.start();
     return () => animacion.stop();
   }, [x, duracion, quieta]);
@@ -44,11 +42,7 @@ function Paisaje({ reducirAnimaciones }) {
       <Nube top={58} desde={-320} duracion={52000} quieta={reducirAnimaciones} />
       <View style={[styles.colina, styles.colinaLejana]} />
       <View style={[styles.colina, styles.colinaCercana]} />
-      <PixelTree left={14} top={92} tone="dark" />
-      <PixelTree left={46} top={100} />
-      <PixelHouse left={92} top={84} />
-      <PixelTree left={250} top={96} />
-      <PixelTree left={296} top={90} tone="dark" />
+      <Image source={require('../../assets/escena/portada.png')} style={styles.portada} accessible={false} />
       <View style={styles.suelo} />
     </View>
   );
@@ -124,7 +118,7 @@ export function LoginScreen({ modoRegistro, nombre, setNombre, apodo, setApodo, 
 
             {modoRegistro ? (
               <Campo etiqueta="Nombre" error={intento && !nombreValido ? 'Escribe al menos 2 caracteres.' : null}>
-                <TextInput style={estiloCampo('nombre')} {...foco('nombre')} placeholder="¿Cómo te llaman?" placeholderTextColor={theme.colors.placeholder} autoCapitalize="words" value={nombre} onChangeText={setNombre} accessibilityLabel="Nombre" />
+                <TextInput style={estiloCampo('nombre')} {...foco('nombre')} autoComplete="name" placeholder="¿Cómo te llaman?" placeholderTextColor={theme.colors.placeholder} autoCapitalize="words" value={nombre} onChangeText={setNombre} accessibilityLabel="Nombre" />
               </Campo>
             ) : null}
             {modoRegistro ? (
@@ -133,15 +127,15 @@ export function LoginScreen({ modoRegistro, nombre, setNombre, apodo, setApodo, 
                 error={intento && !apodoValido ? 'Usa entre 3 y 16 caracteres.' : null}
                 ayuda="Letras, números, espacios o guion bajo. Podrás decidir si apareces."
               >
-                <TextInput style={estiloCampo('apodo')} {...foco('apodo')} placeholder="Tu apodo público" placeholderTextColor={theme.colors.placeholder} autoCapitalize="words" maxLength={16} value={apodo} onChangeText={setApodo} accessibilityLabel="Apodo para el ranking, opcional" />
+                <TextInput style={estiloCampo('apodo')} {...foco('apodo')} autoComplete="off" placeholder="Tu apodo público" placeholderTextColor={theme.colors.placeholder} autoCapitalize="words" maxLength={16} value={apodo} onChangeText={setApodo} accessibilityLabel="Apodo para el ranking, opcional" />
               </Campo>
             ) : null}
             <Campo etiqueta="Correo electrónico" error={intento && !emailValido ? 'Introduce un correo válido.' : null}>
-              <TextInput style={estiloCampo('email')} {...foco('email')} placeholder="nombre@ejemplo.com" placeholderTextColor={theme.colors.placeholder} autoCapitalize="none" keyboardType="email-address" autoCorrect={false} value={email} onChangeText={setEmail} accessibilityLabel="Correo electrónico" />
+              <TextInput style={estiloCampo('email')} {...foco('email')} autoComplete="email" placeholder="nombre@ejemplo.com" placeholderTextColor={theme.colors.placeholder} autoCapitalize="none" keyboardType="email-address" autoCorrect={false} value={email} onChangeText={setEmail} accessibilityLabel="Correo electrónico" />
             </Campo>
             <Campo etiqueta="Contraseña" error={intento && !passwordValida ? 'La contraseña debe tener al menos 6 caracteres.' : null}>
               <View style={styles.passwordRow}>
-                <TextInput style={[...estiloCampo('password'), styles.passwordInput]} {...foco('password')} placeholder="Mínimo 6 caracteres" placeholderTextColor={theme.colors.placeholder} secureTextEntry={!mostrarPassword} autoCapitalize="none" value={password} onChangeText={setPassword} onSubmitEditing={validar} accessibilityLabel="Contraseña" />
+                <TextInput style={[...estiloCampo('password'), styles.passwordInput]} {...foco('password')} autoComplete={modoRegistro ? 'new-password' : 'current-password'} spellCheck={false} placeholder="Mínimo 6 caracteres" placeholderTextColor={theme.colors.placeholder} secureTextEntry={!mostrarPassword} autoCapitalize="none" value={password} onChangeText={setPassword} onSubmitEditing={validar} accessibilityLabel="Contraseña" />
                 <Pressable accessibilityRole="button" accessibilityLabel={mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} hitSlop={8} style={styles.eye} onPress={() => setMostrarPassword((v) => !v)}>
                   <AppIcon name={mostrarPassword ? 'eye-off' : 'eye'} size={20} />
                 </Pressable>
@@ -206,6 +200,7 @@ const styles = StyleSheet.create({
   colina: { position: 'absolute', height: 80, borderTopLeftRadius: 120, borderTopRightRadius: 120 },
   colinaLejana: { left: -40, right: '35%', bottom: 10, backgroundColor: theme.colors.hojaVerde },
   colinaCercana: { left: '40%', right: -60, bottom: 4, height: 70, backgroundColor: theme.colors.pradera },
+  portada: { position: 'absolute', left: 14, bottom: 14, width: 304, height: 98 },
   suelo: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 16, backgroundColor: theme.colors.bosqueProfundo },
   container: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: theme.spacing[24], paddingBottom: theme.spacing[32] },
   brand: { alignItems: 'center', marginTop: -36, marginBottom: theme.spacing[16] },

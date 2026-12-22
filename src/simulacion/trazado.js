@@ -6,6 +6,7 @@
 // cuál es el estanque y en qué orden se ocupan los demás (primero los cercanos al cruce, así la
 // aldea crece desde el camino hacia afuera). Antes cada edificio nuevo se guardaba en
 // x = cantidad × 120, y desde el 7.º quedaban fuera del mapa.
+import { ESCENA } from '../data/escena.js';
 
 export const MAPA = { ancho: 760, alto: 360 };
 
@@ -15,8 +16,12 @@ export const CAMINO = {
   vertical: { x: 370, y: 180, ancho: 20, alto: MAPA.alto - 180 },
 };
 
-// Los edificios crecen con el nivel; desde este nivel se dibujan del mismo tamaño para caber en su lote.
-export const NIVEL_VISUAL_MAXIMO = 7;
+// Sprite de un edificio (src/data/escena.js): tiene tres dibujos, para los niveles 1-2, 3-5 y 6 o más.
+// Un tipo sin dibujo propio se ve como una casa.
+export function nombreEdificio(tipoId, nivel = 1) {
+  const etapa = nivel >= 6 ? 3 : nivel >= 3 ? 2 : 1;
+  return `${ESCENA[`${tipoId}_1`] ? tipoId : 'casa'}_${etapa}`;
+}
 
 // ── Expansión: con más población el mapa crece hacia el este (solo a lo ancho: el alto no cambia, así
 // la conversión de y entre la simulación y el dibujo sigue igual). Es solo visual: no se guarda.
@@ -92,26 +97,20 @@ function distanciaAlCamino(lote) {
   return Math.min(aRect(h), aRect(v));
 }
 
-export const ESTANQUE_FILAS = [44, 66, 78, 84, 80, 68, 46];
-
-// Recuadro que ocupa un edificio dibujado (tejado con su chimenea, paredes y letrero de la taberna),
-// en pantalla. El tejado a dos aguas y la chimenea (variacionEdificio.js) suben hasta y − 10.
-export function cajaEdificio(tipoId, x, y, nivel = NIVEL_VISUAL_MAXIMO) {
-  const torre = tipoId === 'torreVigilancia';
-  const n = Math.min(Math.max(1, nivel), NIVEL_VISUAL_MAXIMO);
-  const ancho = torre ? 28 : 40 + n * 8;
-  const alto = torre ? 64 : 30 + n * 4;
-  return torre
-    ? { x: x - 4, y: y - 7, ancho: ancho + 8, alto: alto + 17 }
-    : { x: x - 5, y: y - 10, ancho: ancho + 15, alto: alto + 20 };
+// Recuadro (en pantalla) que ocupa un sprite con su punto de apoyo en (x, y).
+export function cajaSprite(nombre, x, y) {
+  const { ancho, alto, apoyo } = ESCENA[nombre];
+  return { x: x - apoyo[0], y: y - apoyo[1], ancho, alto };
 }
-
-// Vivienda decorativa de las zonas nuevas: pared de 30×20 con tejado y chimenea (hasta y − 10).
-export const VIVIENDA = { ancho: 30, alto: 20 };
+export function cajaEdificio(tipoId, x, y, nivel = 1) {
+  return cajaSprite(nombreEdificio(tipoId, nivel), x, y);
+}
+// Vivienda decorativa de las zonas nuevas: los tres modelos miden lo mismo.
 export function cajaVivienda(x, y) {
-  return { x: x - 4, y: y - 10, ancho: VIVIENDA.ancho + 8, alto: VIVIENDA.alto + 22 };
+  return cajaSprite('vivienda_1', x, y);
 }
 
+const ARBOLES_POR_LOTE = 9;
 const cache = new Map();
 
 export function generarTrazado(semilla = 0) {
@@ -126,35 +125,40 @@ export function generarTrazado(semilla = 0) {
     y: Math.round(loteEstanque.y + loteEstanque.alto / 2 + (ruido(8, 2, clave) - 0.5) * 12),
   };
   const libres = lotes.filter((lote) => lote !== loteEstanque).sort((a, b) => a.orden - b.orden);
-  // 13 tipos de edificio: los primeros lotes son para ellos; en los que sobran crecen árboles.
+  // 13 tipos de edificio: los primeros lotes son para ellos; en los que sobran crecen arboledas.
   const paraEdificios = libres.slice(0, 13).map((lote) => ({ ...lote, jx: ruido(lote.i, 2, clave), jy: ruido(lote.i, 3, clave) }));
-  const arboles = libres.slice(13)
-    .filter((lote) => ruido(lote.i, 4, clave) < 0.7)
-    .map((lote) => ({
-      x: Math.round(lote.x + 12 + ruido(lote.i, 5, clave) * (lote.ancho - 40)),
-      y: Math.round(lote.y + 8 + ruido(lote.i, 6, clave) * (lote.alto - 34)),
-    }));
+  // (x, y) es el pie del tronco; el árbol más grande mide 16×33 y queda entero dentro de su lote.
+  const arboles = libres.slice(13).flatMap((lote) => Array.from({ length: ARBOLES_POR_LOTE }, (_, n) => ({
+    x: Math.round(lote.x + 10 + ruido(lote.i, 10 + n, clave) * (lote.ancho - 20)),
+    y: Math.round(lote.y + 34 + ruido(lote.i, 30 + n, clave) * (lote.alto - 36)),
+  })));
   const trazado = { lotes: paraEdificios, estanque, arboles };
   if (cache.size > 20) cache.clear();
   cache.set(clave, trazado);
   return trazado;
 }
 
-// Esquina superior izquierda (en pantalla) de un edificio dentro de su lote, con un leve corrimiento
-// para que la aldea no se vea como una grilla. `indice` es el orden de construcción.
+// Bajo el edificio queda esta franja libre para que se vea a quienes trabajan frente a la puerta
+// (la torre y otros muy altos ocupan el lote entero).
+const FRANJA_PUERTA = 12;
+
+// Punto de apoyo (en pantalla) de un edificio: el centro de su base, que no cambia al subir de nivel.
+// Va en su lote con un leve corrimiento para que la aldea no se vea como una grilla. `indice` es el
+// orden de construcción.
 export function posicionEnLote(tipoId, indice, semilla = 0) {
   const { lotes } = generarTrazado(semilla);
   const lote = lotes[indice % lotes.length];
-  const caja = cajaEdificio(tipoId, 0, 0);
-  // La caja empieza en (caja.x, caja.y) relativo al edificio; se deja dentro del lote (3 px de aire a
-  // los lados; arriba y abajo no sobra: la torre mide 81 px y los lotes bajo el camino, 82).
-  const minX = lote.x + 3 - caja.x;
-  const maxX = lote.x + lote.ancho - 3 - caja.ancho - caja.x;
-  const minY = lote.y - caja.y;
-  const maxY = lote.y + lote.alto - caja.alto - caja.y;
+  // Espacio que necesita alrededor del apoyo en cualquiera de sus tres dibujos.
+  const cajas = [1, 3, 6].map((nivel) => cajaEdificio(tipoId, 0, 0, nivel));
+  const izquierda = Math.max(...cajas.map((c) => -c.x));
+  const derecha = Math.max(...cajas.map((c) => c.x + c.ancho));
+  const arriba = Math.max(...cajas.map((c) => -c.y));
+  const abajo = Math.max(...cajas.map((c) => c.y + c.alto));
+  const libreX = lote.ancho - 6 - izquierda - derecha;
+  const libreY = lote.alto - FRANJA_PUERTA - arriba - abajo;
   return {
-    x: Math.round(minX + Math.max(0, maxX - minX) * lote.jx),
-    y: Math.round(minY + Math.max(0, maxY - minY) * lote.jy),
+    x: Math.round(lote.x + 3 + izquierda + Math.max(0, libreX) * lote.jx),
+    y: Math.round(lote.y + arriba + Math.max(0, libreY) * lote.jy),
   };
 }
 
@@ -174,7 +178,8 @@ function lotesDeZona(k) {
 }
 
 // Viviendas: 1 por cada 4 aldeanos por sobre los 8, en los lotes de las zonas abiertas (primero los
-// que dan al camino). Cada una con su corrimiento dentro del lote. Se devuelven en pantalla.
+// que dan al camino). Cada una con su corrimiento dentro del lote y uno de los 3 modelos. (x, y) es su
+// punto de apoyo en pantalla.
 export const ALDEANOS_POR_VIVIENDA = 4;
 export function viviendasDe(semilla, poblacion) {
   const nivel = nivelExpansion(poblacion);
@@ -190,6 +195,7 @@ export function viviendasDe(semilla, poblacion) {
     const libreY = lote.alto - caja.alto;
     return {
       id,
+      modelo: 1 + Math.floor(ruido(lote.zona * 13 + lote.x, lote.y, clave) * 3),
       x: Math.round(lote.x + 3 - caja.x + ruido(lote.zona * 31 + lote.x, lote.y, clave) * libreX),
       y: Math.round(lote.y - caja.y + ruido(lote.zona * 17 + lote.y, lote.x, clave) * libreY),
     };

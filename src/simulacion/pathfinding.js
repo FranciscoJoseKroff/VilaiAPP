@@ -47,7 +47,8 @@ export function buscarRuta(origen, destino, edificios = [], tamano = 32, ancho =
   }
 
   const destinoId = clave(hasta.x, hasta.y);
-  if (!visitados.has(destinoId)) return caminoLibre(origen, destino, edificios) ? [destino] : [origen];
+  // Sin ruta (los edificios tapan la grilla) camina recto: es solo visual, y quieto no llegaría nunca a trabajar.
+  if (!visitados.has(destinoId)) return [destino];
   const ruta = [];
   let actual = hasta;
   while (actual.x !== desde.x || actual.y !== desde.y) {

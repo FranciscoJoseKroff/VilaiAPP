@@ -163,6 +163,7 @@ node scripts/verificar-paridad.mjs   # front y servidor deciden igual
 ## Créditos y licencias
 
 - Iconos de [game-icons.net](https://game-icons.net), licencia CC BY 3.0 (autores en la pantalla **Créditos** de la app).
+- Dibujos de la aldea hechos con [Tiny Town](https://kenney.nl/assets/tiny-town), [Tiny Farm](https://kenney.nl/assets/tiny-farm) y [Tiny Dungeon](https://kenney.nl/assets/tiny-dungeon), de Kenney (CC0).
 - Avatares con [DiceBear](https://www.dicebear.com), estilo Pixel Art (CC0).
 - Fuentes Press Start 2P e Inter, de Google Fonts.
 - Sonidos propios, sintetizados por [`scripts/generar-sonidos.mjs`](scripts/generar-sonidos.mjs) (MIT, como el resto del proyecto).

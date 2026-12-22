@@ -33,6 +33,11 @@ export const CREDITOS = {
   avatares: [
     { nombre: 'DiceBear Pixel Art', autor: 'Florian Körner', licencia: 'Diseño CC0 1.0; código MIT', url: 'https://www.dicebear.com/styles/pixel-art/' },
   ],
+  escena: [
+    { nombre: 'Tiny Town (edificios, árboles y suelo)', autor: 'Kenney', licencia: 'CC0 1.0', url: 'https://kenney.nl/assets/tiny-town' },
+    { nombre: 'Tiny Farm (cultivos y personas)', autor: 'Kenney', licencia: 'CC0 1.0', url: 'https://kenney.nl/assets/tiny-farm' },
+    { nombre: 'Tiny Dungeon (personas y herramientas)', autor: 'Kenney', licencia: 'CC0 1.0', url: 'https://kenney.nl/assets/tiny-dungeon' },
+  ],
   efectos: [
     { nombre: 'pixelfx (polvo, destello y mariposa, recoloreados)', autor: 'Patch y Hugo Duprez', licencia: 'MIT', url: 'https://github.com/patch-gg/pixelfx' },
     { nombre: 'Pixel art VFX de Sprite Fusion (base de pixelfx)', autor: 'Hugo Duprez', licencia: 'MIT', url: 'https://www.spritefusion.com/pixel-art-vfx' },

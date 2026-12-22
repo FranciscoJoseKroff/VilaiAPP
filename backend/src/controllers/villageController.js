@@ -17,13 +17,34 @@ const { asegurarPoblacionMaxima } = require('../utils/migracionPoblacion');
 // reescribía en cada guardado, dejando el límite de años sin efecto. Hay que pedirlos uno por uno.
 const CAMPOS_ANCLA = '+anclaAntiTrampas.cicloDia +anclaAntiTrampas.inicio';
 
+// Una sola ventana manda. Al abrir la aldea, la app se identifica con un id al azar y toma el mando
+// (aldea.ventanaActiva); lo que mande otra ventana se rechaza con este código. Sin id (una app anterior a
+// este campo) no hay control: se acepta como siempre.
+const idVentana = (valor) => (typeof valor === 'string' && valor && valor.length <= 64 ? valor : null);
+const responderOtraVentana = (res) => res.status(409).json({ error: 'Tu aldea está abierta en otra ventana.', codigo: 'otra-ventana' });
+async function mandaOtraVentana(req) {
+  const ventana = idVentana(req.body?.ventana);
+  return Boolean(ventana && await Aldea.exists({ usuario: req.usuarioId, ventanaActiva: { $nin: [null, ventana] } }));
+}
+// Escenario, importar y restaurar reemplazan el documento entero: el mando no debe perderse con él.
+async function ventanaTrasReemplazo(req) {
+  const actual = await Aldea.findOne({ usuario: req.usuarioId }).select('ventanaActiva').lean();
+  return idVentana(req.body?.ventana) || actual?.ventanaActiva || null;
+}
+
 // GET /api/aldea — trae (o crea) la aldea del usuario y le suma el progreso
 // generado mientras no tenía la app abierta.
 async function obtenerAldea(req, res, reintento) {
   try {
-    let aldea = await Aldea.findOne({ usuario: req.usuarioId }).select(`+poblacionRanking ${CAMPOS_ANCLA}`);
+    // ?ventana=id toma el mando antes de leer: desde ese instante la otra ventana ya no puede guardar, así que lo
+    // que se lee aquí es lo último. Sin el dato (volver a pedir la aldea, o una app anterior) el mando no cambia.
+    const ventana = idVentana(req.query?.ventana);
+    const filtro = { usuario: req.usuarioId };
+    let aldea = await (ventana
+      ? Aldea.findOneAndUpdate(filtro, { $set: { ventanaActiva: ventana } }, { new: true })
+      : Aldea.findOne(filtro)).select(`+poblacionRanking ${CAMPOS_ANCLA}`);
     if (!aldea) {
-      aldea = await Aldea.create(crearAldeaPorDefecto(req.usuarioId));
+      aldea = await Aldea.create({ ...crearAldeaPorDefecto(req.usuarioId), ventanaActiva: ventana });
     }
     aldea.aldeanos = asegurarAldeaVida(aldea.toObject()).aldeanos;
     asegurarEdad(aldea);
@@ -64,6 +85,7 @@ async function obtenerAldea(req, res, reintento) {
     delete aldeaPublica.sospechosa;
     delete aldeaPublica.poblacionRanking;
     delete aldeaPublica.anclaAntiTrampas;
+    delete aldeaPublica.ventanaActiva;
     // tieneRespaldo: la aldea actual es un escenario y se puede volver a la real (campo nuevo, API aditiva).
     // Sin marca demo no es un escenario: ese respaldo quedó de una carga o una vuelta que falló a la mitad.
     const tieneRespaldo = Boolean(aldea.marcaDemo && await RespaldoAldea.exists({ usuario: req.usuarioId }));
@@ -83,7 +105,8 @@ const ERROR_OTRA_ALDEA = 'La aldea cambió en otro dispositivo.';
 // dueño del documento desde el body, pase lo que pase en la petición.
 async function guardarAldea(req, res) {
   try {
-    const { segundosSinAcreditar, ...datos } = req.body || {};
+    const { segundosSinAcreditar, ventana: ventanaRecibida, ...datos } = req.body || {};
+    const ventana = idVentana(ventanaRecibida);
     delete datos.usuario;
     delete datos._id;
     delete datos.id;
@@ -95,10 +118,13 @@ async function guardarAldea(req, res) {
     delete datos.poblacionRanking;
     delete datos.anclaAntiTrampas;
     delete datos.ultimoGuardado;
+    delete datos.ventanaActiva;
     // La ubicación solo cambia por PUT/DELETE /api/aldea/ubicacion: el guardado de cada segundo no la pisa.
     delete datos.ubicacion;
 
-    const aldeaExistente = await Aldea.findOne({ usuario: req.usuarioId }).select(`+sospechosa +poblacionRanking ${CAMPOS_ANCLA}`);
+    const aldeaExistente = await Aldea.findOne({ usuario: req.usuarioId }).select(`+sospechosa +poblacionRanking +ventanaActiva ${CAMPOS_ANCLA}`);
+    // Va antes que los otros 409: con ellos la app vuelve a pedir la aldea, y con este se pone en pausa.
+    if (ventana && aldeaExistente?.ventanaActiva && aldeaExistente.ventanaActiva !== ventana) return responderOtraVentana(res);
     // Un teléfono sigue en un escenario y otro ya volvió a la aldea real (o al revés): guardar mezclaría las dos
     // y la real no tendría respaldo. Con el 409 la app vuelve a pedir la aldea. Una app que no manda la marca se acepta.
     if (aldeaExistente && typeof req.body?.marcaDemo === 'boolean' && req.body.marcaDemo !== Boolean(aldeaExistente.marcaDemo)) {
@@ -160,10 +186,11 @@ async function guardarAldea(req, res) {
         };
       }
     }
-    // La marca y la fecha también van en el filtro: entre la lectura y esta escritura otro teléfono pudo cambiar de aldea.
+    // La marca, la fecha y la ventana también van en el filtro: entre la lectura y esta escritura otro teléfono pudo
+    // cambiar de aldea o tomar el mando.
     const aldea = await Aldea.findOneAndUpdate(
-      { usuario: req.usuarioId, ...(aldeaExistente && { marcaDemo: { $ne: !aldeaExistente.marcaDemo } }), ...(creada && { createdAt: creada }) },
-      { $set: { ...datos, aldeanos: asegurarAldeaVida(datos).aldeanos, ultimoGuardado: ausencia.ultimoGuardado } },
+      { usuario: req.usuarioId, ...(aldeaExistente && { marcaDemo: { $ne: !aldeaExistente.marcaDemo } }), ...(creada && { createdAt: creada }), ...(ventana && { ventanaActiva: { $in: [null, ventana] } }) },
+      { $set: { ...datos, aldeanos: asegurarAldeaVida(datos).aldeanos, ultimoGuardado: ausencia.ultimoGuardado, ...(ventana && { ventanaActiva: ventana }) } },
       { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
     );
 
@@ -184,6 +211,7 @@ async function guardarAldea(req, res) {
 
 async function marcarAldeaDemo(req, res) {
   try {
+    if (await mandaOtraVentana(req)) return responderOtraVentana(res);
     const aldea = await Aldea.findOneAndUpdate(
       { usuario: req.usuarioId },
       { $set: { marcaDemo: true } },
@@ -204,6 +232,7 @@ async function aplicarEscenario(req, res) {
   }
 
   try {
+    if (await mandaOtraVentana(req)) return responderOtraVentana(res);
     // Antes de reemplazarla, se guarda la aldea real. Una aldea con marca demo puede ser otro escenario: ahí se
     // conserva el respaldo existente ($setOnInsert) para no perder la original. Sin la marca es la real, y un
     // respaldo previo solo puede ser uno viejo de una carga que falló a la mitad: se reemplaza.
@@ -224,6 +253,7 @@ async function aplicarEscenario(req, res) {
     datos.poblacionRanking = (datos.aldeanos || []).length;
     datos.anclaAntiTrampas = { cicloDia: Number(datos.ciclo?.dia || 1), inicio: new Date() };
     datos.ultimoGuardado = new Date();
+    datos.ventanaActiva = await ventanaTrasReemplazo(req);
     const aldea = await Aldea.findOneAndReplace(
       { usuario: req.usuarioId },
       { ...datos, aldeanos: asegurarAldeaVida(datos).aldeanos },
@@ -248,6 +278,7 @@ async function importarAldea(req, res) {
   }
 
   try {
+    if (await mandaOtraVentana(req)) return responderOtraVentana(res);
     const datos = { ...fuente };
     for (const campo of [
       'usuario', '_id', 'id', '__v', 'createdAt', 'updatedAt', 'ultimoGuardado',
@@ -265,6 +296,7 @@ async function importarAldea(req, res) {
       poblacionRanking: datos.aldeanos.length,
       anclaAntiTrampas: { cicloDia: Number(datos.ciclo?.dia || 1), inicio: new Date() },
       ultimoGuardado: new Date(),
+      ventanaActiva: await ventanaTrasReemplazo(req),
     });
     await candidata.validate();
 
@@ -293,6 +325,7 @@ async function importarAldea(req, res) {
     delete aldeaPublica.sospechosa;
     delete aldeaPublica.poblacionRanking;
     delete aldeaPublica.anclaAntiTrampas;
+    delete aldeaPublica.ventanaActiva;
     return res.json({ aldea: aldeaPublica });
   } catch (error) {
     if (error instanceof mongoose.Error.ValidationError) {
@@ -306,6 +339,7 @@ async function importarAldea(req, res) {
 // POST /api/aldea/restaurar — vuelve a la aldea real guardada antes del primer escenario.
 async function restaurarAldea(req, res) {
   try {
+    if (await mandaOtraVentana(req)) return responderOtraVentana(res);
     const respaldo = await RespaldoAldea.findOne({ usuario: req.usuarioId }).lean();
     // Sin la marca, la aldea actual ya es la real: ese respaldo es viejo y restaurarlo borraría su avance.
     const enLaReal = await Aldea.exists({ usuario: req.usuarioId, marcaDemo: { $ne: true } });
@@ -315,6 +349,7 @@ async function restaurarAldea(req, res) {
     // El tiempo jugado en el escenario no cuenta como ausencia: la aldea sigue donde quedó.
     datos.ultimoGuardado = ahora;
     datos.anclaAntiTrampas = { cicloDia: Number(datos.ciclo?.dia || 1), inicio: ahora };
+    datos.ventanaActiva = await ventanaTrasReemplazo(req);
     const aldea = await Aldea.findOneAndReplace(
       { usuario: req.usuarioId },
       { ...datos, usuario: req.usuarioId },
@@ -325,6 +360,7 @@ async function restaurarAldea(req, res) {
     delete aldeaPublica.sospechosa;
     delete aldeaPublica.poblacionRanking;
     delete aldeaPublica.anclaAntiTrampas;
+    delete aldeaPublica.ventanaActiva;
     return res.json({ aldea: aldeaPublica, tieneRespaldo: false });
   } catch (error) {
     if (error instanceof mongoose.Error.ValidationError || error instanceof mongoose.Error.CastError) {

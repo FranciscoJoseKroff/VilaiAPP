@@ -25,7 +25,7 @@ export function ErrorPantalla({ error, retry }) {
   useEffect(() => {
     registrarError('Interfaz', error?.message || 'Error inesperado en la interfaz.');
   }, [error]);
-  return <TarjetaError onReintentar={retry} />;
+  return <TarjetaError onReintentar={error?.recargarPagina && globalThis.location?.reload ? () => window.location.reload() : retry} />;
 }
 
 // Última red: solo llega aquí lo que falle fuera de una pantalla (layouts, proveedores).

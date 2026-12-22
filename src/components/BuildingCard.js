@@ -6,7 +6,9 @@ import { useSonido } from '../servicios/sonidos';
 import PixelPanel from './pixel/PixelPanel';
 import PixelButton from './pixel/PixelButton';
 import PixelBar from './pixel/PixelBar';
-import { textoEspera, vozEspera } from '../game/estimacion';
+import { textoEspera, tiempoHasta, vozEspera } from '../game/estimacion';
+import { antesYDespues } from '../game/antesYDespues';
+import { useGame } from '../context/GameContext';
 
 const ICONOS_ESPERA = { noCabe: 'warehouse', enBaja: 'trending-down', sinProduccion: 'pause-circle-outline', espera: 'clock-outline' };
 
@@ -25,7 +27,7 @@ export function LineaEspera({ espera, verbo, proximoNivel = false }) {
   );
 }
 
-export function BuildingCard({ buildingId, info, existente, cost, available = {}, costLoading = false, blocked = false, blockedReason, maxLevelReached = false, canPay = false, espera, effect, effectLabel, onAction }) {
+export function BuildingCard({ buildingId, info, existente, cost, available = {}, costLoading = false, blocked = false, blockedReason, maxLevelReached = false, canPay = false, espera, effect, effectLabel, onAction, style }) {
   const sonido = useSonido();
   const integridad = existente ? (existente.integridad ?? 100) : null;
   const nextLevel = existente ? existente.nivel + 1 : null;
@@ -40,7 +42,7 @@ export function BuildingCard({ buildingId, info, existente, cost, available = {}
   const accion = existente ? `Mejorar ${info.nombre} a nivel ${nextLevel}` : `Construir ${info.nombre}`;
 
   return (
-    <PixelPanel variant={blocked ? 'normal' : destacada ? 'acento' : 'elevada'} style={[styles.card, blocked && styles.blocked]} accessibilityLabel={`Edificio ${info.nombre}`}>
+    <PixelPanel variant={blocked ? 'normal' : destacada ? 'acento' : 'elevada'} style={[styles.card, blocked && styles.blocked, style]} accessibilityLabel={`Edificio ${info.nombre}`}>
       <View style={styles.header}>
         <View style={styles.iconWrap}><BuildingIcon buildingId={buildingId} size={32} /></View>
         <View style={styles.identity}>
@@ -67,6 +69,8 @@ export function BuildingCard({ buildingId, info, existente, cost, available = {}
         <CostChips resources={cost} available={available} />
       ) : null}
 
+      {/* En la rejilla, los botones de una fila quedan alineados al pie. */}
+      <View style={styles.aire} />
       {blocked ? null : (
         <>
           {reason && !costLoading ? <View style={styles.reasonRow}><Text style={styles.reason}>{reason}</Text></View> : null}
@@ -94,8 +98,33 @@ export function BuildingCard({ buildingId, info, existente, cost, available = {}
   );
 }
 
+// Tarjeta conectada a la partida. `item` sale de datosConstruccion (game/construccion.js). La usan la
+// pestaña Construir y la ficha de un edificio en la escena, para que digan y hagan lo mismo.
+export function TarjetaConstruccion({ item, style, alComprar }) {
+  const game = useGame();
+  const efecto = antesYDespues(item.info, item.existente, game.aldea, game.capacidades);
+  return <BuildingCard
+    buildingId={item.id}
+    info={item.info}
+    existente={item.existente}
+    cost={item.costo}
+    available={game.aldea.recursos}
+    costLoading={item.loading}
+    blocked={item.bloqueado}
+    blockedReason={item.bloqueo}
+    maxLevelReached={item.maximo}
+    canPay={item.puede}
+    espera={tiempoHasta(item.costo, game.aldea, game.produccion, game.capacidades, game.catalogo.factorCrecimientoUmbral)}
+    effect={efecto.texto}
+    effectLabel={efecto.voz}
+    onAction={() => { alComprar?.(); game.tocarEdificio(item.id); }}
+    style={style}
+  />;
+}
+
 const styles = StyleSheet.create({
-  card: { marginBottom: theme.spacing[12] },
+  card: { flexGrow: 1, marginBottom: theme.spacing[12] },
+  aire: { flexGrow: 1 },
   blocked: { opacity: 0.58 },
   header: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }, iconWrap: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10], backgroundColor: theme.colors.superficieAlta, marginRight: theme.spacing[12] },
   identity: { flex: 1 }, name: { fontFamily: theme.typography.titulo.fontFamily, fontSize: 13, lineHeight: 20, color: theme.colors.textoPrimario }, level: { color: theme.colors.acento, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold, marginTop: 2 },

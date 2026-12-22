@@ -18,6 +18,11 @@ import { OficioAldeano } from '../../components/OficioAldeano';
 import { HoyEnLaAldea } from '../../components/HoyEnLaAldea';
 import { SeguirFamilia } from '../../components/SeguirFamilia';
 import { useEscapeWeb } from '../../hooks/useEscapeWeb';
+import { useEscritorio } from '../../hooks/useEscritorio';
+import { ANCHO_REJILLA, useColumnas } from '../../hooks/useColumnas';
+import { PanelLateral } from '../../components/PanelLateral';
+import { Celda } from '../../components/Rejilla';
+import { globo } from '../../utils/globo';
 import { relatoDeEntrada, semillaAldea } from '../../game/relatos';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
@@ -89,7 +94,7 @@ const TarjetaAldeano = memo(function TarjetaAldeano({ aldeano, indice, indiceAld
       style={styles.card}
       onPress={abrir}
     >
-      <PixelPanel variant="normal" style={styles.pixelCard}>
+      {({ hovered }) => <PixelPanel encima={hovered} variant="normal" style={styles.pixelCard}>
       <View style={styles.avatar}><AvatarAldeano aldeano={aldeano} indice={indice} size={54} /></View>
       <View style={styles.cardInfo}>
         <View style={styles.cardTitle}>
@@ -109,7 +114,7 @@ const TarjetaAldeano = memo(function TarjetaAldeano({ aldeano, indice, indiceAld
         <Text style={styles.contribution}>{aporte}</Text>
       </View>
       <AppIcon name="chevron-right" size={22} color={theme.colors.textoSecundario} />
-      </PixelPanel>
+      </PixelPanel>}
     </Pressable>
   );
 }, (anterior, siguiente) => (
@@ -135,7 +140,10 @@ export default function AldeanosTab() {
   const router = useRouter();
   const [filtro, setFiltro] = useState('todos');
   const [seleccionado, setSeleccionado] = useState(null);
-  useEscapeWeb(Boolean(seleccionado), () => setSeleccionado(null));
+  const cerrarFicha = () => setSeleccionado(null);
+  const escritorio = useEscritorio();
+  const columnas = useColumnas(330);
+  useEscapeWeb(Boolean(seleccionado) && !escritorio, cerrarFicha);
   const [opcionExpandida, setOpcionExpandida] = useState(null);
   const [cronicaAbierta, setCronicaAbierta] = useState(false);
   const aldeanos = game.aldea?.aldeanos || SIN_ALDEANOS;
@@ -184,7 +192,7 @@ export default function AldeanosTab() {
     const indiceAldea = aldeanos.findIndex((aldeano) => (
       aldeano === item || (item._id && aldeano._id === item._id)
     ));
-    return (
+    const tarjeta = (
       <TarjetaAldeano
         aldeano={item}
         indice={index}
@@ -196,6 +204,7 @@ export default function AldeanosTab() {
         onAbrir={abrirAldea}
       />
     );
+    return columnas > 1 ? <Celda columnas={columnas}>{tarjeta}</Celda> : tarjeta;
   };
 
   const comidaActual = game.aldea.recursos?.comida || 0;
@@ -298,127 +307,138 @@ export default function AldeanosTab() {
   const puntajeMaximo = Math.max(1, ...opcionesDecision.map((opcion) => opcion.puntaje));
   const resumenDecision = resumirDecision(decisionSeleccionada);
 
+  const contenidoFicha = aldeanoSeleccionado ? (
+    <>
+      <View style={styles.sheetHeader}>
+        <Text style={styles.sheetName} numberOfLines={2} ellipsizeMode="tail">{aldeanoSeleccionado.nombre}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar la ficha del aldeano" ref={globo('Cerrar')} style={styles.sheetClose} onPress={cerrarFicha}>
+          <AppIcon name="close" size={24} color={theme.colors.textoPrimario} />
+        </Pressable>
+      </View>
+      <SeguirFamilia aldeano={aldeanoSeleccionado} />
+      <Text style={styles.thought}>“{aldeanoSeleccionado.pensamientoActual || 'Disfrutando del poblado.'}”</Text>
+      <Text style={styles.sheetSection}>Especialidad: {nombreRasgo(aldeanoSeleccionado)}</Text>
+      <Text style={styles.traitEffect}>{efectoRasgo(aldeanoSeleccionado)}</Text>
+      <CaracterAldeano aldeano={aldeanoSeleccionado} catalogo={game.catalogo} />
+      <OficioAldeano aldeano={aldeanoSeleccionado} />
+      <BiografiaAldeano aldea={game.aldea} aldeano={aldeanoSeleccionado} catalogo={game.catalogo} />
+      <FamiliaAldeano aldea={game.aldea} aldeano={aldeanoSeleccionado} onVerLinaje={cerrarFicha} />
+
+      <Text style={styles.sheetSection}>Por qué lo hizo</Text>
+      {aldeanoSeleccionado.modoTrabajo === 'manual' ? (
+        <Text accessibilityLabel="Tú decidiste su oficio" style={styles.decisionMessage}>Tú decidiste su oficio</Text>
+      ) : !decisionSeleccionada ? (
+        <Text style={styles.decisionMessage}>Aún no ha decidido nada</Text>
+      ) : (
+        <View style={styles.analysis}>
+          <Text accessible accessibilityRole="text" accessibilityLabel={resumenDecision} style={styles.decisionSummary}>
+            {resumenDecision}
+          </Text>
+          {opcionesDecision.map((opcion) => {
+            const nombre = TRABAJOS[opcion.trabajo]?.nombre || opcion.trabajo;
+            const elegida = !decisionSeleccionada.libre && decisionSeleccionada.elegida === opcion.trabajo;
+            const expandida = opcionActiva?.trabajo === opcion.trabajo;
+            const ancho = Math.max(0, Math.min(100, (opcion.puntaje / puntajeMaximo) * 100));
+            const desglose = FACTORES
+              .filter((factor) => Number(opcion.factores?.[factor.id] || 0) !== 0)
+              .map((factor) => {
+                const valor = opcion.factores[factor.id];
+                const signo = valor < 0 ? '−' : '+';
+                return `${factor.nombre} ${signo}${formatearPuntaje(Math.abs(valor))}`;
+              })
+              .join(' · ');
+
+            return (
+              <View key={opcion.trabajo} style={styles.optionBlock}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${nombre}, puntaje ${formatearPuntaje(opcion.puntaje)}${elegida ? ', opción elegida' : ''}`}
+                  accessibilityState={{ selected: elegida, expanded: expandida }}
+                  style={[styles.scoreOption, elegida && styles.scoreOptionSelected]}
+                  onPress={() => setOpcionExpandida(opcion.trabajo)}
+                >
+                  <View style={styles.scoreHeading}>
+                    <View style={styles.scoreNameGroup}>
+                      <AppIcon name={TRABAJOS[opcion.trabajo]?.icono || 'briefcase-outline'} size={16} color={elegida ? theme.colors.acento : theme.colors.textoSecundario} />
+                      <Text style={styles.scoreName}>{nombre}</Text>
+                      {elegida ? <Text style={styles.chosenTag}>Elegida</Text> : null}
+                    </View>
+                    <Text style={[styles.scoreValue, elegida && styles.scoreValueSelected]}>{formatearPuntaje(opcion.puntaje)}</Text>
+                  </View>
+                  <View style={styles.scoreTrack}>
+                    <View style={[styles.scoreFill, elegida && styles.scoreFillSelected, { width: `${ancho}%` }]} />
+                  </View>
+                </Pressable>
+                {expandida ? (
+                  <View accessible accessibilityLabel={`Factores de ${nombre}: ${desglose || 'sin factores con valor'}`} style={styles.factorList}>
+                    {FACTORES.filter((factor) => Number(opcion.factores?.[factor.id] || 0) !== 0).map((factor) => {
+                      const valor = opcion.factores[factor.id];
+                      const signo = valor < 0 ? '−' : '+';
+                      return (
+                        <View key={factor.id} style={styles.factorItem}>
+                          <AppIcon name={factor.icono} size={16} color={theme.colors.textoSecundario} />
+                          <Text style={styles.factorText} accessibilityLabel={`${factor.nombre} ${signo}${formatearPuntaje(Math.abs(valor))}`}>
+                            {factor.nombre} {signo}{formatearPuntaje(Math.abs(valor))}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      )}
+
+      <Text style={styles.sheetSection}>Asignar oficio</Text>
+
+      {etapaVida(aldeanoSeleccionado) === 'nino'
+        ? <Text style={styles.childNotice}>Todavía es niño y no puede trabajar.</Text>
+        : Object.entries(TRABAJOS).map(([id, trabajo]) => {
+        if (id === 'automatico') {
+          return <Pressable key={id} accessibilityRole="button" style={[styles.jobOption, aldeanoSeleccionado.modoTrabajo === 'automatico' && styles.jobOptionActive]} onPress={() => seleccionarTrabajo(id)}><View style={styles.jobIcon}><AppIcon name={trabajo.icono} size={20} /></View><View style={styles.jobOptionInfo}><Text style={styles.jobOptionName}>{trabajo.nombre}</Text><Text style={styles.jobOptionDetail}>El aldeano decide solo según las necesidades</Text></View>{aldeanoSeleccionado.modoTrabajo === 'automatico' ? <AppIcon name="check" size={20} color={theme.colors.acento} /> : null}</Pressable>;
+        }
+        const temporal = { ...aldeanoSeleccionado, trabajo: id, modoTrabajo: 'manual' };
+        const aporte = id === 'libre' ? 'Sin oficio asignado' : aportePorOficio(temporal, game.aldea, game.catalogo, game.capacidades);
+        const activo = aldeanoSeleccionado.modoTrabajo === 'manual' && aldeanoSeleccionado.trabajo === id;
+        return <Pressable key={id} accessibilityRole="button" style={[styles.jobOption, activo && styles.jobOptionActive]} onPress={() => seleccionarTrabajo(id)}><View style={styles.jobIcon}><AppIcon name={trabajo.icono} size={20} /></View><View style={styles.jobOptionInfo}><Text style={styles.jobOptionName}>{trabajo.nombre}</Text><Text style={styles.jobOptionDetail}>{aporte}</Text></View>{activo ? <AppIcon name="check" size={20} color={theme.colors.acento} /> : null}</Pressable>;
+      })}
+    </>
+  ) : null;
+
   return (
     <View style={styles.screen}>
       <EncabezadoPestana titulo="Aldeanos" detalle={`${aldeanos.length} de ${game.aldea.poblacionMaxima} habitantes`} />
+      <View style={styles.cuerpo}>
       <FlatList
+        // FlatList no admite cambiar numColumns en marcha: con otra key se monta de nuevo.
+        key={`columnas-${columnas}`}
+        numColumns={columnas}
+        columnWrapperStyle={columnas > 1 ? styles.filaTarjetas : undefined}
         data={visibles}
         keyExtractor={(item, index) => `${item.nombre}-${index}`}
         ListHeaderComponent={header}
         renderItem={renderAldea}
-        contentContainerStyle={[styles.listContent, { maxWidth: 960, width: '100%', alignSelf: 'center' }]}
+        contentContainerStyle={[styles.listContent, { maxWidth: ANCHO_REJILLA, width: '100%', alignSelf: 'center' }]}
         ListEmptyComponent={aldeanos.length ? <Text style={styles.noResults}>No hay aldeanos en este oficio.</Text> : null}
       />
 
-      <Modal visible={Boolean(aldeanoSeleccionado)} transparent animationType="slide" onRequestClose={() => setSeleccionado(null)}>
-        <View style={styles.modalBackdrop} onTouchEnd={() => setSeleccionado(null)}>
-          <ScrollView
-            style={styles.sheet}
-            contentContainerStyle={styles.sheetContent}
-            showsVerticalScrollIndicator
-            onTouchEnd={(event) => event.stopPropagation()}
-          >
-            <View style={styles.handle} />
-            {aldeanoSeleccionado ? <>
-              <View style={styles.sheetHeader}>
-                <Text style={styles.sheetName} numberOfLines={2} ellipsizeMode="tail">{aldeanoSeleccionado.nombre}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Cerrar la ficha del aldeano" style={styles.sheetClose} onPress={() => setSeleccionado(null)}>
-                  <AppIcon name="close" size={24} color={theme.colors.textoPrimario} />
-                </Pressable>
-              </View>
-              <SeguirFamilia aldeano={aldeanoSeleccionado} />
-              <Text style={styles.thought}>“{aldeanoSeleccionado.pensamientoActual || 'Disfrutando del poblado.'}”</Text>
-              <Text style={styles.sheetSection}>Especialidad: {nombreRasgo(aldeanoSeleccionado)}</Text>
-              <Text style={styles.traitEffect}>{efectoRasgo(aldeanoSeleccionado)}</Text>
-              <CaracterAldeano aldeano={aldeanoSeleccionado} catalogo={game.catalogo} />
-              <OficioAldeano aldeano={aldeanoSeleccionado} />
-              <BiografiaAldeano aldea={game.aldea} aldeano={aldeanoSeleccionado} catalogo={game.catalogo} />
-              <FamiliaAldeano aldea={game.aldea} aldeano={aldeanoSeleccionado} onVerLinaje={() => setSeleccionado(null)} />
-
-              <Text style={styles.sheetSection}>Por qué lo hizo</Text>
-              {aldeanoSeleccionado.modoTrabajo === 'manual' ? (
-                <Text accessibilityLabel="Tú decidiste su oficio" style={styles.decisionMessage}>Tú decidiste su oficio</Text>
-              ) : !decisionSeleccionada ? (
-                <Text style={styles.decisionMessage}>Aún no ha decidido nada</Text>
-              ) : (
-                <View style={styles.analysis}>
-                  <Text accessible accessibilityRole="text" accessibilityLabel={resumenDecision} style={styles.decisionSummary}>
-                    {resumenDecision}
-                  </Text>
-                  {opcionesDecision.map((opcion) => {
-                    const nombre = TRABAJOS[opcion.trabajo]?.nombre || opcion.trabajo;
-                    const elegida = !decisionSeleccionada.libre && decisionSeleccionada.elegida === opcion.trabajo;
-                    const expandida = opcionActiva?.trabajo === opcion.trabajo;
-                    const ancho = Math.max(0, Math.min(100, (opcion.puntaje / puntajeMaximo) * 100));
-                    const desglose = FACTORES
-                      .filter((factor) => Number(opcion.factores?.[factor.id] || 0) !== 0)
-                      .map((factor) => {
-                        const valor = opcion.factores[factor.id];
-                        const signo = valor < 0 ? '−' : '+';
-                        return `${factor.nombre} ${signo}${formatearPuntaje(Math.abs(valor))}`;
-                      })
-                      .join(' · ');
-
-                    return (
-                      <View key={opcion.trabajo} style={styles.optionBlock}>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`${nombre}, puntaje ${formatearPuntaje(opcion.puntaje)}${elegida ? ', opción elegida' : ''}`}
-                          accessibilityState={{ selected: elegida, expanded: expandida }}
-                          style={[styles.scoreOption, elegida && styles.scoreOptionSelected]}
-                          onPress={() => setOpcionExpandida(opcion.trabajo)}
-                        >
-                          <View style={styles.scoreHeading}>
-                            <View style={styles.scoreNameGroup}>
-                              <AppIcon name={TRABAJOS[opcion.trabajo]?.icono || 'briefcase-outline'} size={16} color={elegida ? theme.colors.acento : theme.colors.textoSecundario} />
-                              <Text style={styles.scoreName}>{nombre}</Text>
-                              {elegida ? <Text style={styles.chosenTag}>Elegida</Text> : null}
-                            </View>
-                            <Text style={[styles.scoreValue, elegida && styles.scoreValueSelected]}>{formatearPuntaje(opcion.puntaje)}</Text>
-                          </View>
-                          <View style={styles.scoreTrack}>
-                            <View style={[styles.scoreFill, elegida && styles.scoreFillSelected, { width: `${ancho}%` }]} />
-                          </View>
-                        </Pressable>
-                        {expandida ? (
-                          <View accessible accessibilityLabel={`Factores de ${nombre}: ${desglose || 'sin factores con valor'}`} style={styles.factorList}>
-                            {FACTORES.filter((factor) => Number(opcion.factores?.[factor.id] || 0) !== 0).map((factor) => {
-                              const valor = opcion.factores[factor.id];
-                              const signo = valor < 0 ? '−' : '+';
-                              return (
-                                <View key={factor.id} style={styles.factorItem}>
-                                  <AppIcon name={factor.icono} size={16} color={theme.colors.textoSecundario} />
-                                  <Text style={styles.factorText} accessibilityLabel={`${factor.nombre} ${signo}${formatearPuntaje(Math.abs(valor))}`}>
-                                    {factor.nombre} {signo}{formatearPuntaje(Math.abs(valor))}
-                                  </Text>
-                                </View>
-                              );
-                            })}
-                          </View>
-                        ) : null}
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-
-              <Text style={styles.sheetSection}>Asignar oficio</Text>
-
-              {etapaVida(aldeanoSeleccionado) === 'nino'
-                ? <Text style={styles.childNotice}>Todavía es niño y no puede trabajar.</Text>
-                : Object.entries(TRABAJOS).map(([id, trabajo]) => {
-                if (id === 'automatico') {
-                  return <Pressable key={id} accessibilityRole="button" style={[styles.jobOption, aldeanoSeleccionado.modoTrabajo === 'automatico' && styles.jobOptionActive]} onPress={() => seleccionarTrabajo(id)}><View style={styles.jobIcon}><AppIcon name={trabajo.icono} size={20} /></View><View style={styles.jobOptionInfo}><Text style={styles.jobOptionName}>{trabajo.nombre}</Text><Text style={styles.jobOptionDetail}>El aldeano decide solo según las necesidades</Text></View>{aldeanoSeleccionado.modoTrabajo === 'automatico' ? <AppIcon name="check" size={20} color={theme.colors.acento} /> : null}</Pressable>;
-                }
-                const temporal = { ...aldeanoSeleccionado, trabajo: id, modoTrabajo: 'manual' };
-                const aporte = id === 'libre' ? 'Sin oficio asignado' : aportePorOficio(temporal, game.aldea, game.catalogo, game.capacidades);
-                const activo = aldeanoSeleccionado.modoTrabajo === 'manual' && aldeanoSeleccionado.trabajo === id;
-                return <Pressable key={id} accessibilityRole="button" style={[styles.jobOption, activo && styles.jobOptionActive]} onPress={() => seleccionarTrabajo(id)}><View style={styles.jobIcon}><AppIcon name={trabajo.icono} size={20} /></View><View style={styles.jobOptionInfo}><Text style={styles.jobOptionName}>{trabajo.nombre}</Text><Text style={styles.jobOptionDetail}>{aporte}</Text></View>{activo ? <AppIcon name="check" size={20} color={theme.colors.acento} /> : null}</Pressable>;
-              })}
-            </> : null}
-          </ScrollView>
-        </View>
-      </Modal>
+      {escritorio ? (contenidoFicha ? (
+        <PanelLateral clave={idDe(aldeanoSeleccionado)} etiqueta={`Ficha de ${aldeanoSeleccionado.nombre}`} onClose={cerrarFicha}>{contenidoFicha}</PanelLateral>
+      ) : null) : (
+        <Modal visible={Boolean(contenidoFicha)} transparent animationType="slide" onRequestClose={cerrarFicha}>
+          <View style={styles.modalBackdrop}>
+            {/* Pressable y no onTouchEnd: el ratón no dispara eventos táctiles y el clic fuera no cerraba. */}
+            <Pressable accessible={false} tabIndex={-1} style={StyleSheet.absoluteFill} onPress={cerrarFicha} />
+            <ScrollView style={styles.sheet} contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator>
+              <View style={styles.handle} />
+              {contenidoFicha}
+            </ScrollView>
+          </View>
+        </Modal>
+      )}
+      </View>
     </View>
   );
 }
@@ -445,7 +465,9 @@ const styles = StyleSheet.create({
   filterList: { flexGrow: 0, marginBottom: theme.spacing[8] }, filters: { gap: theme.spacing[8], paddingVertical: theme.spacing[8] },
   filter: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: theme.spacing[12], borderRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde, backgroundColor: theme.colors.superficie },
   filterActive: { backgroundColor: theme.colors.acento, borderColor: theme.colors.acento }, filterText: { color: theme.colors.textoSecundario, fontSize: 14, fontWeight: theme.typography.weights.semibold }, filterTextActive: { color: theme.colors.superficie },
-  card: { minHeight: 106, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.superficie, borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[16], padding: theme.spacing[12], marginBottom: theme.spacing[8] },
+  cuerpo: { flex: 1 },
+  filaTarjetas: { marginHorizontal: -theme.spacing[12] / 2 },
+  card: { flexGrow: 1, minHeight: 106, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.superficie, borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[16], padding: theme.spacing[12], marginBottom: theme.spacing[8] },
   pixelCard: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: theme.spacing[12] },
   avatar: { width: 54, height: 54, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10], backgroundColor: theme.colors.superficieAlta, marginRight: theme.spacing[12], overflow: 'hidden' },
   cardInfo: { flex: 1 }, cardTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, name: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, trait: { color: theme.colors.acento, fontSize: 14, marginTop: 2 },

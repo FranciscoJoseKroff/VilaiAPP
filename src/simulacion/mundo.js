@@ -1,26 +1,19 @@
 import { ESTADOS_ALDEANO, TRABAJOS_ALDEANO } from './aldeanoEnums.js';
 import { asegurarAldeaVida } from '../game/cicloVida.js';
-import { MAPA, NIVEL_VISUAL_MAXIMO, posicionEnLote } from './trazado.js';
+import { MAPA, posicionEnLote } from './trazado.js';
 
 export const PROFESIONES = ['lenador', 'granjero', 'minero', 'sin_oficio'];
 
 // Tamaño del mapa de la escena (coordenadas con y hacia arriba). PaisajeAldea lo reexporta.
 export { MAPA };
 
-// Dónde se dibuja un edificio (esquina superior izquierda, con y hacia arriba). La usan el dibujo
+// Dónde se apoya un edificio (el centro de su base, con y hacia arriba). La usan el dibujo
 // (PixelVillage) y la simulación visual. Sale del trazado procedural de la aldea (trazado.js), no de
 // los x/y guardados: esos se calculaban mal y desde el 7.º edificio quedaban fuera del mapa.
 // `indice` es su orden entre los edificios con tipoId; `semilla`, la de la aldea (semillaDe(_id)).
 export function posicionEdificio(edificio, indice, semilla = 0) {
   const { x, y } = posicionEnLote(edificio.tipoId, indice, semilla);
   return { x, y: MAPA.alto - y };
-}
-
-// Ancho y alto de la pared del edificio tal como se dibuja (crece con el nivel hasta NIVEL_VISUAL_MAXIMO,
-// para que quepa en su lote; la torre es angosta y alta).
-export function medidasEdificio(edificio) {
-  const nivel = Math.min(NIVEL_VISUAL_MAXIMO, Math.max(1, Number(edificio.nivel || 1)));
-  return edificio.tipoId === 'torreVigilancia' ? { ancho: 28, alto: 64 } : { ancho: 40 + nivel * 8, alto: 30 + nivel * 4 };
 }
 
 // `trabajo` (lo que decide la IA o el jugador y guarda el servidor) es la fuente de verdad.

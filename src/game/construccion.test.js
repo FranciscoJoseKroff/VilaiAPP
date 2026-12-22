@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { datosConstruccion, hayConstruccionDisponible, seccionesConstruccion } from './construccion.js';
+import { costoMejora, datosConstruccion, hayConstruccionDisponible, idsPorSeccion, seccionesConstruccion } from './construccion.js';
 
-const { TIPOS_EDIFICIO, costoSiguienteNivel } = createRequire(import.meta.url)('../../backend/src/utils/villageDefaults.js');
+const { FACTOR_COSTO_MEJORA, TIPOS_EDIFICIO, costoSiguienteNivel } = createRequire(import.meta.url)('../../backend/src/utils/villageDefaults.js');
 const catalogo = { tiposEdificio: TIPOS_EDIFICIO };
 const total = Object.keys(TIPOS_EDIFICIO).length;
 const edificio = (tipoId, nivel) => ({ tipoId, nivel });
@@ -47,4 +47,21 @@ test('el Centro en su nivel útil no se ofrece ni enciende la insignia, aunque a
   const [item] = datosConstruccion(aldea(3), con(util), costos(3));
   assert.deepEqual([item.maximo, item.costo], [true, null]);
   assert.equal(ofrecido(antiguo, 3), true); // un catálogo sin el campo se comporta como antes
+});
+
+test('el precio de mejora calculado en la app es el del servidor', () => {
+  for (const [id, info] of Object.entries(TIPOS_EDIFICIO)) {
+    for (let nivel = 1; nivel < (info.maxNivel ?? 80); nivel += 1) assert.deepEqual(costoMejora(info, nivel, FACTOR_COSTO_MEJORA), costoSiguienteNivel(id, nivel), `${id} ${nivel}`);
+  }
+  assert.equal(costoMejora(TIPOS_EDIFICIO.casa, 1, undefined), null);
+});
+
+test('con el orden fijo, comprar no mueve las tarjetas', () => {
+  const costos = { aserradero: { nivel: 1, costo: { madera: 50 } }, casa: { nivel: 1, costo: { madera: 50 } } };
+  const edificios = [edificio('aserradero', 1), edificio('casa', 1)];
+  const antes = secciones({ recursos: { madera: 60 }, edificios }, costos);
+  const luego = datosConstruccion({ recursos: { madera: 10 }, edificios }, catalogo, costos);
+  assert.ok(ids(antes.disponibles).includes('casa') && !ids(seccionesConstruccion(luego).disponibles).includes('casa'));
+  assert.deepEqual(idsPorSeccion(seccionesConstruccion(luego, idsPorSeccion(antes))), idsPorSeccion(antes));
+  assert.equal(seccionesConstruccion(luego, idsPorSeccion(antes)).disponibles.find(({ id }) => id === 'casa').puede, false);
 });

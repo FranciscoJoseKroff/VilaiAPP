@@ -3,6 +3,7 @@ import { apiFetch } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { useAldea } from '../hooks/useAldea';
 import { puedePagar, redondearADecima, calcularCapacidadesAldea, recortarACapacidad, simularProduccionActiva } from '../game/simulation';
+import { costoMejora } from '../game/construccion';
 import { costoDe, efectosActivos, nivelDe, puedeInvestigar } from '../game/investigacion';
 import { segundosAdelantados } from '../game/puntosInvestigacion';
 import { entregarEncargo } from '../game/encargos';
@@ -18,6 +19,7 @@ import { useProgramarAvisosAusencia } from '../servicios/notificaciones';
 
 // Para la crónica: "Se construyó la primera taberna" / "el primer molino".
 const EDIFICIOS_FEMENINOS = new Set(['granja', 'casa', 'mina', 'taberna', 'biblioteca', 'torreVigilancia']);
+const ESPERA_ENTRE_COMPRAS_MS = 600;
 const FORMATO_ENTERO = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 });
 // "¡Casa construida!" / "¡Molino construido!": el participio concuerda con el género del edificio.
 const participio = (tipoId, raiz) => `${raiz}${EDIFICIOS_FEMENINOS.has(tipoId) ? 'a' : 'o'}`;
@@ -32,8 +34,8 @@ export function GameProvider({ children }) {
   const { aldea: aldeaEstado, aldeaRef, catalogoRef, setAldea, guardar } = game;
   const { marcarDemo } = game;
   // La partida de demostración no se guarda, así que no tiene sentido avisar de ella.
-  useProgramarAvisosAusencia(aldeaRef, catalogoRef, Boolean(auth.token) && !modoDemo && !game.tieneRespaldo);
-  const [costosMejora, setCostosMejora] = useState({});
+  useProgramarAvisosAusencia(aldeaRef, catalogoRef, Boolean(auth.token) && !modoDemo && !game.tieneRespaldo && !game.otraVentana);
+  const [preciosPedidos, setPreciosPedidos] = useState({});
   const [confirmarExpedicion, setConfirmarExpedicion] = useState(false);
 
   // Solo muestra el panel: la aldea se marca al usar algo que altera el tiempo.
@@ -63,6 +65,7 @@ export function GameProvider({ children }) {
     if (!auth.token || !game.catalogo || !game.aldea) return undefined;
     let activo = true;
     // Un edificio al máximo no tiene próximo precio: pedirlo respondía 400.
+    if (game.catalogo.factorCostoMejora) return undefined; // Se calculan abajo, sin red.
     const mejorables = (game.aldea.edificios || []).filter(({ tipoId, nivel }) => nivel < (game.catalogo?.tiposEdificio?.[tipoId]?.maxNivel ?? Infinity));
     Promise.all(mejorables.map(async (edificio) => {
       try {
@@ -71,9 +74,18 @@ export function GameProvider({ children }) {
       } catch {
         return [edificio.tipoId, { nivel: edificio.nivel, error: true }];
       }
-    })).then((precios) => activo && setCostosMejora(Object.fromEntries(precios)));
+    })).then((precios) => activo && setPreciosPedidos(Object.fromEntries(precios)));
     return () => { activo = false; };
   }, [auth.token, game.catalogo, claveNiveles]);
+
+  // Con el factor del catálogo, los precios salen al instante y también sin conexión.
+  const costosMejora = useMemo(() => {
+    const factor = game.catalogo?.factorCostoMejora;
+    if (!factor) return preciosPedidos;
+    return Object.fromEntries((game.aldea?.edificios || [])
+      .filter(({ tipoId }) => game.catalogo.tiposEdificio[tipoId])
+      .map(({ tipoId, nivel }) => [tipoId, { nivel, costo: costoMejora(game.catalogo.tiposEdificio[tipoId], nivel, factor) }]));
+  }, [game.catalogo, claveNiveles, preciosPedidos]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setMensajeSeguro = game.setMensaje;
 
@@ -116,7 +128,14 @@ export function GameProvider({ children }) {
     guardar(conDecisiones, auth.token);
   }, [aldeaEstado, aldeaRef, catalogoRef, setAldea, guardar, auth.token]);
 
+  // Al comprar, las tarjetas se reordenan bajo el dedo: sin esta espera, un toque repetido pagaba otro edificio.
+  const compraEnEspera = useRef(false);
+  const esperarTrasCompra = () => {
+    compraEnEspera.current = true;
+    setTimeout(() => { compraEnEspera.current = false; }, ESPERA_ENTRE_COMPRAS_MS);
+  };
   function tocarEdificio(tipoId) {
+    if (compraEnEspera.current) return;
     const aldea = game.aldeaRef.current;
     const catalogo = game.catalogoRef.current;
     if (!aldea || !catalogo) return;
@@ -176,6 +195,7 @@ export function GameProvider({ children }) {
       arbolInvestigacionDesbloqueado: aldea.arbolInvestigacionDesbloqueado || tipoId === 'centroInvestigacion',
       edificios: [...aldea.edificios, nuevo],
     }, 'edificiosConstruidos'), game.catalogo?.logros);
+    esperarTrasCompra();
     game.setAldea(actualizada);
     setMensajeSeguro(`¡${info.nombre} ${participio(tipoId, 'construid')}!`);
     game.guardar(actualizada, auth.token);
@@ -184,7 +204,17 @@ export function GameProvider({ children }) {
   async function mejorar(tipoId, info, existente) {
     try {
       const nivelSolicitado = existente.nivel;
-      const { costo } = await apiFetch(`/catalogo/${tipoId}/mejora/${nivelSolicitado}`);
+      // El precio que ya muestra la tarjeta; por red solo si falta (y sin aceptar otro toque mientras llega).
+      const conocido = costosMejora[tipoId];
+      let costo = conocido?.nivel === nivelSolicitado ? conocido.costo : null;
+      if (!costo) {
+        compraEnEspera.current = true;
+        try {
+          ({ costo } = await apiFetch(`/catalogo/${tipoId}/mejora/${nivelSolicitado}`));
+        } finally {
+          compraEnEspera.current = false;
+        }
+      }
       const actual = game.aldeaRef.current;
       const edificioActual = actual?.edificios.find((e) => e.tipoId === tipoId);
       if (!actual || edificioActual?.nivel !== nivelSolicitado) { setMensajeSeguro('El nivel del edificio cambió. Actualicé su precio; inténtalo de nuevo.'); return; }
@@ -197,8 +227,9 @@ export function GameProvider({ children }) {
       if (info.efectoTasaSecundario) { const r = info.efectoTasaSecundario.recurso; const nueva = info.efectoTasaSecundario.base * nuevoNivel; tasas[r] = redondearADecima((tasas[r] || 0) - edificioActual.contribucionTasaSecundaria + nueva); edificio.contribucionTasaSecundaria = nueva; }
       if (info.efectoPoblacion) { const nueva = info.efectoPoblacion * nuevoNivel; poblacionMaxima += nueva - edificioActual.contribucionPoblacion; edificio.contribucionPoblacion = nueva; }
       const actualizada = aplicarLogros({ ...actual, recursos, tasasGeneracion: tasas, poblacionMaxima, edificios: actual.edificios.map((e) => e.tipoId === tipoId ? edificio : e) }, game.catalogo?.logros);
+      esperarTrasCompra();
       game.setAldea(actualizada); setMensajeSeguro(`¡${info.nombre} ${participio(tipoId, 'mejorad')} a nivel ${nuevoNivel}!`); game.guardar(actualizada, auth.token);
-    } catch (e) { setMensajeSeguro(e.message); }
+    } catch (e) { setMensajeSeguro(e.status ? e.message : 'Sin conexión: no se pudo mejorar. Inténtalo de nuevo.'); }
   }
 
   const investigar = useCallback((id) => {
@@ -392,7 +423,11 @@ export function GameProvider({ children }) {
   const produccion = game.aldea && game.catalogo ? simularProduccionActiva(game.aldea, game.catalogo) : {};
   const arbolDesbloqueado = Boolean(game.aldea?.arbolInvestigacionDesbloqueado || game.aldea?.edificios?.some((e) => e.tipoId === 'centroInvestigacion'));
   const valorContexto = useMemo(() => ({
-    ...auth, ...game, auth, costosMejora, capacidades, produccion, arbolDesbloqueado,
+    ...auth, ...game, auth,
+    // Los dos hooks tienen `error`: sin sesión manda el del ingreso (antes lo tapaba el de la aldea y nunca se veía).
+    error: auth.token ? game.error : auth.error || game.error,
+    setError: (texto) => { auth.setError(texto); game.setError(texto); },
+    costosMejora, capacidades, produccion, arbolDesbloqueado,
     confirmarExpedicion, setConfirmarExpedicion, asignarTrabajo, ponerTodosAuto, tocarEdificio,
     modoDemo, velocidadDemo, activarModoDemo, cambiarVelocidadDemo,
     siguienteEstacion: game.siguienteEstacion,

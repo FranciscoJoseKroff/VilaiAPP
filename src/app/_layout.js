@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GameProvider } from '../context/GameContext';
@@ -13,9 +13,10 @@ import { useFonts } from 'expo-font';
 import { PressStart2P_400Regular } from '@expo-google-fonts/press-start-2p';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { cargarSkiaWeb } from '../utils/cargarSkiaWeb';
 import { theme } from '../../theme';
+import { OtraVentana } from '../components/OtraVentana';
 import { ErrorBoundaryGlobal } from '../components/ErrorBoundaryGlobal';
 import { instalarCapturaErroresWeb, registrarError } from '../diagnostico/registro';
 
@@ -25,22 +26,18 @@ export default function RootLayout() {
     Inter_400Regular,
     Inter_700Bold,
   });
-  const [skiaLista, setSkiaLista] = useState(Platform.OS !== 'web');
 
+  // Se adelanta la descarga del motor gráfico (8 MB), pero solo la escena la espera (ver (tabs)/index).
   useEffect(() => {
-    if (Platform.OS !== 'web') return undefined;
-    let activo = true;
-    cargarSkiaWeb().then(() => activo && setSkiaLista(true)).catch((error) => {
+    cargarSkiaWeb().catch((error) => {
       console.error('No se pudo cargar Skia Web:', error);
       registrarError('Skia Web', error?.message || 'No se pudo cargar el motor gráfico.');
-      if (activo) setSkiaLista(true);
     });
-    return () => { activo = false; };
   }, []);
 
   useEffect(() => instalarCapturaErroresWeb(), []);
 
-  if ((!fontsLoaded && !fontsError) || !skiaLista) {
+  if (!fontsLoaded && !fontsError) {
     return (
       <View style={loadingStyles.container}>
         <Text style={loadingStyles.name}>VILAI</Text>
@@ -62,6 +59,7 @@ export default function RootLayout() {
                     <BottomSheetModalProvider>
                       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.fondo } }} />
                     </BottomSheetModalProvider>
+                    <OtraVentana />
                   </GameProvider>
                 </CalidadGraficaProvider>
               </ToastProvider>

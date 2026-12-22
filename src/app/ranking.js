@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { volver } from '../utils/volver';
 import { theme } from '../../theme';
 import { AppIcon } from '../components/icons';
 import { useGame } from '../context/GameContext';
@@ -65,7 +65,7 @@ function Ranking() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => router.back()} style={styles.backButton}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => volver()} style={styles.backButton}>
         <AppIcon name="arrow-left" size={20} color={theme.colors.acento} />
         <Text style={styles.backText}>Volver</Text>
       </Pressable>

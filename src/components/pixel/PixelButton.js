@@ -59,10 +59,12 @@ function PixelButton({
         style,
       ]}
     >
+      {/* `hovered` solo existe en la web y con puntero real: el dedo no lo activa. */}
+      {({ hovered }) => <>
       <Animated.View style={[styles.escalable, estiloEscala]}>
       {variant === 'primario' && !unavailable ? (
         <LinearGradient
-          colors={[theme.colors.oro, theme.colors.acento, theme.colors.cobre]}
+          colors={hovered ? [theme.colors.oro, theme.colors.oro] : [theme.colors.oro, theme.colors.acento, theme.colors.cobre]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.fill, { borderColor: colors.border }]}
@@ -70,12 +72,13 @@ function PixelButton({
           {loading ? <ActivityIndicator color={colors.foreground} /> : <Text style={[styles.label, { color: colors.foreground }, textStyle]}>{children}</Text>}
         </LinearGradient>
       ) : (
-        <View style={[styles.fill, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <View style={[styles.fill, { backgroundColor: colors.background, borderColor: colors.border }, hovered && !unavailable && styles.encima]}>
           {loading ? <ActivityIndicator color={colors.foreground} /> : <Text style={[styles.label, { color: colors.foreground }, textStyle]}>{children}</Text>}
         </View>
       )}
       </Animated.View>
       {!pressed && !unavailable ? <View pointerEvents="none" style={styles.shadow} /> : null}
+      </>}
     </Pressable>
   );
 }
@@ -87,6 +90,7 @@ const styles = StyleSheet.create({
   pressable: { minHeight: 44, minWidth: 44, justifyContent: 'center', position: 'relative', marginBottom: 3 },
   // alignSelf stretch: el relleno ocupa todo el botón aunque quien lo use pase alignItems: 'center'.
   fill: { alignSelf: 'stretch', minHeight: 44, paddingHorizontal: theme.spacing[16], alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: 4 },
+  encima: { borderColor: theme.colors.acento, backgroundColor: theme.colors.superficieAlta },
   shadow: { position: 'absolute', left: 2, right: -2, bottom: -5, height: 5, backgroundColor: theme.colors.troncoOscuro, zIndex: -1 },
   pressed: { transform: [{ translateY: 2 }] },
   disabled: { opacity: 0.45 },

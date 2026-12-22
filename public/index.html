@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Plantilla del sitio web: Expo agrega los scripts al exportar. -->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="theme-color" content="#0d1f1a" />
+    <title>%WEB_TITLE%</title>
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        /* El fondo del juego desde el primer instante, sin destello blanco. */
+        background-color: #0d1f1a;
+        /* Deslizar hacia abajo en una lista no debe recargar la página. */
+        overscroll-behavior-y: contain;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Vilai necesita JavaScript para funcionar.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

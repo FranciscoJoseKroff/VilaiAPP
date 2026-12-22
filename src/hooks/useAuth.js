@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiFetch, guardarToken, leerTokenGuardado } from '../api/client';
+
+// La escribe GameFeedback mientras se juega. Si falta, en este navegador nunca se entró: el ingreso abre en «Crear cuenta».
+export const CLAVE_ULTIMA_VISITA = 'vilai_last_active';
 
 export function useAuth() {
   const [token, setToken] = useState(null);
@@ -14,9 +18,10 @@ export function useAuth() {
 
   useEffect(() => {
     let activo = true;
-    leerTokenGuardado().then((tokenGuardado) => {
+    Promise.all([leerTokenGuardado(), AsyncStorage.getItem(CLAVE_ULTIMA_VISITA).catch(() => 'desconocida')]).then(([tokenGuardado, visita]) => {
       if (!activo) return;
       if (tokenGuardado) setToken(tokenGuardado);
+      setModoRegistro(!visita);
       setVerificandoSesion(false);
     });
     return () => { activo = false; };
@@ -25,6 +30,7 @@ export function useAuth() {
   const cerrarSesion = useCallback(async () => {
     await guardarToken(null);
     setToken(null);
+    setModoRegistro(false);
     setVerificandoSesion(false);
   }, []);
 
@@ -46,7 +52,7 @@ export function useAuth() {
       else if (mensaje.includes('apodo')) setError(e.message.replace(/ \(\d+\)$/, ''));
       else if (mensaje.includes('credencial') || mensaje.includes('password') || mensaje.includes('contraseña')) setError('El correo o la contraseña no son correctos.');
       else if (mensaje.includes('email') || mensaje.includes('correo') || mensaje.includes('usuario')) setError('Ese correo ya está registrado o no es válido.');
-      else if (mensaje.includes('network') || mensaje.includes('fetch')) setError('No pudimos conectar con Vilai. Revisa tu conexión e inténtalo de nuevo.');
+      else if (!e.status) setError(e.message);
       else setError('No se pudo completar la solicitud. Inténtalo de nuevo.');
     } finally {
       setEnviando(false);

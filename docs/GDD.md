@@ -45,8 +45,8 @@ producir (aldeanos + edificios) → acumular hasta la capacidad → construir / 
 | Metas, logros y estadísticas | implementado | [funcionalidades §6](funcionalidades.md#6-progresión-y-objetivos) |
 | Progreso offline e informe de ausencia | implementado | [funcionalidades §7](funcionalidades.md#7-jugar-sin-estar-progreso-offline) |
 | Chat global y ranking | implementado | [funcionalidades §8](funcionalidades.md#8-social) |
-| Sensación de juego (sacudida, rebotes, sonidos) | implementado | [funcionalidades §9](funcionalidades.md#9-ajustes-y-accesibilidad) |
-| Escenarios y modo demostración | implementado | [funcionalidades §10](funcionalidades.md#10-herramientas-para-presentar-y-depurar) |
+| Sensación de juego (sacudida, rebotes, sonidos) | implementado | [funcionalidades §10](funcionalidades.md#10-ajustes-y-accesibilidad) |
+| Escenarios y modo demostración | implementado | [funcionalidades §11](funcionalidades.md#11-herramientas-para-presentar-y-depurar) |
 | Árbol T4–T8 (doctrinas, refundar colonia) | idea | [04-arbol-de-investigacion](04-arbol-de-investigacion.md) |
 | Voz de los aldeanos con LLM (E2) | idea | [07-mejoras-extra](07-mejoras-extra.md) |
 | APK de Android | en progreso | [06-despliegue-y-seguridad](06-despliegue-y-seguridad.md) |

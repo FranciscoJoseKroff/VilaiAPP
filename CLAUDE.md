@@ -10,6 +10,7 @@
 - Informe del proyecto: "VILAI: Diseño y arquitectura de una aldea incremental con aldeanos autónomos" (26 de septiembre de 2026).
 - **Proyecto personal** (22 de diciembre de 2026): Francisco ya aprobó el curso y lo sigue porque le gusta. La rúbrica no guía ninguna decisión. Objetivo que sigue anotado: presentarlo en un **demo-day** de la carrera, donde el ganador recibe un premio.
 - El juego debe sentirse **simple pero adictivo**.
+- **Rumbo (22 de diciembre de 2026):** Vilai sigue solo como juego idle **web**, para computador y para el navegador del celular. No se hará el APK por ahora; el código de Android no se borra.
 
 ## 2. Cómo trabajar con Francisco
 
@@ -71,7 +72,9 @@ Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
 7. **Secretos solo en variables de entorno del servidor.** Nada secreto en `EXPO_PUBLIC_*`. El repositorio es público: nunca escribas cadenas de conexión, contraseñas ni claves en archivos, logs ni commits.
 8. **Skia en web:** la prop `style` del `Canvas` debe ser un objeto plano (`StyleSheet.flatten`), no una lista; si no, la web falla con `Failed to set an indexed property`.
 9. **Efectos de investigación** solo se calculan en `investigacion.js`, nunca bonos escritos a mano en la simulación, la IA o la interfaz.
-10. **Interfaz:** colores y tipografía desde `theme.js`; cuerpo de texto de 16 sp; áreas táctiles de al menos 44 pt; respetar zonas seguras; respetar "reducir animaciones"; animaciones sin re-renderizar pantallas completas en cada tick de 1 s; contraste AA.
+10. **Una sola ventana guarda:** `aldea.ventanaActiva` es el id de la ventana dueña. Toda escritura de la aldea lo exige; si no coincide, el servidor responde 409 `otra-ventana` y la app se pausa (`OtraVentana.js`).
+11. **Escena:** los dibujos salen de un solo atlas (`assets/escena/aldea.png`, datos en `src/data/escena.js`), que genera `node scripts/generar-escena.mjs` con hojas de Kenney (CC0) y dibujos propios. No edites el atlas a mano. En reposo, cada píxel de arte ocupa un número entero de píxeles de pantalla (`src/game/camara.js`).
+12. **Interfaz:** diseño de computador desde 1024 px (`useEscritorio.js`), de celular por debajo; colores y tipografía desde `theme.js`; cuerpo de texto de 16 sp; áreas táctiles de al menos 44 pt; respetar zonas seguras; respetar "reducir animaciones"; animaciones sin re-renderizar pantallas completas en cada tick de 1 s; contraste AA.
 
 ## 5. Dominio del juego
 
@@ -97,7 +100,7 @@ Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
 
 **No aplicado:** árbol **T4 a T8** (tiempo de investigación, doctrinas, refundar colonia; las atalayas como nodo se descartaron) y **E2** (voz de los aldeanos con LLM; la biografía usa frases deterministas). Las mejoras de `mejoras.txt` están aplicadas (el tutorial se reemplazó por las dos primeras metas).
 
-**Despliegue:** MongoDB Atlas configurado (clúster `Cluster0`, AWS São Paulo, base `vilai_dev` para desarrollo y `vilai_beta` para el servidor; usuarios `vilai_dev_user` y `vilai_app` con `readWrite` solo sobre su base; el administrador antiguo se borró el 8 de diciembre de 2026). **Desplegado el 1 de diciembre de 2026:** API en Render (`vilai-api`, https://vilai-api.onrender.com, plan gratis, se duerme a los 15 min; secretos solo en el panel; `CORS_ORIGINS` con los dominios de Vercel) y web en Vercel (proyecto `vilai`, https://vilai-six.vercel.app, `EXPO_PUBLIC_API_URL` en el panel). Vercel y Render redespliegan solos con cada push a `main` (Render solo si cambia `backend/**`, por su filtro de build). Correo de verificación con Brevo (`BREVO_API_KEY` y `CORREO_REMITENTE` en Render). **Falta el APK** (`eas build -p android --profile preview`, perfil en `eas.json`). Hay una guía en `docs/06-despliegue-y-seguridad.md`.
+**Despliegue:** MongoDB Atlas configurado (clúster `Cluster0`, AWS São Paulo, base `vilai_dev` para desarrollo y `vilai_beta` para el servidor; usuarios `vilai_dev_user` y `vilai_app` con `readWrite` solo sobre su base; el administrador antiguo se borró el 8 de diciembre de 2026). **Desplegado el 1 de diciembre de 2026:** API en Render (`vilai-api`, https://vilai-api.onrender.com, plan gratis, se duerme a los 15 min; secretos solo en el panel; `CORS_ORIGINS` con los dominios de Vercel) y web en Vercel (proyecto `vilai`, https://vilai-six.vercel.app, `EXPO_PUBLIC_API_URL` en el panel). Vercel y Render redespliegan solos con cada push a `main` (Render solo si cambia `backend/**`, por su filtro de build). Correo de verificación con Brevo (`BREVO_API_KEY` y `CORREO_REMITENTE` en Render). Hay una guía en `docs/06-despliegue-y-seguridad.md`.
 
 ## 7. Deuda y problemas conocidos
 

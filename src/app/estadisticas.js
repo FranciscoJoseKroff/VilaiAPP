@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { router } from 'expo-router';
+import { volver } from '../utils/volver';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -94,7 +94,7 @@ export default function EstadisticasScreen() {
           accessibilityRole="button"
           accessibilityLabel="Volver a la aldea"
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={() => volver()}
         >
           <AppIcon name="arrow-left" size={20} color={theme.colors.acento} />
           <Text style={styles.backText}>Aldea</Text>

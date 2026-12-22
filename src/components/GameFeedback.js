@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { theme } from '../../theme';
 import { useGame } from '../context/GameContext';
@@ -12,23 +12,25 @@ import { estacionEn } from '../game/tiempo';
 import { cantidad } from '../game/format';
 import { useSonido } from '../servicios/sonidos';
 import { EventoModal, ICONOS_EVENTO, TITULOS_EVENTO } from './EventoModal';
-import { armarInformeAusencia, informePendiente } from '../game/informeAusencia';
+import { armarInformeAusencia, avisoBreve, informePendiente } from '../game/informeAusencia';
 import { avisoRelevo, fraseConocidos, frasePersona } from '../game/herederos';
 import { nombreDeAldea } from '../game/nombres';
 import { semillaAldea } from '../game/relatos';
 import { VueloRecurso } from './VueloRecurso';
 import { ContadorAnimado } from './ContadorAnimado';
 import { CelebracionParticulas } from './CelebracionParticulas';
+import { CLAVE_ULTIMA_VISITA } from '../hooks/useAuth';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { useAcostado } from '../hooks/useAcostado';
+import { useEscritorio } from '../hooks/useEscritorio';
 import { celebrarEnEscena, sacudirEscena, TRAUMA } from '../game/sensacion';
 import { nivelExpansion } from '../simulacion/trazado';
 
-const LAST_ACTIVE_KEY = 'vilai_last_active';
-
 // `enPausa`: mientras hay una hoja del recorrido abierta no se abre ningún otro modal.
 // Orden: hoja del recorrido → informe «Mientras no estabas» → evento del año (nunca dos a la vez).
-export function GameFeedback({ enPausa = false }) {
+// `porReclamar`: metas por cobrar, para el título de la pestaña del navegador.
+export function GameFeedback({ enPausa = false, porReclamar = 0 }) {
   const game = useGame();
   const toast = useToast();
   const haptics = useHapticsFeedback();
@@ -70,8 +72,9 @@ export function GameFeedback({ enPausa = false }) {
     logrosAnteriores.current = idsActuales;
     const logrosOffline = new Set(game.resumenOffline?.logrosDesbloqueados || []);
     const nombres = new Map((game.catalogo?.logros || []).map((logro) => [logro.id, logro.nombre]));
-    const segundosAusente = Number(game.resumenOffline?.segundosAusente || 0);
-    const logrosCortosOffline = segundosAusente <= 60 ? [...logrosOffline].filter((id) => idsActuales.has(id)) : [];
+    // Con el informe completo los cuenta el informe; con un aviso breve o sin aviso, se cuentan aquí.
+    const conInforme = armarInformeAusencia({ resumenTiempo, resumenOffline }).completo;
+    const logrosCortosOffline = conInforme ? [] : [...logrosOffline].filter((id) => idsActuales.has(id));
     const notificar = [...new Set([
       ...idsNuevos.filter((id) => !logrosOffline.has(id)),
       ...logrosCortosOffline,
@@ -86,7 +89,7 @@ export function GameFeedback({ enPausa = false }) {
       celebrarEnEscena();
       setTimeout(() => setCelebracion(true), 0);
     }
-  }, [game.aldea?.logros, game.catalogo?.logros, game.resumenOffline?.logrosDesbloqueados, game.resumenOffline?.segundosAusente, toast, haptics, sonido, unaVez]);
+  }, [game.aldea?.logros, game.catalogo?.logros, game.resumenOffline?.logrosDesbloqueados, resumenOffline, resumenTiempo, toast, haptics, sonido, unaVez]);
 
   useEffect(() => {
     if (!edadIdActual) return;
@@ -159,7 +162,7 @@ export function GameFeedback({ enPausa = false }) {
     const lower = String(game.mensaje).toLowerCase();
     // «Desbloquea Planos antiguos…» o «Metalurgia ya está desbloqueado» nombran un nodo, pero no son un éxito.
     const esInvestigacion = lower.startsWith('investigación') && (game.catalogo?.arbol || []).some((nodo) => lower.includes(nodo.nombre.toLowerCase()));
-    const type = lower.includes('faltan') || lower.includes('suficient') || lower.includes('error') ? 'warning' : esInvestigacion || lower.includes('construid') || lower.includes('mejorad') || lower.includes('reparad') || lower.includes('resistió') || lower.includes('unió') ? 'success' : 'info';
+    const type = lower.includes('faltan') || lower.includes('suficient') || lower.includes('error') || lower.startsWith('sin conexión') ? 'warning' : esInvestigacion || lower.includes('construid') || lower.includes('mejorad') || lower.includes('reparad') || lower.includes('resistió') || lower.includes('unió') ? 'success' : 'info';
     const nombreLlegado = lower.includes('se unió') ? game.mensaje.match(/¡(.+?) se unió/i)?.[1] : null;
     const aldeanoLlegado = nombreLlegado ? (game.aldea?.aldeanos || []).find((aldeano) => aldeano.nombre === nombreLlegado) : null;
     toast.showToast(game.mensaje, type, aldeanoLlegado);
@@ -188,11 +191,23 @@ export function GameFeedback({ enPausa = false }) {
     const nuevo = armarInformeAusencia({ resumenTiempo, resumenOffline, aldea });
     if (!nuevo.mostrar) return undefined;
     const temporizador = setTimeout(() => {
-      setInforme({ ...nuevo, nombreAldea: nombreDeAldea(semillaAldea(aldea)) });
-      setOfflineVisible(true);
+      setInforme({ ...nuevo, resumen: resumenOffline, nombreAldea: nombreDeAldea(semillaAldea(aldea)) });
+      setOfflineVisible(nuevo.completo);
     }, 0);
     return () => clearTimeout(temporizador);
   }, [aldeaRef, resumenOffline, resumenTiempo]);
+
+  // Ausencia corta: un aviso en vez del informe. Al borrar el resumen, el relevo de la familia seguida (abajo)
+  // deja de esperar al informe y se avisa aparte. Con un evento por decidir se espera: su ventana lo taparía.
+  const { setResumenOffline } = game;
+  const tipoEvento = game.aldea?.eventoNocturno?.tipo;
+  useEffect(() => {
+    // `resumen`: que no sea el informe de una ausencia anterior.
+    if (!resumenOffline || informe?.resumen !== resumenOffline || informe.completo || tipoEvento) return;
+    const texto = avisoBreve(informe);
+    if (texto) toast.showToast(texto, 'success');
+    setResumenOffline(null);
+  }, [informe, resumenOffline, setResumenOffline, tipoEvento, toast]);
 
   // La persona que se sigue solo puede morir al cambiar de año. Con un informe pendiente lo cuenta el informe, y
   // ahí el relevo se guarda recién cuando se ve: si la app se cierra antes, no se pierde.
@@ -227,16 +242,29 @@ export function GameFeedback({ enPausa = false }) {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') AsyncStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+      if (state !== 'active') AsyncStorage.setItem(CLAVE_ULTIMA_VISITA, String(Date.now()));
     });
-    AsyncStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+    AsyncStorage.setItem(CLAVE_ULTIMA_VISITA, String(Date.now()));
     return () => subscription.remove();
   }, []);
 
   const [colaEventos, setColaEventos] = useState([]);
   const [eventoActual, setEventoActual] = useState(null);
   const [vuelo, setVuelo] = useState(null);
-  const tipoEvento = game.aldea?.eventoNocturno?.tipo;
+  const acostado = useAcostado();
+  const escritorio = useEscritorio();
+  // Taparía lo que se está escribiendo: el evento espera a que se salga del chat.
+  const enChat = usePathname() === '/chat';
+
+  // Lo que espera al jugador, a la vista desde otra pestaña del navegador.
+  let titulo = 'Vilai';
+  if (tipoEvento) titulo = '(!) Evento · Vilai';
+  else if (porReclamar > 0) titulo = `(${porReclamar}) Vilai`;
+  useEffect(() => {
+    if (Platform.OS !== 'web') return undefined;
+    document.title = titulo;
+    return () => { document.title = 'Vilai'; };
+  }, [titulo]);
 
   useEffect(() => {
     if (!tipoEvento) return;
@@ -288,9 +316,9 @@ export function GameFeedback({ enPausa = false }) {
   const puedeDefender = Object.entries(costoModal).every(([recurso, cantidad]) => (game.aldea.recursos?.[recurso] || 0) >= cantidad);
 
   return <>
-    {game.error?.startsWith('Sin conexión') ? <View style={styles.network}><AppIcon name="wifi-off" size={16} color={theme.colors.aviso} /><Text style={styles.networkText}>{game.error}</Text></View> : null}
+    {game.error?.startsWith('Sin conexión') ? <View pointerEvents="none" style={[styles.network, acostado && styles.networkAcostado, escritorio && styles.networkEscritorio]}><AppIcon name="wifi-off" size={16} color={theme.colors.aviso} /><Text style={styles.networkText}>{game.error}</Text></View> : null}
     <EventoModal
-      visible={Boolean(eventoActual && eventoModal && !offlineVisible && !enPausa)}
+      visible={Boolean(eventoActual && eventoModal && !offlineVisible && !enPausa && !enChat)}
       tipo={tipoModal}
       evento={eventoModal}
       recursos={game.aldea?.recursos || {}}
@@ -468,7 +496,10 @@ function DetalleInforme({ informe, catalogo, onLinaje }) {
 }
 
 const styles = StyleSheet.create({
-  network: { position: 'absolute', top: 8, left: 12, right: 68, zIndex: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 32, borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.aviso, backgroundColor: theme.colors.superficieAlta }, networkText: { color: theme.colors.aviso, fontSize: 14 },
+  // Abajo a la derecha, sobre la cinta de metas: arriba tapaba el año y los botones del encabezado.
+  networkAcostado: { bottom: 64 },
+  networkEscritorio: { bottom: 12 },
+  network: { position: 'absolute', bottom: 124, right: 12, paddingHorizontal: 12, zIndex: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 32, borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.aviso, backgroundColor: theme.colors.superficieAlta }, networkText: { color: theme.colors.aviso, fontSize: 14 },
   eventBanner: { backgroundColor: theme.colors.superficie, borderBottomWidth: 1, borderBottomColor: theme.colors.aviso, padding: 10 }, eventHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 }, eventCopy: { flex: 1 }, eventTitle: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, eventDescription: { color: theme.colors.textoSecundario, fontSize: 14 }, eventActions: { flexDirection: 'row', gap: 8, marginTop: 8 }, defend: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10], backgroundColor: theme.colors.acento }, disabled: { opacity: 0.45 }, defendText: { color: theme.colors.superficie, fontWeight: theme.typography.weights.bold }, accept: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.borde }, acceptText: { color: theme.colors.textoPrimario, fontWeight: theme.typography.weights.bold },
   informe: { flex: 1, backgroundColor: theme.colors.fondo, paddingHorizontal: theme.spacing[16] }, informeContenido: { width: '100%', maxWidth: 640, alignSelf: 'center', alignItems: 'center', paddingBottom: theme.spacing[16] }, informeFrase: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, lineHeight: 22 }, informeEnlace: { alignSelf: 'stretch', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8 }, informeEnlaceTexto: { flex: 1, color: theme.colors.acento, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, informeSeccion: { alignSelf: 'stretch', marginTop: theme.spacing[12], padding: theme.spacing[12], gap: 8, backgroundColor: theme.colors.superficie, borderRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde }, informeSeccionTitulo: { color: theme.colors.acento, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, informeLinea: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }, informeTexto: { flex: 1, color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, lineHeight: 22 }, offlineTitle: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.large, fontWeight: theme.typography.weights.heavy, marginTop: 8 }, offlineTime: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, textAlign: 'center', marginTop: 6 }, gains: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }, gain: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[6], paddingHorizontal: 8, paddingVertical: 6 }, gainText: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, offlineButton: { minHeight: 44, width: '100%', maxWidth: 640, alignSelf: 'center', marginTop: theme.spacing[16], alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10], backgroundColor: theme.colors.acento }, offlineButtonText: { color: theme.colors.superficie, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },
 });

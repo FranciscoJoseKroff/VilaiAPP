@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { volver } from '../utils/volver';
 import { theme } from '../../theme';
 import { useGame } from '../context/GameContext';
 import { arbolLinaje } from '../game/linaje';
@@ -53,7 +53,7 @@ export default function LinajeScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.container}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Volver" style={styles.backButton} onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Volver" style={styles.backButton} onPress={() => volver()}>
           <AppIcon name="arrow-left" size={20} color={theme.colors.acento} />
           <Text style={styles.backText}>Volver</Text>
         </Pressable>

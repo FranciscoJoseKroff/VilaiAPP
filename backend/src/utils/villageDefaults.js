@@ -302,13 +302,16 @@ function redondearADecima(valor) {
 // no están escritos a mano nivel por nivel. Esto es lo que hace que el
 // sistema sea "procedural": agregar más niveles no requiere tocar datos,
 // solo ajustar estas dos fórmulas.
+// Cada nivel cuesta un 15 % más. El catálogo lo publica para que la app calcule los precios sin pedirlos.
+const FACTOR_COSTO_MEJORA = 1.15;
+
 function costoSiguienteNivel(tipoId, nivelActual) {
   const info = TIPOS_EDIFICIO[tipoId];
   if (!info) throw new Error(`Tipo de edificio desconocido: ${tipoId}`);
   if (info.maxNivel != null && nivelActual >= info.maxNivel) {
     throw new Error(`${info.nombre} ya alcanzó el nivel máximo (${info.maxNivel}).`);
   }
-  const factor = Math.pow(1.15, nivelActual);
+  const factor = Math.pow(FACTOR_COSTO_MEJORA, nivelActual);
   const costo = {};
   for (const [recurso, valor] of Object.entries(info.costoBase)) {
     // Hacia arriba y a enteros: en pantalla se veían costos como "Madera 66.1".
@@ -388,6 +391,7 @@ function crearAldeaPorDefecto(usuarioId) {
 }
 
 module.exports = {
+  FACTOR_COSTO_MEJORA,
   TIPOS_EDIFICIO,
   TECNOLOGIAS,
   ARBOL_INVESTIGACION,

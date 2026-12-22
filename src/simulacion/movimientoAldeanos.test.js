@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { crearAldeanoVida, posicionEdificio } from './mundo.js';
+import { MAPA, generarTrazado } from './trazado.js';
 import { crearStoreAldeanos } from './villagerStore.js';
-import { puestoDeTrabajo, simularAldeanos } from './simularAldeanos.js';
+import { fueraDelAgua, puestoDeTrabajo, simularAldeanos } from './simularAldeanos.js';
 import { aleatorio, semillaDe } from '../game/tiempo.js';
 
 // Determinista: misma clave y paso, mismo valor entre -5 y 5 (igual forma que mundo.random en useAldea).
@@ -63,6 +64,50 @@ test('un aldeano sin edificio de trabajo pasea en vez de quedarse quieto, sin sa
 });
 
 // Regresión: la animación de comer restaba la comida real de la aldea y el servidor no la descontaba.
+test('nadie queda parado en el estanque y los trabajadores igual llegan a su puesto', () => {
+  for (let k = 0; k < 20; k += 1) {
+    const semilla = semillaDe(`aldea${k}`);
+    const { estanque } = generarTrazado(semilla);
+    const gente = ['lenador', 'libre', 'lenador', 'libre', 'libre'].map((trabajo, i) => crearAldeanoVida({ id: `p${i}`, nombre: `P${i}`, trabajo }, i));
+    for (const aldeano of gente) aldeano.necesidades = { hambre: 0, energia: 100, animo: 50 };
+    gente[4].posicion = { x: estanque.x, y: MAPA.alto - estanque.y }; // peor caso: aparece en el centro
+    const store = crearStoreAldeanos(gente);
+    const paso = { valor: 0 };
+    const mundo = { semilla, edificios: [aserradero], recursos: { comida: 100 }, hora: 50, random: randomDe(paso) };
+    const trabajaron = new Set();
+    for (let tick = 0; tick < 900; tick += 1) {
+      paso.valor = tick;
+      simularAldeanos(store, mundo, 0.1);
+      for (const { id, posicion, estadoVida } of store.getState()) {
+        if (estadoVida === 'trabajar') trabajaron.add(id);
+        assert.ok(((posicion.x - estanque.x) / 48) ** 2 + ((MAPA.alto - posicion.y - estanque.y) / 26) ** 2 >= 1, `aldea${k}: ${id} en el agua`);
+      }
+    }
+    assert.deepEqual([...trabajaron].sort(), ['p0', 'p2'], `aldea${k}`);
+  }
+  assert.deepEqual(fueraDelAgua({ x: -500, y: 0 }), { x: -500, y: 0 });
+});
+
+// Regresión: con la aldea llena, los edificios tapaban la grilla y algunos quedaban quietos donde aparecían.
+test('con los 13 edificios, todos los trabajadores llegan a su puesto', () => {
+  const tipos = ['aserradero', 'granja', 'mina', 'torre_vigilancia', 'casa', 'granero', 'almacen', 'molino', 'horno', 'centro_investigacion', 'observatorio_antiguo', 'taberna', 'biblioteca'];
+  const edificios = tipos.map((tipoId, i) => ({ _id: `e${i}`, tipoId, x: 0, y: 0, nivel: 1, completo: true }));
+  for (let k = 0; k < 25; k += 1) {
+    const semilla = semillaDe(`llena${k}`);
+    const gente = ['lenador', 'lenador', 'agricultor', 'agricultor', 'minero', 'minero'].map((trabajo, i) => crearAldeanoVida({ id: `p${i}`, nombre: `P${i}`, trabajo }, i));
+    for (const aldeano of gente) aldeano.necesidades = { hambre: 0, energia: 100, animo: 50 };
+    const store = crearStoreAldeanos(gente);
+    const paso = { valor: 0 };
+    const trabajaron = new Set();
+    for (let tick = 0; tick < 1200; tick += 1) {
+      paso.valor = tick;
+      simularAldeanos(store, { semilla, edificios, recursos: { comida: 100 }, hora: 50, random: randomDe(paso) }, 0.1);
+      for (const { id, estadoVida } of store.getState()) if (estadoVida === 'trabajar') trabajaron.add(id);
+    }
+    assert.equal(trabajaron.size, gente.length, `llena${k}: solo trabajaron ${[...trabajaron]}`);
+  }
+});
+
 test('comer es solo animación: no gasta los recursos de la aldea', () => {
   const aldeano = crearAldeanoVida({ id: 'h', nombre: 'Hambre', trabajo: 'libre' }, 0);
   aldeano.necesidades = { hambre: 90, energia: 100, animo: 50 };

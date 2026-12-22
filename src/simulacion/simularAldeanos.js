@@ -1,6 +1,8 @@
 import { decidir, esNoche } from './decidir.js';
 import { buscarRuta, caminoLibre } from './pathfinding.js';
-import { MAPA, medidasEdificio, posicionEdificio } from './mundo.js';
+import { MAPA, posicionEdificio } from './mundo.js';
+import { cajaEdificio, generarTrazado } from './trazado.js';
+import { ESCENA } from '../data/escena.js';
 
 const MAX_INDIVIDUAL = 30;
 
@@ -25,21 +27,23 @@ function objetivoTrabajo(profesion, edificios) {
   return indice < 0 ? null : { edificio: edificios[indice], indice };
 }
 
-// Huella del edificio en coordenadas del mapa (y hacia arriba): de la base de la pared al techo.
+// Huella del edificio en coordenadas del mapa (y hacia arriba): lo que ocupa su sprite.
 function huellaEdificio(edificio, indice, semilla = 0) {
   const { x, y } = posicionEdificio(edificio, indice, semilla);
-  const { ancho, alto } = medidasEdificio(edificio);
-  return { x: x - 5, y: y - 10 - alto, width: ancho + 10, height: alto + 12 };
+  const caja = cajaEdificio(edificio.tipoId, x, MAPA.alto - y, edificio.nivel);
+  return { x: caja.x, y: MAPA.alto - caja.y - caja.alto, width: caja.ancho, height: caja.alto };
 }
 
-// Cada trabajador tiene su puesto frente a la puerta (4 por fila, 14 px de separación), justo debajo
-// de la huella, para que no queden todos encima del mismo punto ni dentro del edificio.
+// Cada trabajador tiene su puesto frente a la puerta (4 por fila, 14 px de separación), con los pies
+// justo debajo de la huella: así se dibuja delante del edificio y no quedan todos en el mismo punto.
+// Las filas van corridas porque, abajo del mapa, varias quedan a la misma altura.
 export function puestoDeTrabajo(objetivo, puesto, semilla = 0) {
   if (!objetivo) return null;
   const huella = huellaEdificio(objetivo.edificio, objetivo.indice, semilla);
+  const fila = Math.floor(puesto / PUESTOS_POR_FILA);
   return {
-    x: huella.x + 1 + (puesto % PUESTOS_POR_FILA) * 14,
-    y: Math.max(10, huella.y - 8 - Math.floor(puesto / PUESTOS_POR_FILA) * 14),
+    x: huella.x + 10 + (puesto % PUESTOS_POR_FILA) * 14 + (fila % 2) * 7,
+    y: Math.max(2, huella.y - 8 - fila * 14),
   };
 }
 
@@ -56,6 +60,19 @@ function destinoDePaseo(aldeano, random, mapa = MAPA) {
     x: acotar(aldeano.posicion.x + dx, 16, mapa.ancho - 28),
     y: acotar(aldeano.posicion.y + dy, 40, MAPA.alto - 20),
   };
+}
+
+// Un punto (y hacia arriba) con los pies en el estanque pasa a la orilla, en línea desde el centro. El
+// estanque es ovalado y se le suman 4 px de orilla.
+export function fueraDelAgua(punto, semilla = 0) {
+  const { x, y } = generarTrazado(semilla).estanque;
+  const { ancho, alto } = ESCENA.estanque_primavera;
+  const dx = punto.x - x;
+  const dy = punto.y - (MAPA.alto - y);
+  const lejania = Math.hypot(dx / (ancho / 2 + 4), dy / (alto / 2 + 4));
+  if (lejania >= 1) return punto;
+  if (!lejania) return { x: x + ancho / 2 + 4, y: punto.y };
+  return { x: x + dx / lejania, y: MAPA.alto - y + dy / lejania };
 }
 
 export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
@@ -126,6 +143,7 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
     }
 
     if (aldeano.destino) {
+      aldeano.destino = fueraDelAgua(aldeano.destino, mundo.semilla);
       const avance = Math.max(0.1, Number(aldeano.velocidad || 18)) * deltaSegundos;
       const dx = aldeano.destino.x - aldeano.posicion.x;
       const dy = aldeano.destino.y - aldeano.posicion.y;
@@ -143,6 +161,8 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
         && distancia(aldeano.posicion, trabajo) <= 12
         ? null : aldeano.destino;
     }
+    // También a quien aparece ahí o corta camino por la orilla.
+    aldeano.posicion = fueraDelAgua(aldeano.posicion, mundo.semilla);
 
     if (aldeano.emote) aldeano.emoteTiempo = (aldeano.emoteTiempo || 2) - deltaSegundos;
     if ((aldeano.emoteTiempo || 0) <= 0) {

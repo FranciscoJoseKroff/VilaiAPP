@@ -17,12 +17,23 @@ import { CintaMeta } from '../../components/CintaMeta';
 import { CintaRecorrido, recorrido, useRecorrido } from '../../components/Recorrido';
 import Animated from 'react-native-reanimated';
 import { semillaAldea } from '../../game/relatos';
+import { cargarSkiaWeb } from '../../utils/cargarSkiaWeb';
 import { climaDe } from '../../game/clima';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
-// Carga diferida: en web, Skia lee global.CanvasKit al evaluar el módulo, y Expo Router
-// evalúa las rutas antes de que LoadSkiaWeb (en _layout) termine. Importarla aquí la vuelve tarde.
-const PixelVillage = lazy(() => import('../../components/PixelVillage').then((m) => ({ default: m.PixelVillage })));
+// Carga diferida: en web, Skia lee global.CanvasKit al evaluar el módulo, así que se importa cuando el motor ya
+// está. Solo la escena espera; el encabezado, las metas y las demás pestañas se usan mientras tanto.
+const PixelVillage = lazy(async () => {
+  try {
+    await cargarSkiaWeb();
+    const modulo = await import('../../components/PixelVillage');
+    await modulo.cargarAtlasEscena();
+    return { default: modulo.PixelVillage };
+  } catch (error) {
+    // `lazy` guarda el fallo: «Reintentar» solo sirve recargando la página (ver ErrorPantalla).
+    throw Object.assign(new Error(error?.message || 'No se pudo cargar la escena.'), { recargarPagina: true });
+  }
+});
 
 export default function AldeaTab() {
   const game = useGame();
@@ -155,7 +166,7 @@ export default function AldeaTab() {
         onChat={enRecorrido ? undefined : () => router.push('/chat')}
       />
 
-      <Suspense fallback={<View style={styles.escenaCargando} accessibilityLabel="Cargando la aldea" />}>
+      <Suspense fallback={<View style={styles.escenaCargando}><Text style={styles.escenaCargandoTexto}>Dibujando la aldea…</Text></View>}>
         <PixelVillage
           style={styles.escena}
           aldea={aldea}
@@ -196,7 +207,8 @@ export default function AldeaTab() {
 const styles = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: theme.colors.fondo },
   escena: { flex: 1, height: undefined, borderRadius: 0 },
-  escenaCargando: { flex: 1, backgroundColor: theme.colors.superficie },
+  escenaCargando: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.superficie },
+  escenaCargandoTexto: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal },
   // Letrero de madera con el nombre de la pantalla, en la esquina libre de la escena (el zoom va a la derecha).
   letrero: {
     position: 'absolute',
@@ -212,6 +224,6 @@ const styles = StyleSheet.create({
     borderRightColor: theme.colors.troncoOscuro,
     backgroundColor: theme.colors.castañoOscuro,
   },
-  cinta: { position: 'absolute', left: theme.spacing[12], right: theme.spacing[12], bottom: theme.spacing[12] },
+  cinta: { position: 'absolute', left: theme.spacing[12], right: theme.spacing[12], bottom: theme.spacing[8], maxWidth: 420 },
   letreroTexto: { fontFamily: theme.typography.titulo.fontFamily, fontSize: 10, lineHeight: 14, color: theme.colors.pergamino },
 });

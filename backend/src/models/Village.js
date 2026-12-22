@@ -328,6 +328,8 @@ const aldeaSchema = new mongoose.Schema(
       validate: { validator: (ids) => ids.length <= MAX_METAS_RECLAMADAS, message: 'Hay demasiadas metas reclamadas.' },
     },
     marcaDemo: { type: Boolean, default: false },
+    // Id de la ventana (o teléfono) que tiene el mando: solo ella puede guardar. null: ninguna lo pidió todavía.
+    ventanaActiva: { type: String, default: null, maxlength: 64, select: false },
     ubicacion: { type: ubicacionSchema, default: undefined },
     sospechosa: { type: Boolean, default: false, select: false },
     poblacionRanking: { type: Number, default: 0, min: 0, select: false },
