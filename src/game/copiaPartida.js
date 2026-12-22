@@ -21,6 +21,7 @@ const CAMPOS_PRIVADOS = [
   'sospechosa',
   'poblacionRanking',
   'anclaAntiTrampas',
+  'ubicacion', // coordenadas GPS del jugador: la copia se comparte
 ];
 
 function bytesUtf8(texto) {

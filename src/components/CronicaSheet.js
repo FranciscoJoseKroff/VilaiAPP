@@ -1,5 +1,8 @@
+import { useEffect, useSyncExternalStore } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { theme } from '../../theme';
 import { AppIcon } from './icons';
 import { AvatarAldeano } from './AvatarAldeano';
@@ -8,12 +11,48 @@ import { cantidad } from '../game/format';
 import { relatoDeEntrada } from '../game/relatos';
 import { nombreDeAldea } from '../game/nombres';
 import { textoUbicacion } from './UbicacionAldea';
+import { useGame } from '../context/GameContext';
+import { crearLibroVisto, resumenLibro, tituloAldea } from '../game/libro';
 
 const ICONOS = { evento: 'weather-lightning', construccion: 'hammer', edad: 'crown', oficio: 'school' };
+
+export const libroVisto = crearLibroVisto(AsyncStorage);
+
+// Resumen del Libro para el HUD y esta hoja. `total` es 0 si el servidor aún no lo trae: la función se oculta.
+export function useLibro() {
+  const { aldea, catalogo } = useGame();
+  const aldeaId = aldea?._id ? String(aldea._id) : null;
+  const vistas = useSyncExternalStore(libroVisto.suscribir, () => libroVisto.leer(aldeaId), () => undefined);
+  useEffect(() => {
+    libroVisto.cargar(aldeaId);
+  }, [aldeaId]);
+  return resumenLibro(aldea, catalogo, vistas);
+}
+
+function EntradaLibro({ libro, onAbrir }) {
+  const { total, anotadas, nuevas } = libro;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Libro de la aldea, ${anotadas.length} de ${total} páginas${nuevas ? `, ${cantidad(nuevas, 'página nueva', 'páginas nuevas')}` : ''}. Abre el libro`}
+      style={styles.libro}
+      onPress={onAbrir}
+    >
+      <AppIcon name="book-open-variant" size={24} color={theme.colors.acento} />
+      <View style={styles.flex}>
+        <Text style={styles.libroTitulo}>Libro de la aldea</Text>
+        <Text style={styles.texto}>{anotadas.length} de {total} páginas</Text>
+      </View>
+      {nuevas ? <View style={styles.punto} /> : null}
+      <AppIcon name="chevron-right" size={24} color={theme.colors.textoSecundario} />
+    </Pressable>
+  );
+}
 
 // Hoja inferior con la edad actual y la crónica completa (antes ocupaban la pantalla Aldea).
 export function CronicaSheet({ visible, onClose, edad, entradas, semilla = 0, ubicacion }) {
   const insets = useSafeAreaInsets();
+  const libro = useLibro();
   useEscapeWeb(visible, onClose);
   if (!visible) return null;
 
@@ -24,12 +63,16 @@ export function CronicaSheet({ visible, onClose, edad, entradas, semilla = 0, ub
         <View style={[styles.sheet, { paddingBottom: theme.spacing[16] + insets.bottom }]}>
           <View style={styles.handle} />
           <View style={styles.encabezado}>
-            <Text accessibilityRole="header" style={[styles.titulo, styles.flex]} numberOfLines={2}>Crónica de {nombreDeAldea(semilla)}</Text>
+            <View style={styles.flex}>
+              <Text accessibilityRole="header" style={styles.titulo} numberOfLines={2}>Crónica de {nombreDeAldea(semilla)}</Text>
+              {libro.total ? <Text style={styles.tituloAldea}>{tituloAldea(libro.anotadas.length).nombre}</Text> : null}
+            </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" style={styles.cerrar} onPress={onClose}>
               <AppIcon name="close" size={22} />
             </Pressable>
           </View>
 
+          {libro.total ? <EntradaLibro libro={libro} onAbrir={() => { onClose(); router.push('/libro'); }} /> : null}
           {ubicacion ? (
             <View style={styles.lugar}>
               <AppIcon name="map-marker-radius" size={18} color={theme.colors.acento} />
@@ -87,6 +130,9 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.62)' },
   backdrop: { ...StyleSheet.absoluteFillObject },
   sheet: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     maxHeight: '85%',
     backgroundColor: theme.colors.superficie,
     borderTopLeftRadius: theme.radius[16],
@@ -99,6 +145,10 @@ const styles = StyleSheet.create({
   handle: { width: 42, height: 4, alignSelf: 'center', borderRadius: 4, backgroundColor: theme.colors.textoSecundario, marginBottom: theme.spacing[12] },
   encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: theme.spacing[12] },
   titulo: { ...theme.typography.titulo, color: theme.colors.textoPrimario },
+  tituloAldea: { ...theme.typography.cuerpo, color: theme.colors.acento },
+  libro: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[12], minHeight: 56, padding: theme.spacing[8], borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.borde, backgroundColor: theme.colors.superficieAlta, marginBottom: theme.spacing[12] },
+  libroTitulo: { ...theme.typography.cuerpoNegrita, color: theme.colors.textoPrimario },
+  punto: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.colors.acento },
   cerrar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10], backgroundColor: theme.colors.superficieAlta },
   flex: { flex: 1 },
   edad: { gap: theme.spacing[8], padding: theme.spacing[12], borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.borde, backgroundColor: theme.colors.fondo, marginBottom: theme.spacing[16] },

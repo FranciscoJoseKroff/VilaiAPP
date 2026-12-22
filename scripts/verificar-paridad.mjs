@@ -221,3 +221,45 @@ if (JSON.stringify(estadoReliquiasBack) !== JSON.stringify(estadoReliquiasFront)
   throw new Error('Las reliquias por transición de edad difieren entre front y back');
 }
 console.log(`OK: ${edadesFront} edades simuladas entregan ${reliquiasFront} reliquias en front y back; bono limitado a 30%`);
+
+// Producción completa con edificios sanos y dañados: el servidor debe dar lo mismo que la app, segundo a segundo.
+const { simularPasoActivo, recortarACapacidad } = await import('../src/game/simulation.js');
+const { simularSegundo } = require('../backend/src/utils/gameSimulation.js');
+const { ESCENARIOS } = require('../backend/src/utils/escenarios.js');
+const { evaluarAldea } = require('../backend/src/utils/antiTrampas.js');
+let catalogoServido;
+require('../backend/src/controllers/catalogController.js').obtenerCatalogo({}, {
+  json: (datos) => { catalogoServido = JSON.parse(JSON.stringify(datos)); },
+});
+const ANIOS_PRODUCCION = 10;
+const INTEGRIDADES = [100, 85, 67, 33, 0];
+for (const integridad of INTEGRIDADES) {
+  let front = JSON.parse(JSON.stringify(ESCENARIOS['aldea-viva']('paridad')));
+  front._id = `paridad-produccion-${integridad}`;
+  front.edificios.forEach((edificio) => { edificio.integridad = integridad; });
+  const back = structuredClone(front);
+  for (let segundo = 1; segundo <= ANIOS_PRODUCCION * 180; segundo += 1) {
+    front = simularPasoActivo(front, catalogoServido);
+    simularSegundo(back);
+    for (const campo of ['recursos', 'ciclo', 'edad', 'tecnologias']) {
+      if (JSON.stringify(front[campo]) !== JSON.stringify(back[campo])) {
+        throw new Error(`Paridad de ${campo} fallida en el segundo ${segundo} con integridad ${integridad} %: app ${JSON.stringify(front[campo])}, servidor ${JSON.stringify(back[campo])}`);
+      }
+    }
+  }
+}
+console.log(`OK: ${ANIOS_PRODUCCION} años de producción idénticos en front y back con integridad ${INTEGRIDADES.join(', ')} %`);
+
+// Un incendio daña el granero lleno: sin recortar los recursos, el servidor rechaza el guardado.
+const conGraneroLleno = {
+  recursos: { madera: 10, comida: 740 },
+  edificios: [{ tipoId: 'granero', nivel: 1, integridad: 72 }],
+  ciclo: { segundos: 130, dia: 2 },
+};
+const recortada = recortarACapacidad(conGraneroLleno, catalogoServido);
+if (!evaluarAldea(conGraneroLleno, conGraneroLleno).rechazo
+  || evaluarAldea(recortada, conGraneroLleno).rechazo
+  || recortada.recursos.madera !== 10 || recortada.recursos.comida !== 610) {
+  throw new Error(`El recorte a la capacidad de la aldea dañada falló: ${JSON.stringify(recortada.recursos)}`);
+}
+console.log('OK: tras dañar un granero lleno, la aldea recortada pasa la validación del servidor');

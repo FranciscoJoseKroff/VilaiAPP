@@ -2,14 +2,15 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { theme } from '../../theme';
 import GameIcon from './GameIcon';
 
+// hojaVerde, coral y niebla en vez de los tokens madera, comida y hierro: esos no llegan a 3:1 sobre los paneles.
 export const RESOURCE_ICONS = {
-  madera: { name: 'tree', color: theme.colors.madera, label: 'Madera' },
-  comida: { name: 'food-apple', color: theme.colors.comida, label: 'Comida' },
+  madera: { name: 'tree', color: theme.colors.hojaVerde, label: 'Madera' },
+  comida: { name: 'food-apple', color: theme.colors.coral, label: 'Comida' },
   oro: { name: 'currency-usd', color: theme.colors.oro, label: 'Oro' },
   trigo: { name: 'barley', color: theme.colors.trigo, label: 'Trigo' },
   harina: { name: 'grain', color: theme.colors.harina, label: 'Harina' },
   pan: { name: 'bread-slice', color: theme.colors.pan, label: 'Pan' },
-  hierro: { name: 'anvil', color: theme.colors.hierro, label: 'Hierro' },
+  hierro: { name: 'anvil', color: theme.colors.niebla, label: 'Hierro' },
   poblacion: { name: 'account-group', color: theme.colors.textoPrimario, label: 'Población' },
 };
 

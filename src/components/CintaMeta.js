@@ -11,7 +11,17 @@ export const MetaDestacadaContext = createContext(null);
 // las hojas del aldeano y de la crónica queden por encima de ella.
 export function CintaMeta({ style }) {
   const datos = useContext(MetaDestacadaContext);
-  if (!datos?.meta) return null;
+  if (!datos) return null;
+  if (!datos.meta) {
+    // Sin metas por cumplir, la cinta lleva a los encargos: en Aldea es el único acceso al panel.
+    const texto = datos.encargosPendientes ? `Encargos del año: ${datos.encargosPendientes} por entregar` : 'Encargos del año cumplidos';
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={`${texto}. Abre las metas`} style={({ pressed }) => [styles.cinta, pressed && styles.presionada, style]} onPress={datos.abrir}>
+        <AppIcon name="hand-coin" size={22} color={theme.colors.acento} />
+        <Text style={[styles.titulo, styles.texto]} numberOfLines={2}>{texto}</Text>
+      </Pressable>
+    );
+  }
   const { meta, progreso, porReclamar, abrir } = datos;
   const lista = porReclamar > 0;
   return (

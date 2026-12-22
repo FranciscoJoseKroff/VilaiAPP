@@ -1,4 +1,4 @@
-import { puedePagar } from './simulation';
+import { puedePagar } from './simulation.js';
 
 const NOMBRES_TECNOLOGIAS = { planosAntiguos: 'Planos antiguos', metalurgia: 'Metalurgia' };
 const NOMBRES_EDIFICIOS = { centroInvestigacion: 'Centro de Investigación' };
@@ -27,9 +27,25 @@ export function datosConstruccion(aldea, catalogo, costosMejora = {}) {
     const loading = Boolean(existente && !maximo && !precio?.error && (!precio || precio.nivel !== existente.nivel));
     const costo = existente ? (precio?.nivel === existente.nivel ? precio.costo : null) : info.costoBase;
     const puede = Boolean(costo && puedePagar(recursos, costo));
-    const faltante = costo ? Object.entries(costo).reduce((total, [recurso, cantidad]) => total + Math.max(0, cantidad - (recursos[recurso] || 0)), 0) : 999;
+    const faltante = costo ? Object.entries(costo).reduce((total, [recurso, cantidad]) => total + Math.max(0, cantidad - (recursos[recurso] || 0)), 0) : Infinity;
     return { id, info, existente, bloqueado, bloqueo, maximo, loading, costo, puede, faltante };
   });
+}
+
+// Reparte los edificios en las secciones de Construir. Cada uno cae en una sola: ninguno desaparece de la lista.
+export function seccionesConstruccion(items) {
+  const secciones = { disponibles: [], casi: [], cargando: [], sinPrecio: [], bloqueados: [], maximos: [] };
+  for (const item of items) {
+    if (item.bloqueado) secciones.bloqueados.push(item);
+    else if (item.maximo) secciones.maximos.push(item);
+    else if (item.loading) secciones.cargando.push(item);
+    else if (!item.costo) secciones.sinPrecio.push(item);
+    else if (item.puede) secciones.disponibles.push(item);
+    else secciones.casi.push(item);
+  }
+  secciones.disponibles.sort((a, b) => a.info.nombre.localeCompare(b.info.nombre));
+  secciones.casi.sort((a, b) => a.faltante - b.faltante);
+  return secciones;
 }
 
 export function hayConstruccionDisponible(aldea, catalogo, costosMejora) {

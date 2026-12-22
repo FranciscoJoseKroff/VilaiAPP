@@ -7,6 +7,7 @@ import { estilosEncabezado } from './EncabezadoPestana';
 import PixelBar from './pixel/PixelBar';
 import { useDiagnostico } from '../diagnostico/useDiagnostico';
 import { cantidad } from '../game/format';
+import { useLibro } from './CronicaSheet';
 
 // Barra fija de la pantalla Aldea: estación y año, accesos rápidos y recursos siempre visibles.
 // paddingRight deja libre el engranaje de ajustes, que (tabs)/_layout dibuja en posición absoluta.
@@ -47,7 +48,7 @@ export const HudAldea = memo(function HudAldea({ estacion, onCronica, onEstadist
             </View>
           )}
         </View>
-        <BotonHud icono="book-open-page-variant" etiqueta="Ver la crónica y la edad de la aldea" onPress={onCronica} />
+        <BotonCronica onPress={onCronica} />
         <BotonHud icono="chart-line" etiqueta="Ver estadísticas de la aldea" onPress={onEstadisticas} />
         <BotonHud icono="trophy" etiqueta="Ver logros de la aldea" onPress={onLogros} />
         <BotonHud icono="chat-processing" etiqueta="Abrir el chat con otras aldeas" onPress={onChat} />
@@ -76,10 +77,18 @@ function EstadoGuardado() {
   );
 }
 
-function BotonHud({ icono, etiqueta, onPress }) {
+// Componente aparte para que una página nueva solo redibuje este botón y no el HUD entero.
+function BotonCronica({ onPress }) {
+  const { nuevas } = useLibro();
+  const aviso = nuevas ? `, ${cantidad(nuevas, 'página nueva', 'páginas nuevas')} en el libro` : '';
+  return <BotonHud icono="book-open-page-variant" etiqueta={`Ver la crónica y la edad de la aldea${aviso}`} conPunto={nuevas > 0} onPress={onPress} />;
+}
+
+function BotonHud({ icono, etiqueta, conPunto = false, onPress }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={etiqueta} style={({ pressed }) => [styles.boton, pressed && styles.presionado]} onPress={onPress}>
       <AppIcon name={icono} size={20} />
+      {conPunto ? <View style={styles.punto} /> : null}
     </Pressable>
   );
 }
@@ -121,5 +130,6 @@ const styles = StyleSheet.create({
     borderRightColor: theme.colors.troncoOscuro,
     backgroundColor: theme.colors.superficieAlta,
   },
+  punto: { position: 'absolute', top: 4, right: 4, width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: theme.colors.fondo, backgroundColor: theme.colors.acento },
   presionado: { transform: [{ translateY: 1 }], opacity: 0.85 },
 });

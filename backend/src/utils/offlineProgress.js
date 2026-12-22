@@ -1,12 +1,32 @@
 const TOPE_SEGUNDOS_OFFLINE = 8 * 60 * 60; // máximo 8 horas de progreso acumulado sin abrir la app
 const { simularSegundo } = require('./gameSimulation');
 const { EDADES } = require('./villageDefaults');
+const { ANIO_SEGUNDOS } = require('./tiempo');
 const { asegurarEstadisticas } = require('./migracionEstadisticas');
 const { aplicarLogros } = require('./logros');
 const { LOGROS } = require('./villageDefaults');
 
 function aObjeto(valor) {
   return valor && typeof valor.toObject === 'function' ? valor.toObject() : valor || {};
+}
+
+function tiempoDeJuego(aldea) {
+  return Number(aldea.ciclo?.dia || 1) * ANIO_SEGUNDOS + Number(aldea.ciclo?.segundos || 0);
+}
+
+/**
+ * La app avisa en cada guardado cuántos segundos pasó en segundo plano sin que se los acreditaran.
+ * Si el guardado pusiera ultimoGuardado = ahora, esa ausencia se borraría; se deja atrás ese tiempo
+ * para que el próximo GET la acredite.
+ * El reloj del juego pone el tope: lo que la aldea ya avanzó no se puede cobrar dos veces.
+ * `atrasada`: el servidor ya acreditó la ausencia, pero la respuesta no llegó a la app.
+ */
+function reconocerAusencia(guardada, enviada, segundosSinAcreditar, ahora = Date.now()) {
+  if (!guardada || !(Number(segundosSinAcreditar) > 0)) return { atrasada: false, ultimoGuardado: new Date(ahora) };
+  const jugados = tiempoDeJuego(enviada) - tiempoDeJuego(guardada);
+  const reales = (ahora - new Date(guardada.ultimoGuardado)) / 1000;
+  const ausencia = Math.min(Number(segundosSinAcreditar), Math.max(0, reales - jugados));
+  return { atrasada: jugados < 0, ultimoGuardado: new Date(ahora - ausencia * 1000) };
 }
 
 /**
@@ -81,6 +101,9 @@ function aplicarProgresoInactivo(aldea) {
     segundosRestantes: estado.eventoPrevisto?.segundosRestantes || 0,
   };
   aldea.investigacionEnCurso = { ...estado.investigacionEnCurso };
+  // Objetos nuevos (no mutados): tecnologias es Mixed y Mongoose solo detecta el cambio al reasignar.
+  aldea.tecnologias = { ...estado.tecnologias };
+  aldea.investigaciones = { ...estado.investigaciones };
   const aldeanosGuardados = [];
   for (const [indice, actualizado] of (estado.aldeanos || []).entries()) {
     const clave = actualizado._id != null
@@ -167,4 +190,4 @@ function aplicarProgresoInactivo(aldea) {
   return ganancias;
 }
 
-module.exports = { aplicarProgresoInactivo, TOPE_SEGUNDOS_OFFLINE };
+module.exports = { aplicarProgresoInactivo, reconocerAusencia, TOPE_SEGUNDOS_OFFLINE };

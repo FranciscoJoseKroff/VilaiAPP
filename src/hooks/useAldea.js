@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { apiFetch } from '../api/client';
 import { conReintentos } from '../api/reintentos';
 import {
@@ -7,7 +8,9 @@ import {
   pasosPorTickDemo,
   simularPasoActivo,
 } from '../game/simulation';
+import { SIN_AUSENCIA, alVolver, debeAcreditar, segundosSinAcreditar } from '../game/ausencia';
 import { migrarInvestigacion } from '../game/migracionInvestigacion';
+import { anotarLibro } from '../game/libro';
 import { incrementarContador } from '../game/estadisticas.js';
 import { aplicarLogros } from '../game/logros.js';
 import { estacionEn, semillaDe, aleatorio } from '../game/tiempo';
@@ -20,11 +23,17 @@ import { prepararAldeaParaGuardar } from '../simulacion/aldeanoEnums';
 import { registrarGuardadoCorrecto } from '../diagnostico/registro';
 import { debeReintentarGuardado, esErrorCliente } from '../game/politicaGuardado';
 
+// Si acreditar una ausencia tarda o falla, se devuelve el juego al jugador y se reintenta más tarde.
+const LIMITE_ACREDITAR_MS = 15000;
+const ESPERA_REINTENTO_ACREDITAR_MS = 60000;
+
 export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDemo = 1, modoDemo = false) {
   const [catalogo, setCatalogo] = useState(null);
   const [aldea, setAldea] = useState(null);
   const [costosMejora, setCostosMejora] = useState({});
   const [cargandoAldea, setCargandoAldea] = useState(true);
+  // true mientras el servidor acredita una ausencia: la carga va encima, sin sacar al jugador de su pestaña.
+  const [acreditando, setAcreditando] = useState(false);
   const [error, setError] = useState('');
   // Estado de conexión de las cargas iniciales (ver src/api/reintentos.js); la pantalla de carga lo muestra.
   const [conexionCatalogo, setConexionCatalogo] = useState(null);
@@ -43,10 +52,19 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
   const escenarioEnCursoRef = useRef(false);
   const aldeanosStoreRef = useRef(aldeanosStore);
   const ultimoTickAldeanosRef = useRef(0);
+  const ausenciaRef = useRef(SIN_AUSENCIA);
+  const tokenRef = useRef(token);
+
+  // La ref se fija junto con el estado: si esperara al render, un tick en ese instante partiría de la
+  // aldea anterior y desharía la acción del jugador. Recibe siempre la aldea, nunca una función.
+  const fijarAldea = useCallback((aldeaNueva) => {
+    aldeaRef.current = aldeaNueva;
+    setAldea(aldeaNueva);
+  }, []);
 
   useEffect(() => {
-    aldeaRef.current = aldea;
-  }, [aldea]);
+    tokenRef.current = token;
+  }, [token]);
 
   useEffect(() => {
     catalogoRef.current = catalogo;
@@ -69,9 +87,25 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     });
     if (aldeaMigrada.ultimoGuardado) registrarGuardadoCorrecto(aldeaMigrada.ultimoGuardado);
     aldeanosStoreRef.current.setState((aldeaMigrada.aldeanos || []).map((aldeano, indice) => crearAldeanoVida(aldeano, indice, aldeaMigrada)));
-    aldeaRef.current = aldeaMigrada;
-    setAldea(aldeaMigrada);
-  }, []);
+    fijarAldea(aldeaMigrada);
+  }, [fijarAldea]);
+
+  // Vuelve a pedir la aldea; si había una ausencia pendiente, el servidor la acredita y el informe se actualiza.
+  const recargarAldea = useCallback(async (tokenActual, limite = new Promise(() => {})) => {
+    const pedidaEn = Date.now();
+    const datos = await Promise.race([apiFetch('/aldea', { token: tokenActual }), limite]);
+    if (tokenRef.current !== tokenActual) return; // Se cerró la sesión (o cambió) durante la espera.
+    aplicarAldeaDelServidor(datos.aldea);
+    if (ausenciaRef.current.pendientes > 0) {
+      setResumenTiempo(datos.resumenTiempo || null);
+      setResumenOffline(datos.resumenOffline || null);
+    }
+    // Si la app se volvió a ocultar mientras esperaba, ese rato es posterior a lo que acreditó el servidor.
+    ausenciaRef.current = {
+      ...alVolver({ ...SIN_AUSENCIA, ocultoDesde: pedidaEn }, Date.now()),
+      ocultoDesde: ausenciaRef.current.ocultoDesde,
+    };
+  }, [aplicarAldeaDelServidor]);
 
   useEffect(() => {
     if (!token) return;
@@ -80,6 +114,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     let activo = true;
     conReintentos(() => apiFetch('/aldea', { token }), { alEstado: (estado) => activo && setConexionAldea(estado), cancelado: () => !activo })
       .then(({ aldea: aldeaCargada, progresoInactivo, resumenTiempo, resumenOffline, tieneRespaldo: respaldo }) => {
+        if (!activo) return;
         aplicarAldeaDelServidor(aldeaCargada);
         setTieneRespaldo(Boolean(respaldo));
         setResumenTiempo(resumenTiempo || null);
@@ -98,14 +133,19 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
         if (mensaje.includes('401') || mensaje.includes('token') || mensaje.includes('autoriz')) cerrarSesion();
       })
       .finally(() => {
+        if (!activo) return;
         setCargandoAldea(false);
         setVerificandoSesion(false);
       });
     return () => {
       activo = false;
       clearTimeout(temporizadorCarga);
+      // Al salir de la sesión se suelta la aldea: si quedara en memoria, el autoguardado la escribiría
+      // en la cuenta que entre después, mientras la suya todavía carga.
+      hayGuardadoPendiente.current = false;
+      fijarAldea(null);
     };
-  }, [token, cerrarSesion, setVerificandoSesion, aplicarAldeaDelServidor]);
+  }, [token, cerrarSesion, setVerificandoSesion, aplicarAldeaDelServidor, fijarAldea]);
 
   const guardar = useCallback(async (aldeaActualizada, tokenActual, { automatico = false } = {}) => {
     if (!automatico) guardadoRechazadoRef.current = false;
@@ -123,7 +163,10 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       const aldeaNormalizada = prepararAldeaParaGuardar(aldeaActualizada);
       for (let intento = 1; intento <= 3; intento += 1) {
         try {
-          await apiFetch('/aldea', { method: 'PUT', token: tokenActual, body: aldeaNormalizada });
+          await apiFetch('/aldea', { method: 'PUT', token: tokenActual, body: {
+            ...aldeaNormalizada,
+            segundosSinAcreditar: segundosSinAcreditar(ausenciaRef.current, Date.now()),
+          } });
           setError('');
           hayGuardadoPendiente.current = false;
           guardadoRechazadoRef.current = false;
@@ -141,8 +184,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
             // 401 queda fuera: lo resuelve el flujo de sesión.
             if (e.status !== 401) {
               try {
-                const { aldea: aldeaServidor } = await apiFetch('/aldea', { token: tokenActual });
-                aplicarAldeaDelServidor(aldeaServidor);
+                await recargarAldea(tokenActual);
                 setMensaje('La aldea se resincronizó con el servidor.');
               } catch {
                 // Sin conexión: el próximo autoguardado lo volverá a intentar.
@@ -161,7 +203,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     } finally {
       guardadosEnCursoRef.current -= 1;
     }
-  }, [aplicarAldeaDelServidor]);
+  }, [recargarAldea]);
 
   const aplicarEscenario = useCallback(async (escenario) => {
     escenarioEnCursoRef.current = true;
@@ -346,6 +388,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       bestias: 'Bestias en el lindero',
       helada: 'Helada invernal',
       recaudador: 'Recaudador del camino',
+      incendio: 'Incendio',
     };
     return guardarAccionDemo(actualizada, `Evento del año: ${nombresEvento[actualizada.eventoNocturno.tipo]}`);
   }, [guardarAccionDemo]);
@@ -394,7 +437,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       const actual = aldeaRef.current;
       if (!actual) return;
       const pasos = pasosPorTickDemo(modoDemo, velocidadDemo);
-      const actualizada = simularPasos(actual, pasos);
+      const actualizada = anotarLibro(simularPasos(actual, pasos), catalogoRef.current);
       aldeaRef.current = actualizada;
       hayGuardadoPendiente.current = true;
       setAldea(actualizada);
@@ -402,36 +445,89 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     return () => clearInterval(intervalo);
   }, [aldeaIniciada, catalogo, modoDemo, velocidadDemo, simularPasos]);
 
+  const prepararGuardado = useCallback(() => {
+    const runtime = new Map(aldeanosStoreRef.current.getState().map((aldeano) => [String(aldeano.id), aldeano]));
+    return prepararAldeaParaGuardar({
+      ...aldeaRef.current,
+      aldeanos: (aldeaRef.current.aldeanos || []).map((aldeano, indice) => {
+        const vivo = runtime.get(String(aldeano._id || aldeano.id || `aldeano-${indice}`));
+        return vivo ? {
+          ...aldeano,
+          necesidades: vivo.necesidades,
+          edad: vivo.edad,
+          edadAnios: vivo.edadAnios ?? aldeano.edadAnios,
+          esperanza: vivo.esperanza ?? aldeano.esperanza,
+          rasgos: vivo.rasgos,
+          profesion: profesionDeTrabajo(aldeano.trabajo),
+        } : aldeano;
+      }),
+    });
+  }, []);
+
+  // Guarda lo último y pide la aldea con la ausencia acreditada. La pantalla de carga evita que el jugador
+  // haga algo entre el guardado y la respuesta (se perdería) y, al cerrarse, muestra «Mientras no estabas».
+  const acreditarAusencia = useCallback(async () => {
+    if (escenarioEnCursoRef.current) return;
+    let temporizador;
+    let bloqueado = false;
+    const limite = new Promise((_, rechazar) => {
+      temporizador = setTimeout(() => rechazar(new Error('El servidor tardó demasiado.')), LIMITE_ACREDITAR_MS);
+    });
+    ausenciaRef.current = { ...ausenciaRef.current, reintentarDesde: Date.now() + ESPERA_REINTENTO_ACREDITAR_MS };
+    setAcreditando(true);
+    try {
+      const guardado = await Promise.race([guardar(prepararGuardado(), token, { automatico: true }), limite]);
+      if (!guardado || escenarioEnCursoRef.current) return;
+      // Un autoguardado durante el GET pisaría la aldea ya acreditada (mismo bloqueo que los escenarios).
+      escenarioEnCursoRef.current = true;
+      bloqueado = true;
+      await recargarAldea(token, limite);
+    } catch {
+      // La ausencia sigue pendiente: los guardados la declaran y se reintenta pasada la espera.
+    } finally {
+      clearTimeout(temporizador);
+      if (bloqueado) escenarioEnCursoRef.current = false;
+      setAcreditando(false);
+    }
+  }, [token, guardar, prepararGuardado, recargarAldea]);
+
+  const autoguardar = useCallback(async () => {
+    if (!hayGuardadoPendiente.current || !aldeaRef.current || guardadoRechazadoRef.current) return;
+    hayGuardadoPendiente.current = false;
+    const guardado = await guardar(prepararGuardado(), token, { automatico: true });
+    // Solo tras un guardado correcto: así se sabe que hay red y que el servidor está despierto.
+    if (guardado && debeAcreditar(ausenciaRef.current, Date.now())) await acreditarAusencia();
+  }, [token, guardar, prepararGuardado, acreditarAusencia]);
+
   useEffect(() => {
     if (!token) return undefined;
-    const intervalo = setInterval(() => {
-      if (hayGuardadoPendiente.current && aldeaRef.current && !guardadoRechazadoRef.current) {
-        hayGuardadoPendiente.current = false;
-        const runtime = new Map(aldeanosStoreRef.current.getState().map((aldeano) => [String(aldeano.id), aldeano]));
-        const aldeaParaGuardar = {
-          ...aldeaRef.current,
-          aldeanos: (aldeaRef.current.aldeanos || []).map((aldeano, indice) => {
-            const vivo = runtime.get(String(aldeano._id || aldeano.id || `aldeano-${indice}`));
-            return vivo ? {
-              ...aldeano,
-              necesidades: vivo.necesidades,
-              edad: vivo.edad,
-              edadAnios: vivo.edadAnios ?? aldeano.edadAnios,
-              esperanza: vivo.esperanza ?? aldeano.esperanza,
-              rasgos: vivo.rasgos,
-              profesion: profesionDeTrabajo(aldeano.trabajo),
-            } : aldeano;
-          }),
-        };
-        guardar(prepararAldeaParaGuardar(aldeaParaGuardar), token, { automatico: true });
-      }
-    }, 5000);
+    const intervalo = setInterval(autoguardar, 5000);
     return () => clearInterval(intervalo);
-  }, [token, guardar]);
+  }, [token, autoguardar]);
+
+  // En la web, «segundo plano» es la pestaña oculta: el navegador frena los temporizadores (hasta un tick por
+  // minuto) pero no los detiene. El servidor descuenta lo que la aldea avanzó, así que no se cobra dos veces.
+  const enDemostracion = modoDemo || tieneRespaldo;
+  useEffect(() => {
+    if (!token || enDemostracion) return undefined;
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      if (estado === 'background') {
+        ausenciaRef.current = { ...ausenciaRef.current, ocultoDesde: Date.now() };
+      } else if (estado === 'active') {
+        ausenciaRef.current = alVolver(ausenciaRef.current, Date.now());
+      } else return;
+      hayGuardadoPendiente.current = true;
+      autoguardar();
+    });
+    return () => {
+      suscripcion.remove();
+      ausenciaRef.current = SIN_AUSENCIA;
+    };
+  }, [token, enDemostracion, autoguardar]);
 
   return {
-    aldea, setAldea, aldeaRef, catalogo, setCatalogo, catalogoRef, costosMejora, setCostosMejora,
-    cargandoAldea, conexion: conexionAldea || conexionCatalogo, hayGuardadoPendiente, error, setError, mensaje, setMensaje, progresoInactivo,
+    aldea, setAldea: fijarAldea, aldeaRef, catalogo, setCatalogo, catalogoRef, costosMejora, setCostosMejora,
+    cargandoAldea, acreditando, conexion: conexionAldea || conexionCatalogo, hayGuardadoPendiente, error, setError, mensaje, setMensaje, progresoInactivo,
     setProgresoInactivo, resumenTiempo, setResumenTiempo, resumenOffline, setResumenOffline, guardar,
     aplicarEscenario, restaurarAldea, tieneRespaldo, importarPartida, marcarDemo, aplicarUbicacion, siguienteEstacion, forzarCambioEdad, dispararEventoAnual,
   };

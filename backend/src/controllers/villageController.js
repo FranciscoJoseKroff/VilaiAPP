@@ -1,8 +1,8 @@
 const Aldea = require('../models/Village');
 const RespaldoAldea = require('../models/RespaldoAldea');
 const mongoose = require('mongoose');
-const { crearAldeaPorDefecto, MADERA_INICIAL, LOGROS, calcularCapacidades } = require('../utils/villageDefaults');
-const { aplicarProgresoInactivo } = require('../utils/offlineProgress');
+const { crearAldeaPorDefecto, MADERA_INICIAL, LOGROS, calcularCapacidades, unirLibro, limpiarEncargos } = require('../utils/villageDefaults');
+const { aplicarProgresoInactivo, reconocerAusencia } = require('../utils/offlineProgress');
 const { asegurarEdad, registrarCronica } = require('../utils/migracionTiempo');
 const { migrarInvestigacion } = require('../utils/migracionInvestigacion');
 const { asegurarEstadisticas } = require('../utils/migracionEstadisticas');
@@ -74,7 +74,7 @@ async function obtenerAldea(req, res) {
 // dueño del documento desde el body, pase lo que pase en la petición.
 async function guardarAldea(req, res) {
   try {
-    const datos = { ...req.body };
+    const { segundosSinAcreditar, ...datos } = req.body || {};
     delete datos.usuario;
     delete datos._id;
     delete datos.id;
@@ -90,6 +90,9 @@ async function guardarAldea(req, res) {
     delete datos.ubicacion;
 
     const aldeaExistente = await Aldea.findOne({ usuario: req.usuarioId }).select(`+sospechosa +poblacionRanking ${CAMPOS_ANCLA}`);
+    const ausencia = reconocerAusencia(aldeaExistente, { ciclo: datos.ciclo || aldeaExistente?.ciclo }, segundosSinAcreditar);
+    // Con el 409 la app vuelve a pedir la aldea, que ya trae la ausencia acreditada; aceptar el guardado la borraría.
+    if (ausencia.atrasada) return res.status(409).json({ error: 'El servidor tiene una versión más avanzada de la aldea.' });
     if (Array.isArray(datos.cronica) && aldeaExistente) {
       const combinada = [...(aldeaExistente.cronica || []).map((e) => ({ anio: Number(e.anio), tipo: String(e.tipo), texto: String(e.texto) }))];
       for (const entrada of datos.cronica) {
@@ -111,6 +114,9 @@ async function guardarAldea(req, res) {
       }
       datos.logros = unidos;
     }
+    // El libro tampoco pierde páginas. Los encargos solo se limpian (ver limpiarEncargos).
+    if (datos.libro !== undefined) datos.libro = unirLibro(aldeaExistente?.libro, datos.libro);
+    if (datos.encargos !== undefined) datos.encargos = limpiarEncargos(datos.encargos);
     datos.poblacionRanking = Array.isArray(datos.aldeanos)
       ? datos.aldeanos.length
       : (aldeaExistente?.aldeanos || []).length;
@@ -136,7 +142,7 @@ async function guardarAldea(req, res) {
     }
     const aldea = await Aldea.findOneAndUpdate(
       { usuario: req.usuarioId },
-      { $set: { ...datos, aldeanos: asegurarAldeaVida(datos).aldeanos, ultimoGuardado: new Date() } },
+      { $set: { ...datos, aldeanos: asegurarAldeaVida(datos).aldeanos, ultimoGuardado: ausencia.ultimoGuardado } },
       { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
     );
 
@@ -223,6 +229,8 @@ async function importarAldea(req, res) {
       'usuario', '_id', 'id', '__v', 'createdAt', 'updatedAt', 'ultimoGuardado',
       'marcaDemo', 'sospechosa', 'poblacionRanking', 'anclaAntiTrampas', 'ubicacion',
     ]) delete datos[campo];
+    datos.libro = unirLibro([], datos.libro);
+    datos.encargos = limpiarEncargos(datos.encargos);
 
     const candidata = new Aldea({
       ...datos,

@@ -161,9 +161,10 @@ function simularSegundo(estado, duracion = 1, actualizarAgentesActual = actualiz
         * (1 + bonoExperiencia(aldeano, 'minero'));
     }, 0);
     const eficienciaMetalurgia = efectos.multiplicadorRecurso.hierro || 1;
-    const solicitado = receta.consumo * rasgoMinero * mina.nivel * duracion * multiplicadorGeneral;
-    const espacioHierro = Math.max(0, capacidades.hierro - (recursos.hierro || 0));
     const eficienciaMina = Math.max(0, Math.min(1, (mina.integridad ?? 100) / 100));
+    // Una mina dañada saca menos hierro y también gasta menos pan, igual que en src/game/simulation.js.
+    const solicitado = receta.consumo * rasgoMinero * mina.nivel * duracion * eficienciaMina * multiplicadorGeneral;
+    const espacioHierro = Math.max(0, capacidades.hierro - (recursos.hierro || 0));
     const factorHierro = (factoresEstacion.recursos.hierro ?? 1) * (edad.recursos?.hierro ?? 1);
     const hierroPosible = receta.produccion * rasgoMinero * mina.nivel * duracion
       * eficienciaMetalurgia * eficienciaMina * multiplicadorGeneral * factorHierro;

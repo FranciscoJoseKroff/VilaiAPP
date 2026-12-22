@@ -16,6 +16,8 @@ import { aplicarLogros } from '../../game/logros.js';
 import { sumarRecursosConCapacidad } from '../../game/recompensas';
 import { calcularCapacidadesAldea } from '../../game/simulation';
 import { hayConstruccionDisponible } from '../../game/construccion';
+import { elegirMetaDestacada, esperaDeMeta } from '../../game/metasLogica';
+import { encargosDelAnio } from '../../game/encargos';
 import { puedeInvestigar } from '../../game/investigacion';
 import { MetaDestacadaContext } from '../../components/CintaMeta';
 import PixelButton from '../../components/pixel/PixelButton';
@@ -159,13 +161,13 @@ export default function TabsLayout() {
   // Insignias: avisan desde cualquier pestaña que hay algo que hacer en Construir o Investigación.
   const puedeConstruir = hayConstruccionDisponible(game.aldea, game.catalogo, game.costosMejora);
   const puedeInvestigarAlgo = game.arbolDesbloqueado && (game.catalogo.arbol || []).some((nodo) => puedeInvestigar(game.aldea, nodo).ok);
-  // Misma meta destacada que muestra PanelMetas: una principal, con prioridad a la que ya se puede reclamar.
-  const metaDestacada = [...sistemaMetas.metas]
-    .filter((meta) => meta.categoria === 'principal')
-    .sort((a, b) => Number(b.estado === 'lista') - Number(a.estado === 'lista'))[0] || sistemaMetas.metas[0];
+  const metaDestacada = elegirMetaDestacada(sistemaMetas.metas); // la misma que muestra PanelMetas
+  const encargos = encargosDelAnio(game.aldea, game.catalogo);
   const metaDestacadaValor = metaDestacada
     ? { meta: metaDestacada, progreso: sistemaMetas.progresoMeta(metaDestacada), porReclamar: sistemaMetas.porReclamar, abrir: () => setMostrarMetas(true) }
-    : null;
+    : encargos.length
+      ? { encargosPendientes: encargos.filter((encargo) => !encargo.entregado).length, abrir: () => setMostrarMetas(true) }
+      : null;
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
@@ -178,7 +180,8 @@ export default function TabsLayout() {
         </View>
       ) : null}
       {/* También en pausa mientras se consulta si el tutorial ya se vio (AsyncStorage es asíncrono). */}
-      <GameFeedback enPausa={mostrarOnboarding || !onboardingComprobado} />
+      {/* Se monta de nuevo tras acreditar una ausencia: así muestra el informe y no avisa uno por uno de lo que ya cuenta. */}
+      {game.acreditando ? null : <GameFeedback enPausa={mostrarOnboarding || !onboardingComprobado} />}
       <OnboardingModal visible={mostrarOnboarding} onClose={() => setMostrarOnboarding(false)} />
       {pathname === '/' ? null : (
         <Pressable
@@ -194,11 +197,13 @@ export default function TabsLayout() {
         </Pressable>
       )}
       <PanelMetas
-        visible={mostrarMetas}
+        visible={mostrarMetas && !game.acreditando}
         metas={sistemaMetas.metas}
         progresoMeta={sistemaMetas.progresoMeta}
+        esperaDeMeta={(meta) => esperaDeMeta(meta, game)}
         porReclamar={sistemaMetas.porReclamar}
         sugerencias={sistemaMetas.sugerencias}
+        hayEncargos={encargos.length > 0}
         onReclamar={sistemaMetas.reclamar}
         onClose={() => setMostrarMetas(false)}
       />
@@ -215,12 +220,14 @@ export default function TabsLayout() {
         <Tabs.Screen name="ajustes" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: 'Ajustes' }} />
       </Tabs>
       </MetaDestacadaContext.Provider>
+      {game.acreditando ? <View accessibilityViewIsModal style={styles.capaCarga}><LoadingVilai message="Poniendo tu aldea al día…" /></View> : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.fondo },
+  capaCarga: { ...StyleSheet.absoluteFillObject, zIndex: 100, elevation: 100 },
   login: { flex: 1, backgroundColor: theme.colors.fondo },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.fondo },
   brandMark: { alignItems: 'center', gap: theme.spacing[16] }, brandText: { color: theme.colors.acento, fontSize: theme.typography.sizes.hero, fontWeight: theme.typography.weights.heavy, letterSpacing: 6 }, loadingMessage: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, textAlign: 'center', maxWidth: 320 },
@@ -234,6 +241,6 @@ const styles = StyleSheet.create({
   tabIcon: { color: theme.colors.textoPrimario, fontSize: 18 },
   goalsButton: { position: 'absolute', right: 12, bottom: 82, width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26, zIndex: 20, elevation: 20, backgroundColor: theme.colors.acento, borderWidth: 2, borderColor: theme.colors.superficie },
   goalsBadge: { position: 'absolute', top: -5, right: -5, minWidth: 22, height: 22, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: theme.colors.peligro },
-  goalsBadgeText: { color: theme.colors.textoPrimario, fontSize: 12, fontWeight: theme.typography.weights.bold },
+  goalsBadgeText: { color: theme.colors.fondo, fontSize: 12, fontWeight: theme.typography.weights.bold },
   tabBadge: { backgroundColor: theme.colors.acento, color: theme.colors.fondo, fontWeight: theme.typography.weights.bold },
 });

@@ -1,6 +1,7 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../theme';
 import { costoDe, nivelDe } from '../game/investigacion';
+import { segundosAdelantados } from '../game/puntosInvestigacion';
 import { efectoDescripcion, textoRequisito } from '../game/format';
 import { AppIcon } from './icons';
 import { CostChips } from './CostChips';
@@ -57,6 +58,8 @@ export default function InvestigacionBottomSheet({
   const efectoActual = nivel > 0 ? efectoDescripcion(nodo, nivel) : 'Sin efecto activo';
   const efectoSiguiente = maximo ? 'Nivel máximo alcanzado' : efectoDescripcion(nodo, nivel + 1);
   const sinCosto = Object.keys(costo.recursos).length === 0 && costo.reliquias === 0;
+  const puntos = Math.floor(Number(aldea.puntosInvestigacion) || 0);
+  const adelanto = maximo || aldea.investigacionEnCurso?.id ? 0 : segundosAdelantados(aldea, nivel + 1);
   const motivo = disponibilidad.ok ? '' : disponibilidad.motivo;
 
   return (
@@ -117,6 +120,7 @@ export default function InvestigacionBottomSheet({
               </>
             )}
 
+            {adelanto > 0 ? <Text style={[styles.detail, styles.puntos]}>Tienes {puntos} {puntos === 1 ? 'punto' : 'puntos'} de investigación: al iniciar adelantarán {adelanto} s.</Text> : null}
             <PixelButton
               accessibilityLabel={`Investigar ${nodo.nombre}, nivel ${nivel + 1}`}
               disabled={!disponibilidad.ok || investigacionActiva}
@@ -150,6 +154,7 @@ const styles = StyleSheet.create({
   description: { color: theme.colors.textoSecundario, fontSize: 14, lineHeight: 21, marginBottom: theme.spacing[8] },
   sectionTitle: { color: theme.colors.acento, fontSize: 14, fontWeight: theme.typography.weights.bold, marginTop: theme.spacing[12], marginBottom: theme.spacing[4] },
   detail: { color: theme.colors.textoPrimario, fontSize: 14, lineHeight: 20 },
+  puntos: { color: theme.colors.acento, fontSize: theme.typography.sizes.normal, marginTop: theme.spacing[12] },
   requirementRow: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8], borderBottomWidth: 1, borderBottomColor: theme.colors.borde },
   requirementText: { flex: 1, color: theme.colors.textoPrimario, fontSize: 14 },
   requirementStatus: { fontSize: 14, fontWeight: theme.typography.weights.semibold },

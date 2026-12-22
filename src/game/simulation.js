@@ -49,6 +49,16 @@ export function calcularCapacidadesAldea(aldea, catalogo) {
   return capacidades;
 }
 
+// Toda acción que baje la capacidad (hoy, el daño a un granero o almacén) pasa por aquí antes de guardar:
+// el servidor rechaza una aldea con más recursos de los que le caben.
+export function recortarACapacidad(aldea, catalogo) {
+  const capacidades = calcularCapacidadesAldea(aldea, catalogo);
+  const recursos = Object.fromEntries(Object.entries(aldea.recursos || {}).map(([recurso, cantidad]) => (
+    [recurso, Math.min(cantidad, capacidades[recurso] ?? Infinity)]
+  )));
+  return { ...aldea, recursos };
+}
+
 export function simularProduccionActiva(aldea, catalogo) {
   const recursos = {
     madera: 0, comida: 0, oro: 0, trigo: 0, harina: 0, pan: 0, hierro: 0,

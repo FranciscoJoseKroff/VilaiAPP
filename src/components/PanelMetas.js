@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../theme';
 import { AppIcon } from './icons';
 import { useHapticsFeedback } from '../context/HapticsContext';
 import { useSonido } from '../servicios/sonidos';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
 import { celebrarEnEscena } from '../game/sensacion';
+import { elegirMetaDestacada } from '../game/metasLogica';
+import { LineaEspera } from './BuildingCard';
+import { EncargosAnio } from './EncargosAnio';
 
 function textoRecompensa(recompensa) {
   const partes = Object.entries(recompensa.recursos || {}).map(([recurso, cantidad]) => `+${cantidad} ${recurso}`);
@@ -19,11 +23,14 @@ export function PanelMetas({
   visible,
   metas,
   progresoMeta,
+  esperaDeMeta,
   porReclamar,
   sugerencias,
+  hayEncargos,
   onReclamar,
   onClose,
 }) {
+  const insets = useSafeAreaInsets();
   const haptics = useHapticsFeedback();
   const sonido = useSonido();
   useEscapeWeb(visible, onClose);
@@ -37,10 +44,7 @@ export function PanelMetas({
   const [expandida, setExpandida] = useState(false);
   const [reclamando, setReclamando] = useState(null);
   const [entrada] = useState(() => new Animated.Value(1));
-  const principal = [...metas]
-    .filter((meta) => meta.categoria === 'principal')
-    .sort((a, b) => Number(b.estado === 'lista') - Number(a.estado === 'lista'))[0]
-    || metas[0];
+  const principal = elegirMetaDestacada(metas);
   const restantes = principal ? metas.filter((meta) => meta.id !== principal.id) : [];
 
   useEffect(() => {
@@ -56,6 +60,8 @@ export function PanelMetas({
       sonido.reproducir('reclamar');
       celebracionPendiente.current = true;
       setReclamando(null);
+      // Al reclamar desde «Otras metas» la destacada no cambia: sin esto su tarjeta quedaba en escala 0.
+      entrada.setValue(1);
     });
   }
 
@@ -67,7 +73,7 @@ export function PanelMetas({
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable accessibilityRole="button" accessibilityLabel="Cerrar metas" style={styles.backdrop} onPress={onClose} />
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: theme.spacing[16] + insets.bottom }]}>
           <View style={styles.handle} />
           <View style={styles.heading}>
             <Text accessibilityRole="header" style={styles.title}>Metas de la aldea</Text>
@@ -87,6 +93,11 @@ export function PanelMetas({
                   </View>
                   <Text style={styles.progressText}>{progresoPrincipal.actual}/{progresoPrincipal.objetivo}</Text>
                 </View>
+                {principal.estado === 'lista' ? null : (
+                  <View style={styles.wait}>
+                    <LineaEspera espera={esperaDeMeta(principal)} verbo="pide" proximoNivel={principal.condicion.tipo === 'nivelEdificio'} />
+                  </View>
+                )}
                 <Text style={styles.reward}>Recompensa · {textoRecompensa(principal.recompensa)}</Text>
                 {principal.estado === 'lista' ? (
                   <Pressable accessibilityRole="button" style={styles.claim} onPress={() => reclamar(principal.id)}>
@@ -95,7 +106,9 @@ export function PanelMetas({
                   </Pressable>
                 ) : null}
               </Animated.View>
-            ) : <Text style={styles.empty}>No quedan metas activas.</Text>}
+            ) : hayEncargos ? null : <Text style={styles.empty}>No quedan metas activas.</Text>}
+
+            <EncargosAnio />
 
             {restantes.length > 0 ? (
               <>
@@ -148,7 +161,7 @@ export function PanelMetas({
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.62)' },
   backdrop: { ...StyleSheet.absoluteFillObject },
-  sheet: { maxHeight: '88%', backgroundColor: theme.colors.superficie, borderTopLeftRadius: theme.radius[16], borderTopRightRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde, paddingHorizontal: theme.spacing[16], paddingTop: theme.spacing[8], paddingBottom: theme.spacing[16] },
+  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', maxHeight: '88%', backgroundColor: theme.colors.superficie, borderTopLeftRadius: theme.radius[16], borderTopRightRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde, paddingHorizontal: theme.spacing[16], paddingTop: theme.spacing[8] },
   handle: { width: 42, height: 4, alignSelf: 'center', borderRadius: 4, backgroundColor: theme.colors.textoSecundario, marginBottom: theme.spacing[12] },
   heading: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.title, fontWeight: theme.typography.weights.bold },
@@ -163,6 +176,7 @@ const styles = StyleSheet.create({
   progressTrack: { flex: 1, height: 10, overflow: 'hidden', borderRadius: 5, backgroundColor: theme.colors.fondo },
   progressFill: { height: '100%', borderRadius: 5, backgroundColor: theme.colors.acento },
   progressText: { minWidth: 48, color: theme.colors.textoPrimario, fontSize: 14, fontWeight: theme.typography.weights.bold, textAlign: 'right' },
+  wait: { flexDirection: 'row', marginTop: theme.spacing[8] },
   reward: { color: theme.colors.acento, fontSize: 14, marginTop: theme.spacing[12] },
   claim: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.spacing[8], backgroundColor: theme.colors.acento, borderRadius: theme.radius[10], marginTop: theme.spacing[12] },
   claimText: { color: theme.colors.superficie, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },

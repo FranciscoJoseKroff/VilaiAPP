@@ -2,8 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { apiFetch } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { useAldea } from '../hooks/useAldea';
-import { puedePagar, redondearADecima, calcularCapacidadesAldea, simularProduccionActiva } from '../game/simulation';
+import { puedePagar, redondearADecima, calcularCapacidadesAldea, recortarACapacidad, simularProduccionActiva } from '../game/simulation';
 import { costoDe, efectosActivos, nivelDe, puedeInvestigar } from '../game/investigacion';
+import { segundosAdelantados } from '../game/puntosInvestigacion';
+import { entregarEncargo } from '../game/encargos';
 import { decidir } from '../game/cerebro';
 import { incrementarContador } from '../game/estadisticas.js';
 import { aplicarLogros } from '../game/logros.js';
@@ -88,7 +90,9 @@ export function GameProvider({ children }) {
   useEffect(() => {
     if (!auth.token || !game.catalogo || !game.aldea) return undefined;
     let activo = true;
-    Promise.all((game.aldea.edificios || []).map(async (edificio) => {
+    // Un edificio al máximo no tiene próximo precio: pedirlo respondía 400.
+    const mejorables = (game.aldea.edificios || []).filter(({ tipoId, nivel }) => nivel < (game.catalogo?.tiposEdificio?.[tipoId]?.maxNivel ?? Infinity));
+    Promise.all(mejorables.map(async (edificio) => {
       try {
         const { costo } = await apiFetch(`/catalogo/${edificio.tipoId}/mejora/${edificio.nivel}`);
         return [edificio.tipoId, { nivel: edificio.nivel, costo }];
@@ -248,20 +252,31 @@ export function GameProvider({ children }) {
     const legado = costo.reliquias > 0
       ? { ...actual.legado, reliquiasGastadas: (actual.legado?.reliquiasGastadas || 0) + costo.reliquias }
       : actual.legado;
+    const adelanto = segundosAdelantados(actual, nivel + 1, catalogo.duracionInvestigacionSegundos);
     const actualizada = {
       ...actual,
       recursos,
       legado,
+      puntosInvestigacion: Number(actual.puntosInvestigacion || 0) - adelanto,
       investigacionEnCurso: {
         id,
         nivelObjetivo: nivel + 1,
-        progresoSegundos: 0,
+        progresoSegundos: adelanto,
       },
     };
     setAldea(actualizada);
-    setMensajeSeguro(`Investigación iniciada: ${nodo.nombre}, nivel ${nivel + 1}. Se completará con el paso del tiempo.`);
+    setMensajeSeguro(`Investigación iniciada: ${nodo.nombre}, nivel ${nivel + 1}. ${adelanto ? `Tus puntos la adelantaron ${adelanto} s.` : 'Se completará con el paso del tiempo.'}`);
     guardar(actualizada, auth.token);
   }, [aldeaRef, catalogoRef, setAldea, guardar, auth.token, setMensajeSeguro]);
+
+  const entregar = useCallback((id) => {
+    const actual = aldeaRef.current;
+    const entregada = actual && entregarEncargo(actual, id, catalogoRef.current);
+    if (!entregada) return false; // El botón ya explica por qué; aquí solo llega un doble toque.
+    setAldea(entregada);
+    guardar(entregada, auth.token);
+    return true;
+  }, [aldeaRef, catalogoRef, setAldea, guardar, auth.token]);
 
   const repararEdificio = useCallback((tipoId) => {
     const actual = game.aldeaRef.current; const edificio = actual?.edificios.find((e) => e.tipoId === tipoId); if (!actual || !edificio) return; const integridad = edificio.integridad ?? 100; if (integridad >= 100) return; const costo = { madera: Math.ceil((100 - integridad) / 20) * 8 }; if (!puedePagar(actual.recursos, costo)) { game.setMensaje('No hay madera suficiente para reparar el edificio.'); return; }
@@ -331,9 +346,7 @@ export function GameProvider({ children }) {
       .filter((entrada, indice, lista) => lista.findIndex((otra) => otra.anio === entrada.anio && otra.tipo === entrada.tipo && otra.texto === entrada.texto) === indice)
       .slice(-50);
     const actualizada = aplicarLogros(incrementarContador({
-      ...actual,
-      recursos,
-      edificios,
+      ...recortarACapacidad({ ...actual, recursos, edificios }, game.catalogoRef.current),
       cronica,
       recuerdos: [...(Array.isArray(actual.recuerdos) ? actual.recuerdos : []), ...aprendizaje.recuerdos].slice(-RECUERDOS_ALDEA.maximo),
       eventoNocturno: { tipo: null, dia: 0 },
@@ -355,10 +368,10 @@ export function GameProvider({ children }) {
     siguienteEstacion: game.siguienteEstacion,
     forzarCambioEdad: game.forzarCambioEdad,
     dispararEventoAnual: game.dispararEventoAnual,
-    investigar, repararEdificio,
+    investigar, entregar, repararEdificio,
     resolverEventoNocturno,
   }), [auth, game, costosMejora, capacidades, produccion, arbolDesbloqueado, confirmarExpedicion,
-    asignarTrabajo, ponerTodosAuto, tocarEdificio, investigar,
+    asignarTrabajo, ponerTodosAuto, tocarEdificio, investigar, entregar,
     repararEdificio, resolverEventoNocturno, modoDemo, velocidadDemo, activarModoDemo, cambiarVelocidadDemo]);
 
   return <GameContext.Provider value={valorContexto}>{children}</GameContext.Provider>;

@@ -1,6 +1,6 @@
 # Vilai · Funcionalidades
 
-Inventario de todo lo que hace el juego, armado leyendo el código (actualizado el 2 de diciembre de 2026, después del commit `6414be9`). Para cada funcionalidad se indica dónde vive, para poder mostrarla y explicarla en la defensa. **Se actualiza cada vez que se agrega o cambia una funcionalidad.**
+Inventario de todo lo que hace el juego, armado leyendo el código (actualizado el 22 de diciembre de 2026, rama `equipo-ideas`). Para cada funcionalidad se indica dónde vive, para poder mostrarla y explicarla en la defensa. **Se actualiza cada vez que se agrega o cambia una funcionalidad.**
 
 ---
 
@@ -13,7 +13,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 | «Continuar con Google» | En web y APK (no en Expo Go). El servidor valida el token con `google-auth-library` | `src/servicios/google.js`, `google.web.js`, `backend/src/utils/google.js` |
 | Perfil público | Apodo de 3 a 16 caracteres (cambio una vez al día, filtro de groserías) y opción de aparecer o no en el ranking | `PATCH /api/auth/perfil`, `backend/src/utils/apodos.js` |
 | Una aldea por cuenta | Se crea al registrarse con valores por defecto | `backend/src/utils/villageDefaults.js` |
-| Cerrar sesión | Desde Ajustes, con confirmación (en la web, el diálogo del navegador). Si la cuenta deja de existir, el chat cierra la sesión y vuelve al login | `src/app/(tabs)/ajustes.js`, `src/app/chat.js` |
+| Cerrar sesión | Desde Ajustes, con confirmación. Al salir se suelta la aldea de la memoria, para que no se guarde en otra cuenta (en la web, el diálogo del navegador). Si la cuenta deja de existir, el chat cierra la sesión y vuelve al login | `src/app/(tabs)/ajustes.js`, `src/app/chat.js` |
 
 ## 2. Economía y construcción
 
@@ -21,8 +21,11 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - **Cadena del pan:** trigo → harina (molino) → pan (horno).
 - **13 edificios:** aserradero, granja, casa, Centro de Investigación, granero, almacén, molino, horno, mina de hierro, observatorio antiguo, **taberna** (+producción general), **biblioteca** (acelera investigaciones) y **torre de vigilancia** (anticipa eventos y mejora a los guardias).
 - Construcción y mejora por niveles con costo creciente (`GET /api/catalogo/:tipo/mejora/:nivel`), tarjetas con chips de costo e insignia en la pestaña cuando algo se puede construir (`src/game/construccion.js`, `BuildingCard.js`, `CostChips.js`).
+- **Cuánto falta para pagar algo:** las tarjetas, las reparaciones y la meta destacada dicen «Falta ~2 min (madera)», o por qué no sirve esperar: no cabe en el almacén (y qué ampliar), se gasta más de lo que llega o no se produce. Usa el ritmo de ahora, por eso lleva «~» (`src/game/estimacion.js`).
+- **Los 13 edificios siempre están en Construir**, en una sola sección cada uno; hay secciones para «Sin precio» y «Nivel máximo» (`seccionesConstruccion`).
 - **Población:** el máximo depende de las casas; llegan aldeanos automáticamente.
 - Las recompensas nunca pasan la capacidad del almacén; se avisa lo que no cupo (`src/game/recompensas.js`).
+- Si un evento daña el granero o el almacén, lo que ya no cabe se pierde antes de guardar (`recortarACapacidad` en `simulation.js`).
 - **Detalle de un recurso:** al tocar un recurso de la barra superior se ven su capacidad, su tasa y el efecto de la estación (`FilaRecursos.js`, `ResourceChip.js`); un recurso lleno se marca en rojo **y con «MÁX»**, para que se entienda sin depender del color; los cambios grandes aparecen como texto flotante (`TextoFlotante.js`).
 - **Detalle de un edificio:** al tocarlo en la escena se abre una hoja con su nivel, integridad, efecto y mejora en curso (`scene/EdificioBottomSheet.js`).
 
@@ -95,12 +98,16 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - Árbol de datos servido por `/api/catalogo`: herramientas calibradas, rutas de abastecimiento, guardia comunal (requiere metalurgia), metalurgia y planos antiguos.
 - Los efectos se calculan **solo** en `investigacion.js` (producción, capacidad, daño de eventos, peso de la especialidad en la IA…).
 - Pantalla con nodos, resumen de bonos en chips y hoja inferior de detalle (`InvestigacionScreen.js`, `NodoInvestigacion.js`, `InvestigacionBottomSheet.js`).
+- **Puntos de investigación:** los dan las metas y un encargo; al iniciar una investigación la adelantan 1 segundo cada uno y se gastan solos (`src/game/puntosInvestigacion.js`).
 
 ## 6. Progresión y objetivos
 
 | Funcionalidad | Detalle | Dónde |
 |---|---|---|
-| Metas | 10 metas (5 principales, 4 secundarias, 1 periódica) con recompensas; cinta de la meta actual sobre la escena | `src/metas/metas.js`, `useMetas.js`, `PanelMetas.js`, `CintaMeta.js` |
+| Metas | 10 metas (5 principales, 4 secundarias, 1 periódica) con recompensas; la cinta sobre la escena muestra primero la que se puede reclamar. Las ya reclamadas se recuerdan por aldea en el dispositivo | `src/metas/metas.js`, `useMetas.js`, `src/game/metasLogica.js`, `PanelMetas.js`, `CintaMeta.js` |
+| Encargos del año | Desde el año 2, dos trueques por año elegidos con la semilla (por ejemplo, comida por madera), escalados por el nivel del Aserradero. Sin castigo si se ignoran; no se ofrece uno que pida más de lo que cabe | `src/game/encargos.js`, `EncargosAnio.js`, `ENCARGOS` en `villageDefaults.js` |
+| Libro de la aldea | 22 páginas permanentes en 5 capítulos (edades, inviernos, oficios, gente y obras). Se abre desde la crónica, con un punto cuando hay páginas nuevas. No da recursos. Las edades se recalculan con la semilla | `src/game/libro.js`, `src/app/libro.js`, `LIBRO` en `villageDefaults.js` |
+| Título de la aldea | De «Caserío» a «Aldea de leyenda» según las páginas del libro; se ve en la crónica y en el libro. Se calcula, no se guarda | `tituloAldea` en `src/game/libro.js` |
 | Logros | 12 logros (primer hogar, defensor, forjador, cronista…); algunos dan reliquias | `backend/src/utils/logros.js`, `src/app/logros.js` |
 | Estadísticas | Contadores (eventos defendidos y aceptados, edificios, llegadas, investigaciones) y series por año con gráficos SVG | `src/game/estadisticas.js`, `src/app/estadisticas.js` |
 | Crónica | Registro de lo que pasa en la aldea, en una hoja plegable, con el nombre de la aldea y relatos con gramática | `CronicaSheet.js`, `relatos.js` |
@@ -110,6 +117,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 ## 7. Jugar sin estar: progreso offline
 
 - **Progreso fuera de línea** calculado por el servidor al abrir la app, con tope de 8 horas (`offlineProgress.js`, `gameSimulation.js`).
+- **También al volver de segundo plano:** si la app estuvo oculta más de 60 s, el servidor acredita ese tiempo y sale el informe. Cada guardado declara los segundos sin acreditar, así ninguno los borra ni se cobran dos veces (`src/game/ausencia.js`, `reconocerAusencia` en `offlineProgress.js`).
 - Informe **«Mientras no estabas»:** años y edades que pasaron, evento pendiente, nacimientos, muertes, recursos y logros (`informeAusencia.js`).
 - **Avisos locales (Android):** al salir se programan notificaciones para cuando se llene el almacén, llegue el evento del año o se cumplan las 8 h; se cancelan al volver (`pronostico.js`, `notificaciones.js`).
 - **Guardado automático** en la nube con política de guardado y reintentos ante fallos de red (`politicaGuardado.js`, `src/api/reintentos.js`).
@@ -136,7 +144,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 - **Escenarios de demostración** (Ajustes → «Para presentaciones», visible solo con el modo demo o mientras hay un escenario cargado): *aldea viva*, *invierno con helada* y *cambio de edad*. Antes de cargar el primero, el servidor guarda la aldea real (colección `respaldos`); **«Volver a mi aldea»** la restaura tal como estaba (`POST /api/aldea/restaurar`). Las aldeas de escenario se marcan como demo y no entran al ranking (`backend/src/utils/escenarios.js`, `models/RespaldoAldea.js`).
 - **Modo de demostración** oculto: se activa tocando 5 veces la versión en Ajustes.
-- **Copia de partida:** exportar la aldea como JSON (descarga en la web, portapapeles en el teléfono), sin campos privados. La opción de importar se quitó de la app; la ruta `POST /api/aldea/importar` sigue en el servidor por la regla de API aditiva (`HerramientasPartida.js`, `copiaPartida.js`).
+- **Copia de partida:** exportar la aldea como JSON (descarga en la web, portapapeles en el teléfono), sin campos privados ni la ubicación. La opción de importar se quitó de la app; la ruta `POST /api/aldea/importar` sigue en el servidor por la regla de API aditiva (`HerramientasPartida.js`, `copiaPartida.js`).
 - **Panel de diagnóstico:** últimos errores, respuestas de la API, fallos de red y último guardado, copiable como texto (`src/diagnostico/`, `DiagnosticoPanel.js`).
 - **Errores por pantalla:** si una pantalla falla, solo esa muestra «Algo no salió como esperábamos» con «Reintentar»; las pestañas siguen funcionando. Queda una captura global como última red (`ErrorBoundaryGlobal.js`, `export { ErrorPantalla as ErrorBoundary }` en cada ruta).
 
@@ -158,5 +166,9 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 - Las 8 mejoras de `mejoras.txt` están aplicadas; el enlace de verificación de correo falta probarlo con un correo real.
 - Árbol de investigación **T4 a T8** (tiempo de investigación, doctrinas, refundar colonia) y la idea **E2** (voz de los aldeanos con LLM).
+- Guardar las metas reclamadas en el servidor: hoy viven en el dispositivo, así que en otro equipo se pueden reclamar otra vez, y si una se reclama justo cuando la aldea se resincroniza se puede perder su premio.
+- Probar en un teléfono real la vuelta de segundo plano.
+- Si al volver el servidor tarda más de 15 s en responder, el tiempo se acredita igual, pero puede no salir el informe «Mientras no estabas».
+- En la web, abrir sin red una pestaña que aún no se ha visitado muestra un error y deja de guardar hasta pulsar «Reintentar».
 - El APK con EAS Build.
 - Seguimiento del QA: `docs/QA_VERCEL_2026-12-02.md` (versión publicada) y `docs/QA_LOCAL_2026-12-02.md` (pulido).

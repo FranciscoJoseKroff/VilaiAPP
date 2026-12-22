@@ -201,6 +201,74 @@ const LOGROS = [
   { id: 'cronista', nombre: 'Cronista', descripcion: 'Escribe treinta entradas en la crónica.', icono: 'scrollUnfurled', meta: { tipo: 'cronica', valor: 30 }, premioReliquias: 0 },
 ];
 
+// Libro de la aldea: 22 páginas que se descubren jugando. Aquí solo están los textos; cuándo se anota
+// cada una lo decide la app (src/game/libro.js). Los ids se guardan en aldea.libro: no se renombran.
+const LIBRO = [
+  { id: 'edad-calma', capitulo: 'Edades', titulo: 'Edad de la Calma', icono: 'weather-partly-cloudy', texto: 'Nadie escribió grandes hazañas. Fue un buen tiempo.', pista: 'Llega al empezar otra edad' },
+  { id: 'edad-abundancia', capitulo: 'Edades', titulo: 'Edad de la Abundancia', icono: 'basket', texto: 'Hubo que inventar cestos más grandes.', pista: 'Llega al empezar otra edad' },
+  { id: 'edad-hielo', capitulo: 'Edades', titulo: 'Edad del Hielo', icono: 'snowflake-variant', texto: 'Aprendimos a contar el tiempo en leños.', pista: 'Llega al empezar otra edad' },
+  { id: 'edad-ceniza', capitulo: 'Edades', titulo: 'Edad de la Ceniza', icono: 'volcano', texto: 'El cielo era gris, pero la mina nunca dio tanto.', pista: 'Llega al empezar otra edad' },
+  { id: 'edad-sombras', capitulo: 'Edades', titulo: 'Edad de las Sombras', icono: 'weather-night', texto: 'Dormíamos por turnos y con una vela encendida.', pista: 'Llega al empezar otra edad' },
+  { id: 'edad-descubrimientos', capitulo: 'Edades', titulo: 'Edad de los Descubrimientos', icono: 'telescope', texto: 'Cada piedra levantada escondía una pregunta.', pista: 'Llega al empezar otra edad' },
+  { id: 'invierno-bestias', capitulo: 'Inviernos', titulo: 'Ojos en el lindero', icono: 'paw', texto: 'Las antorchas ardieron hasta el alba y no pasó ninguna.', pista: 'Defiende la aldea de las bestias' },
+  { id: 'invierno-helada', capitulo: 'Inviernos', titulo: 'La noche blanca', icono: 'snowflake', texto: 'Cubrimos los surcos con mantas. La cosecha despertó viva.', pista: 'Defiende la aldea de una helada' },
+  { id: 'invierno-recaudador', capitulo: 'Inviernos', titulo: 'El hombre del cofre', icono: 'treasure-chest', texto: 'Se fue con lo justo y sin mirar el granero.', pista: 'Defiende la aldea del recaudador' },
+  { id: 'invierno-incendio', capitulo: 'Inviernos', titulo: 'Cadena de cubos', icono: 'fire', texto: 'De mano en mano, el agua llegó antes que el fuego.', pista: 'Defiende la aldea de un incendio' },
+  { id: 'oficio-lenador', capitulo: 'Oficios', titulo: 'Maestro leñador', icono: 'tree', texto: 'Sabe la edad de un árbol con solo tocarlo.', pista: 'Un aldeano con 18 años de leñador' },
+  { id: 'oficio-agricultor', capitulo: 'Oficios', titulo: 'Maestro agricultor', icono: 'barley', texto: 'Los surcos le salen derechos hasta de noche.', pista: '18 años de agricultor' },
+  { id: 'oficio-minero', capitulo: 'Oficios', titulo: 'Maestro minero', icono: 'pickaxe', texto: 'Escucha la roca antes de golpearla.', pista: '18 años de minero' },
+  { id: 'oficio-guardia', capitulo: 'Oficios', titulo: 'Maestro guardia', icono: 'shield', texto: 'Conoce cada crujido del camino.', pista: '18 años de guardia. Puedes asignarle el oficio' },
+  { id: 'gente-nacimiento', capitulo: 'Gente', titulo: 'Primer llanto', icono: 'baby-carriage', texto: 'Esa noche nadie se quejó del ruido.', pista: 'Un nacimiento en la aldea' },
+  { id: 'gente-nietos', capitulo: 'Gente', titulo: 'Tres generaciones', icono: 'human-male-female-child', texto: 'Abuelos, hijos y nietos en la misma mesa.', pista: 'Nace el nieto de un aldeano' },
+  { id: 'gente-anciana', capitulo: 'Gente', titulo: 'Memoria viva', icono: 'human-cane', texto: 'Recuerda la aldea cuando era solo un camino.', pista: 'Un aldeano cumple 75 años' },
+  { id: 'gente-despedida', capitulo: 'Gente', titulo: 'La primera despedida', icono: 'tree-outline', texto: 'Plantamos un árbol con su nombre.', pista: 'El tiempo la escribirá' },
+  { id: 'obra-pan', capitulo: 'Obras', titulo: 'Del surco al horno', icono: 'bread-slice', texto: 'El primer pan salió torcido. No quedó ni una miga.', pista: 'Construye Granja, Molino y Horno' },
+  { id: 'obra-saber', capitulo: 'Obras', titulo: 'Estantes llenos', icono: 'bookshelf', texto: 'Ya nadie discute sin ir a buscar un libro.', pista: 'Lleva la Biblioteca al nivel 5' },
+  { id: 'obra-estrellas', capitulo: 'Obras', titulo: 'Mirar más lejos', icono: 'telescope', texto: 'El primer mapa del cielo tenía manchas de sopa.', pista: 'Construye el Observatorio antiguo' },
+  { id: 'obra-completa', capitulo: 'Obras', titulo: 'No falta nada', icono: 'home-group', texto: 'Trece tejados contra el mismo cielo.', pista: 'Construye los 13 edificios' },
+];
+// Encargos del año: trueques que piden los vecinos. Las cantidades se multiplican por el nivel del
+// Aserradero (src/game/encargos.js), para que sigan importando cuando la aldea crece.
+const ENCARGOS = [
+  { id: 'caravana', quien: 'La caravana del este', texto: 'Venimos de lejos y se acabaron las provisiones.', pide: { comida: 12 }, da: { madera: 6 }, requiere: 'granja' },
+  { id: 'molinera', quien: 'La molinera del valle', texto: 'Mi molino gira en vacío. ¿Te sobra trigo?', pide: { trigo: 10 }, da: { madera: 6 }, requiere: 'granja' },
+  { id: 'panadero', quien: 'El panadero de la feria', texto: 'Mañana hay feria y no tengo con qué amasar.', pide: { harina: 3 }, da: { madera: 6 }, requiere: 'molino' },
+  { id: 'peregrinos', quien: 'Los peregrinos', texto: 'Un pan por cada paso que nos queda.', pide: { pan: 1 }, da: { madera: 6 }, requiere: 'horno' },
+  { id: 'herrero', quien: 'El herrero errante', texto: 'Sin leña no hay fragua. Te pago en metal.', pide: { madera: 6 }, da: { hierro: 1 }, requiere: 'mina' },
+  { id: 'armera', quien: 'La armera del paso', texto: 'Buen hierro, el tuyo. Traigo troncos.', pide: { hierro: 1 }, da: { madera: 6 }, requiere: 'mina' },
+  { id: 'escriba', quien: 'El escriba viajero', texto: 'Dame de cenar y te enseño lo que copié.', pide: { comida: 10 }, da: { puntosInvestigacion: 2 }, requiere: 'centroInvestigacion' },
+  { id: 'orfebre', quien: 'La orfebre', texto: 'Tallo marcos finos. Pago con lo que brilla.', pide: { madera: 3 }, da: { oro: 1 }, requiere: 'aserradero' },
+];
+const MAX_ENCARGOS_ANIO = 2;
+
+// Une las páginas guardadas con las que manda la app: nunca se pierde una, y manda el año ya guardado.
+// Lo desconocido o repetido se descarta en vez de rechazarse: un 400 haría perder todo el avance
+// a quien juega con una versión más nueva de la app.
+function unirLibro(guardado, recibido) {
+  const conocidas = new Set(LIBRO.map((pagina) => pagina.id));
+  const unidas = new Map();
+  for (const lista of [guardado, recibido]) {
+    for (const pagina of Array.isArray(lista) ? lista : []) {
+      if (!conocidas.has(pagina?.id) || unidas.has(pagina.id)) continue;
+      const anio = Number(pagina.anio);
+      unidas.set(pagina.id, { id: pagina.id, anio: Number.isInteger(anio) && anio >= 1 ? anio : 1 });
+    }
+  }
+  return [...unidas.values()];
+}
+
+// Los encargos no se unen con lo guardado: viajan junto a los recursos que cambiaron, y mezclar la marca
+// de un guardado con los recursos de otro dejaría un pago sin premio.
+function limpiarEncargos(recibido) {
+  const conocidos = new Set(ENCARGOS.map((encargo) => encargo.id));
+  const hechos = Array.isArray(recibido?.hechos) ? recibido.hechos : [];
+  const anio = Number(recibido?.anio);
+  return {
+    anio: Number.isInteger(anio) && anio >= 0 ? anio : 0,
+    hechos: [...new Set(hechos)].filter((id) => conocidos.has(id)).slice(0, MAX_ENCARGOS_ANIO),
+  };
+}
+
 function redondearADecima(valor) {
   return Math.round((valor + Number.EPSILON * Math.abs(valor)) * 10) / 10;
 }
@@ -285,6 +353,8 @@ function crearAldeaPorDefecto(usuarioId) {
     cronica: [],
     estadisticas: crearEstadisticasIniciales(),
     logros: [],
+    libro: [],
+    encargos: { anio: 0, hechos: [] },
     ultimoGuardado: new Date(),
   };
   return asegurarAldeaVida(aldea);
@@ -298,6 +368,11 @@ module.exports = {
   CICLO_VIDA,
   EVENTOS_NOCTURNOS,
   LOGROS,
+  LIBRO,
+  ENCARGOS,
+  MAX_ENCARGOS_ANIO,
+  unirLibro,
+  limpiarEncargos,
   SEGUNDOS_DIA,
   SEGUNDOS_NOCHE,
   DURACION_INVESTIGACION_SEGUNDOS,

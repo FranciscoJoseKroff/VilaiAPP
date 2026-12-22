@@ -37,6 +37,16 @@ test('la partida exportada se valida sin cambios de estado y excluye datos priva
   assert.equal(JSON.stringify(copia).includes('interno'), false);
 });
 
+test('la ubicación no se exporta y una copia vieja que la trae se importa sin ella', () => {
+  const aldea = { ...crearAldea(), ubicacion: { latitud: -42.48, longitud: -73.76, lugar: 'Castro' } };
+  assert.equal(exportarPartida(aldea).includes('Castro'), false);
+  assert.equal('ubicacion' in JSON.parse(exportarPartida(aldea)).aldea, false);
+  const vieja = JSON.stringify({ formato: 'vilai-partida', version: 1, aldea });
+  const importada = validarPartida(vieja, catalogo);
+  assert.equal('ubicacion' in importada, false);
+  assert.equal(importada.recursos.madera, 100);
+});
+
 test('rechaza enums inválidos con un mensaje identificable', () => {
   const aldea = crearAldea();
   aldea.aldeanos[0].estado = 'estado-inventado';

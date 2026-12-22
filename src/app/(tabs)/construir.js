@@ -3,9 +3,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../../theme';
 import { useGame } from '../../context/GameContext';
 import { puedePagar } from '../../game/simulation';
-import { datosConstruccion } from '../../game/construccion';
+import { datosConstruccion, seccionesConstruccion } from '../../game/construccion';
+import { tiempoHasta, vozEspera } from '../../game/estimacion';
 import { describirEdificio } from '../../game/format';
-import { BuildingCard } from '../../components/BuildingCard';
+import { BuildingCard, LineaEspera } from '../../components/BuildingCard';
 import { CostChips } from '../../components/CostChips';
 import PixelPanel from '../../components/pixel/PixelPanel';
 import PixelBar from '../../components/pixel/PixelBar';
@@ -18,11 +19,8 @@ export default function ConstruirTab() {
   const game = useGame();
   const recursos = game.aldea?.recursos || {};
   const [verBloqueados, setVerBloqueados] = useState(false);
-  const construibles = datosConstruccion(game.aldea, game.catalogo, game.costosMejora);
-  const disponibles = construibles.filter((item) => !item.bloqueado && item.puede && !item.loading).sort((a, b) => a.info.nombre.localeCompare(b.info.nombre));
-  const casiDisponibles = construibles.filter((item) => !item.bloqueado && !item.puede && !item.loading && item.faltante < 999).sort((a, b) => a.faltante - b.faltante);
-  const cargando = construibles.filter((item) => !item.bloqueado && item.loading);
-  const bloqueados = construibles.filter((item) => item.bloqueado);
+  const { disponibles, casi, cargando, sinPrecio, bloqueados, maximos } = seccionesConstruccion(datosConstruccion(game.aldea, game.catalogo, game.costosMejora));
+  const esperaDe = (costo) => tiempoHasta(costo, game.aldea, game.produccion, game.capacidades, game.catalogo.factorCrecimientoUmbral);
   const edificados = game.aldea.edificios || [];
 
   const renderCard = (item) => (
@@ -38,6 +36,7 @@ export default function ConstruirTab() {
       blockedReason={item.bloqueo}
       maxLevelReached={item.maximo}
       canPay={item.puede}
+      espera={esperaDe(item.costo)}
       effect={describirEdificio(item.info)}
       onAction={() => game.tocarEdificio(item.id)}
     />
@@ -57,8 +56,9 @@ export default function ConstruirTab() {
       ) : null}
 
       {disponibles.length ? <><Text style={styles.section}>Disponibles ahora</Text>{disponibles.map(renderCard)}</> : null}
-      {casiDisponibles.length ? <><Text style={styles.section}>Casi disponibles</Text>{casiDisponibles.map(renderCard)}</> : null}
+      {casi.length ? <><Text style={styles.section}>Casi disponibles</Text>{casi.map(renderCard)}</> : null}
       {cargando.length ? <><Text style={styles.section}>Calculando mejoras</Text>{cargando.map(renderCard)}</> : null}
+      {sinPrecio.length ? <><Text style={styles.section}>Sin precio</Text>{sinPrecio.map(renderCard)}</> : null}
       {bloqueados.length ? (
         <>
           <Pressable
@@ -75,6 +75,8 @@ export default function ConstruirTab() {
         </>
       ) : null}
 
+      {maximos.length ? <><Text style={styles.section}>Nivel máximo</Text>{maximos.map(renderCard)}</> : null}
+
       {damaged.length ? <>
         <Text style={styles.section}>Reparaciones</Text>
         {damaged.map((edificio) => {
@@ -82,12 +84,15 @@ export default function ConstruirTab() {
           const integridad = edificio.integridad ?? 100;
           const costo = { madera: Math.ceil((100 - integridad) / 20) * 8 };
           const puedeReparar = puedePagar(recursos, costo);
+          const espera = esperaDe(costo);
+          const accion = `Reparar ${info?.nombre || edificio.tipoId}`;
           return (
             <PixelPanel key={edificio.tipoId} variant="elevada" style={styles.repair}>
               <View style={styles.repairHeader}><Text style={styles.repairName}>{info?.nombre || edificio.tipoId}</Text><Text style={styles.repairValue}>{integridad}%</Text></View>
               <PixelBar value={integridad / 100} continuous color="aviso" height={12} accessibilityLabel={`Integridad de ${info.nombre}`} />
               <CostChips resources={costo} available={recursos} />
-              <PixelButton disabled={!puedeReparar} style={styles.repairButton} onPress={() => game.repararEdificio(edificio.tipoId)}>Reparar</PixelButton>
+              {puedeReparar ? null : <View style={styles.repairWait}><LineaEspera espera={espera} /></View>}
+              <PixelButton accessibilityLabel={puedeReparar ? accion : `${accion}. ${vozEspera(espera)}`} disabled={!puedeReparar} style={styles.repairButton} onPress={() => game.repararEdificio(edificio.tipoId)}>Reparar</PixelButton>
             </PixelPanel>
           );
         })}
@@ -109,6 +114,7 @@ const styles = StyleSheet.create({
   repair: { backgroundColor: theme.colors.superficie, borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[16], padding: theme.spacing[16], marginBottom: theme.spacing[12] },
   repairHeader: { flexDirection: 'row', justifyContent: 'space-between' }, repairName: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, repairValue: { color: theme.colors.textoSecundario, fontSize: 14 },
   integrityTrack: { height: 6, borderRadius: theme.radius[6], overflow: 'hidden', backgroundColor: theme.colors.superficieAlta, marginTop: theme.spacing[8] }, integrityFill: { height: '100%', backgroundColor: theme.colors.aviso },
+  repairWait: { flexDirection: 'row', marginTop: theme.spacing[8] },
   repairButton: { marginTop: theme.spacing[12] }, buttonDisabled: { backgroundColor: theme.colors.superficieAlta, opacity: 0.75 }, repairText: { color: theme.colors.superficie, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },
   message: { color: theme.colors.textoPrimario, backgroundColor: theme.colors.superficieAlta, padding: theme.spacing[12], borderRadius: theme.radius[10], marginTop: theme.spacing[8], fontSize: 14 },
 });

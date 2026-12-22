@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -27,6 +27,14 @@ export function GameFeedback({ enPausa = false }) {
   const toast = useToast();
   const haptics = useHapticsFeedback();
   const sonido = useSonido();
+  // Un mismo segundo puede traer varios avisos (llegada, logro, mapa que crece): solo el primero vibra y suena.
+  const ultimoAviso = useRef({ vibracion: 0, sonido: 0 });
+  const unaVez = useCallback((canal, accion) => {
+    const ahora = Date.now();
+    if (ahora - ultimoAviso.current[canal] < 400) return;
+    ultimoAviso.current[canal] = ahora;
+    accion();
+  }, []);
   const ultimoMensaje = useRef('');
   const [offlineVisible, setOfflineVisible] = useState(false);
   const offlineHandled = useRef(false);
@@ -63,14 +71,14 @@ export function GameFeedback({ enPausa = false }) {
     notificar.forEach((id) => {
       logrosNotificados.current.add(id);
       toast.showToast(`¡Logro desbloqueado: ${nombres.get(id) || id}!`, 'success');
-      haptics.success();
-      sonido.reproducir('edad nueva');
+      unaVez('vibracion', haptics.success);
+      unaVez('sonido', () => sonido.reproducir('edad nueva'));
     });
     if (notificar.length) {
       celebrarEnEscena();
       setTimeout(() => setCelebracion(true), 0);
     }
-  }, [game.aldea?.logros, game.catalogo?.logros, game.resumenOffline?.logrosDesbloqueados, game.resumenOffline?.segundosAusente, toast, haptics, sonido]);
+  }, [game.aldea?.logros, game.catalogo?.logros, game.resumenOffline?.logrosDesbloqueados, game.resumenOffline?.segundosAusente, toast, haptics, sonido, unaVez]);
 
   useEffect(() => {
     if (!edadIdActual) return;
@@ -79,9 +87,9 @@ export function GameFeedback({ enPausa = false }) {
       const edad = game.catalogo?.edades?.[edadId];
       if (edad) {
         toast.showToast(`Comienza ${edad.nombre}: ${edad.descripcion}`, 'info');
-        sonido.reproducir('edad nueva');
+        unaVez('sonido', () => sonido.reproducir('edad nueva'));
         sacudirEscena(TRAUMA.edad);
-        haptics.medium();
+        unaVez('vibracion', haptics.medium);
         setTimeout(() => setCelebracion(true), 0);
       }
     }
@@ -92,19 +100,19 @@ export function GameFeedback({ enPausa = false }) {
       const nombres = { primavera: 'la primavera', verano: 'el verano', otoño: 'el otoño', invierno: 'el invierno' };
       const efectos = { primavera: 'la cosecha florece', verano: 'la madera rinde más', otoño: 'la cosecha rinde más', invierno: 'la producción disminuye' };
       toast.showToast(`Llega ${nombres[estacionId]}: ${efectos[estacionId]}.`, 'info');
-      sonido.reproducir('evento');
+      unaVez('sonido', () => sonido.reproducir('evento'));
     }
     ultimaEstacion.current = estacionId;
-  }, [edadIdActual, segundosActuales, game.catalogo, toast, haptics, sonido]);
+  }, [edadIdActual, segundosActuales, game.catalogo, toast, haptics, sonido, unaVez]);
 
   useEffect(() => {
     if (nivelMapa == null) return;
     if (ultimoNivelMapa.current != null && nivelMapa > ultimoNivelMapa.current) {
       toast.showToast('La aldea crece hacia el este: se talan árboles y se abren lotes nuevos.', 'info');
-      sonido.reproducir('evento');
+      unaVez('sonido', () => sonido.reproducir('evento'));
     }
     ultimoNivelMapa.current = nivelMapa;
-  }, [nivelMapa, toast, sonido]);
+  }, [nivelMapa, toast, sonido, unaVez]);
 
   useEffect(() => {
     const previsto = game.aldea?.eventoPrevisto;
@@ -117,8 +125,8 @@ export function GameFeedback({ enPausa = false }) {
     ultimoEventoPrevisto.current = clave;
     const nombre = game.catalogo?.eventosNocturnos?.[previsto.tipo]?.nombre || previsto.tipo;
     toast.showToast(`Aviso de la torre: ${nombre} en ${Math.max(0, Number(previsto.segundosRestantes) || 0)} s.`, 'warning');
-    haptics.medium();
-  }, [game.aldea?.eventoPrevisto, game.catalogo?.eventosNocturnos, toast, haptics]);
+    unaVez('vibracion', haptics.medium);
+  }, [game.aldea?.eventoPrevisto, game.catalogo?.eventosNocturnos, toast, haptics, unaVez]);
 
   useEffect(() => {
     if (reliquiasActuales == null) return;
@@ -132,29 +140,29 @@ export function GameFeedback({ enPausa = false }) {
           : `¡Se hallaron ${nuevas} reliquias entre las ruinas!`,
         'success'
       );
-      haptics.medium();
+      unaVez('vibracion', haptics.medium);
     }
     reliquiasAnteriores.current = reliquias;
-  }, [reliquiasActuales, toast, haptics]);
+  }, [reliquiasActuales, toast, haptics, unaVez]);
 
   useEffect(() => {
     if (!game.mensaje || game.mensaje === ultimoMensaje.current) return;
     ultimoMensaje.current = game.mensaje;
-    const lower = game.mensaje.toLower
-      ? game.mensaje.toLowerCase() : '';
-    const esInvestigacion = (game.catalogo?.arbol || []).some((nodo) => lower.includes(nodo.nombre.toLowerCase()));
+    const lower = String(game.mensaje).toLowerCase();
+    // «Desbloquea Planos antiguos…» o «Metalurgia ya está desbloqueado» nombran un nodo, pero no son un éxito.
+    const esInvestigacion = lower.startsWith('investigación') && (game.catalogo?.arbol || []).some((nodo) => lower.includes(nodo.nombre.toLowerCase()));
     const type = lower.includes('faltan') || lower.includes('suficient') || lower.includes('error') ? 'warning' : esInvestigacion || lower.includes('construid') || lower.includes('mejorad') || lower.includes('reparad') || lower.includes('resistió') || lower.includes('unió') ? 'success' : 'info';
     const nombreLlegado = lower.includes('se unió') ? game.mensaje.match(/¡(.+?) se unió/i)?.[1] : null;
     const aldeanoLlegado = nombreLlegado ? (game.aldea?.aldeanos || []).find((aldeano) => aldeano.nombre === nombreLlegado) : null;
     toast.showToast(game.mensaje, type, aldeanoLlegado);
-    if (esInvestigacion) haptics.medium();
+    if (esInvestigacion) unaVez('vibracion', haptics.medium);
     else if (lower.includes('unió')) {
-      haptics.medium();
-      sonido.reproducir('aldeano');
+      unaVez('vibracion', haptics.medium);
+      unaVez('sonido', () => sonido.reproducir('aldeano'));
     }
-    else if (type === 'success') haptics.success();
-    if (type === 'warning') haptics.error();
-  }, [game.mensaje, game.catalogo, game.aldea?.aldeanos, toast, haptics, sonido]);
+    else if (type === 'success') unaVez('vibracion', haptics.success);
+    if (type === 'warning') unaVez('vibracion', haptics.error);
+  }, [game.mensaje, game.catalogo, game.aldea?.aldeanos, toast, haptics, sonido, unaVez]);
 
   useEffect(() => {
     if (game.mensaje && /investigaci/i.test(game.mensaje)) {
@@ -262,6 +270,8 @@ export function GameFeedback({ enPausa = false }) {
       onRecoger={() => {
         setOfflineVisible(false);
         setVuelo({ ...game.resumenOffline.recursosGenerados });
+        // Ya se leyó: sin esto reaparecía al volver a montar este componente.
+        game.setResumenOffline(null);
       }}
     />
   </>;

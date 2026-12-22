@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { ARBOL_INVESTIGACION, LOGROS } = require('../utils/villageDefaults');
+const { ARBOL_INVESTIGACION, LOGROS, LIBRO, ENCARGOS, MAX_ENCARGOS_ANIO } = require('../utils/villageDefaults');
 
 const idsTecnologia = new Set(ARBOL_INVESTIGACION.map((nodo) => nodo.id));
 
@@ -96,6 +96,12 @@ const estadisticasSchema = new mongoose.Schema({
 
 const logroSchema = new mongoose.Schema({
   id: { type: String, enum: LOGROS.map((logro) => logro.id), required: true },
+  anio: { type: Number, required: true, min: 1, validate: Number.isInteger },
+}, { _id: false });
+
+// Página descubierta del Libro de la aldea. Los ids desconocidos se quitan antes con unirLibro.
+const paginaLibroSchema = new mongoose.Schema({
+  id: { type: String, enum: LIBRO.map((pagina) => pagina.id), required: true },
   anio: { type: Number, required: true, min: 1, validate: Number.isInteger },
 }, { _id: false });
 
@@ -293,6 +299,20 @@ const aldeaSchema = new mongoose.Schema(
       type: [logroSchema],
       default: [],
       validate: { validator: (logros) => new Set(logros.map((logro) => logro.id)).size === logros.length, message: 'No se puede repetir un logro.' },
+    },
+    libro: {
+      type: [paginaLibroSchema],
+      default: [],
+      validate: { validator: (libro) => new Set(libro.map((pagina) => pagina.id)).size === libro.length, message: 'No se puede repetir una página del libro.' },
+    },
+    // Encargos entregados en `anio`. En otro año la lista cuenta como vacía: no hay que reiniciarla.
+    encargos: {
+      anio: { type: Number, default: 0, min: 0, validate: Number.isInteger },
+      hechos: {
+        type: [{ type: String, enum: ENCARGOS.map((encargo) => encargo.id) }],
+        default: [],
+        validate: { validator: (hechos) => hechos.length <= MAX_ENCARGOS_ANIO && new Set(hechos).size === hechos.length, message: 'Hay encargos repetidos o de más.' },
+      },
     },
     marcaDemo: { type: Boolean, default: false },
     ubicacion: { type: ubicacionSchema, default: undefined },

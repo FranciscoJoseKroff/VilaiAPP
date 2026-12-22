@@ -252,6 +252,7 @@ export default function InvestigacionTab() {
   const reliquias = Number(aldea?.legado?.reliquias) || 0;
   const gastadas = Number(aldea?.legado?.reliquiasGastadas) || 0;
   const disponibles = Math.max(0, reliquias - gastadas);
+  const puntos = Math.floor(Number(aldea?.puntosInvestigacion) || 0);
   const investigacionActiva = arbol.find((nodo) => nodo.id === aldea?.investigacionEnCurso?.id);
   const progresoInvestigacion = Number(aldea?.investigacionEnCurso?.progresoSegundos || 0);
   const duracionInvestigacion = Number(catalogo?.duracionInvestigacionSegundos || 60)
@@ -309,6 +310,12 @@ export default function InvestigacionTab() {
               <AppIcon name="flask" size={20} color={theme.colors.acento} />
               <Text style={styles.summaryText}>Centro de Investigación · nivel {centroNivel}</Text>
             </View>
+            {puntos > 0 ? (
+              <View style={styles.summaryItem}>
+                <AppIcon name="star-four-points" size={20} color={theme.colors.acento} />
+                <Text style={styles.summaryText}>{cantidad(puntos, 'punto', 'puntos')} de investigación: 1 punto adelanta 1 s</Text>
+              </View>
+            ) : null}
             {investigacionActiva ? (
               <View style={styles.summaryItem}>
                 <AppIcon name="book-open-page-variant" size={20} color={theme.colors.acento} />
@@ -388,8 +395,8 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, alignItems: 'center', paddingBottom: 88 },
   content: { maxWidth: 1280, paddingTop: theme.spacing[4] },
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[8], paddingVertical: theme.spacing[12], borderBottomWidth: 1, borderBottomColor: theme.colors.borde },
-  summaryItem: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8], paddingHorizontal: theme.spacing[8], borderRadius: 4, borderWidth: 2, borderTopColor: theme.colors.borde, borderLeftColor: theme.colors.borde, borderBottomColor: theme.colors.troncoOscuro, borderRightColor: theme.colors.troncoOscuro, backgroundColor: theme.colors.superficie },
-  summaryText: { color: theme.colors.textoPrimario, fontSize: 14, fontWeight: theme.typography.weights.semibold },
+  summaryItem: { maxWidth: '100%', minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8], paddingHorizontal: theme.spacing[8], borderRadius: 4, borderWidth: 2, borderTopColor: theme.colors.borde, borderLeftColor: theme.colors.borde, borderBottomColor: theme.colors.troncoOscuro, borderRightColor: theme.colors.troncoOscuro, backgroundColor: theme.colors.superficie },
+  summaryText: { flexShrink: 1, color: theme.colors.textoPrimario, fontSize: 14, fontWeight: theme.typography.weights.semibold },
   bonuses: { paddingVertical: theme.spacing[12], borderBottomWidth: 1, borderBottomColor: theme.colors.borde },
   sectionTitle: { fontFamily: theme.typography.titulo.fontFamily, fontSize: 12, lineHeight: 18, color: theme.colors.acento, marginBottom: theme.spacing[8] },
   bonusList: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[8] },
