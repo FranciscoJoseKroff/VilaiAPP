@@ -4,11 +4,11 @@
 
 ## 1. Qué es
 
-**Vilai** es un juego incremental de construcción de aldea para móviles, hecho por **Francisco José Kroff Inzunza** (Ingeniería Civil en Informática, Universidad de Los Lagos, Chiloé) para el curso **Tecnologías Web y Móviles**. La aldea crece de forma semi-autónoma: los aldeanos eligen su oficio con una IA de utilidad, el tiempo avanza por años, estaciones y edades, y el servidor calcula el progreso mientras la app está cerrada (tope de 8 horas).
+**Vilai** es un juego incremental de construcción de aldea para móviles, hecho por **Francisco José Kroff Inzunza** (Ingeniería Civil en Informática, Universidad de Los Lagos, Chiloé) que nació en el curso **Tecnologías Web y Móviles** y sigue como proyecto personal. La aldea crece de forma semi-autónoma: los aldeanos eligen su oficio con una IA de utilidad, el tiempo avanza por años, estaciones y edades, y el servidor calcula el progreso mientras la app está cerrada (tope de 8 horas).
 
 - Repositorio (monorepo, público, licencia MIT): https://github.com/FranciscoJoseKroff/VilaiAPP
 - Informe del proyecto: "VILAI: Diseño y arquitectura de una aldea incremental con aldeanos autónomos" (26 de septiembre de 2026).
-- Objetivos: (1) Avance N°1 del curso (rúbrica de Diseño UI/UX y Frontend Móvil: defensa 60 pts + producto 40 pts; se entrega repositorio, enlace a Figma o Penpot y `docs/bitacora.md`); (2) presentarlo en un **demo-day** de la carrera, donde el ganador recibe un premio.
+- **Proyecto personal** (22 de diciembre de 2026): Francisco ya aprobó el curso y lo sigue porque le gusta. La rúbrica no guía ninguna decisión. Objetivo que sigue anotado: presentarlo en un **demo-day** de la carrera, donde el ganador recibe un premio.
 - El juego debe sentirse **simple pero adictivo**.
 
 ## 2. Cómo trabajar con Francisco
@@ -17,7 +17,7 @@
 - **Explica el plan antes de implementar y espera su "ok".** Prefiere guía paso a paso, con ejemplos concretos y entregables claros (archivos, código que funcione).
 - Los prompts usan la convención **"ALTO Y REPORTA"**: cuando aparezca, detente, muestra el diagnóstico o la tabla y espera confirmación.
 - Trabaja en **Windows (PowerShell)** y en una laptop con **CachyOS (Arch)**; da comandos para ambos cuando difieran.
-- Va a **defender el código en vivo** frente a su profesor: prefiere soluciones que pueda entender y explicar, y no te saltes la explicación de por qué.
+- Quiere **entender su código**: prefiere soluciones que pueda explicar, y no te saltes la explicación de por qué.
 - **Los commits los hace Francisco:** no ejecutes `git commit` ni `git push`. Cuando un cambio esté listo y verificado, avisa "Momento de commit" con los archivos y un mensaje sugerido. Trabaja desde dos equipos (PC con Windows y laptop con CachyOS), así que recuérdale hacer `git pull` antes de empezar.
 - Commits pequeños y descriptivos. Sin librerías nuevas sin avisar (nombre, peso y licencia); las de Expo se instalan con `npx expo install`.
 
@@ -108,7 +108,7 @@ Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
 - Faltan `src/constants/` (los tokens están en `theme.js`), `FlatList` en las listas largas (solo `aldeanos.js` la usa). (Los campos de texto usan `bordeCampo`, 4,1:1; corregido el 1 de diciembre de 2026.)
 - El aviso `useNativeDriver` en la consola web es inofensivo (en web cae a JavaScript).
 - **El enlace de verificación de correo no funciona** (anotado en `mejoras.txt`, sin diagnosticar).
-- La app necesita el servidor para iniciar sesión. El servidor de Render se duerme a los 15 min y la primera carga puede tardar hasta un minuto: despiértalo antes de la defensa (o usa el servidor local en la misma red que el teléfono).
+- La app necesita el servidor para iniciar sesión. El servidor de Render se duerme a los 15 min y la primera carga puede tardar hasta un minuto: despiértalo antes de mostrarlo (o usa el servidor local en la misma red que el teléfono).
 
 ## 8. Comandos y configuración
 
