@@ -11,6 +11,7 @@ import { FamiliaAldeano } from './FamiliaAldeano';
 import { BiografiaAldeano } from './BiografiaAldeano';
 import { CaracterAldeano } from './CaracterAldeano';
 import { OficioAldeano } from './OficioAldeano';
+import { SeguirFamilia } from './SeguirFamilia';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
 import { cantidad } from '../game/format';
 
@@ -54,6 +55,7 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
         </View>
         {/* Etiqueta propia: sin ella el lector leía «19 años · · Sin oficio» (el ícono y la etapa quedaban fuera). */}
         <Text style={styles.meta} accessibilityLabel={`${cantidad(edad, 'año', 'años')}, ${datosEtapaVida(aldeano).nombre}, ${nombreProfesion}`}>{cantidad(edad, 'año', 'años')} · <EtapaVidaIcon aldeano={aldeano} mostrarNombre /> · {nombreProfesion}</Text>
+        <SeguirFamilia aldeano={aldeano} />
         {especialidad ? <Text style={styles.especialidad}>Especialidad: {especialidad}</Text> : null}
         <CaracterAldeano aldeano={aldeano} catalogo={catalogo} />
         <OficioAldeano aldeano={aldeano} />

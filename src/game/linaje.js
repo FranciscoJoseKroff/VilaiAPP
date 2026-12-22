@@ -1,7 +1,7 @@
 // Árbol familiar armado con los aldeanos vivos y aldea.difuntos (los crea cicloVida.js).
 // Es lógica pura, sin interfaz, para poder probarla con node --test.
 
-const idDe = (persona) => String(persona?.linajeId ?? persona?._id ?? persona?.id ?? '');
+export const idDe = (persona) => String(persona?.linajeId ?? persona?._id ?? persona?.id ?? '');
 
 export function personasDelLinaje(aldea) {
   const vivos = (aldea?.aldeanos || []).map((aldeano) => ({

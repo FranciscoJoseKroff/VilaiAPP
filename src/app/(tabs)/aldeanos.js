@@ -9,11 +9,14 @@ import PixelPanel from '../../components/pixel/PixelPanel';
 import { AvatarAldeano } from '../../components/AvatarAldeano';
 import { EtapaVidaIcon, datosEtapaVida } from '../../components/EtapaVidaIcon';
 import { etapaVida } from '../../game/cicloVida';
+import { idDe } from '../../game/linaje';
 import { EncabezadoPestana } from '../../components/EncabezadoPestana';
 import { FamiliaAldeano } from '../../components/FamiliaAldeano';
 import { BiografiaAldeano } from '../../components/BiografiaAldeano';
 import { CaracterAldeano } from '../../components/CaracterAldeano';
 import { OficioAldeano } from '../../components/OficioAldeano';
+import { HoyEnLaAldea } from '../../components/HoyEnLaAldea';
+import { SeguirFamilia } from '../../components/SeguirFamilia';
 import { useEscapeWeb } from '../../hooks/useEscapeWeb';
 import { relatoDeEntrada, semillaAldea } from '../../game/relatos';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
@@ -70,7 +73,7 @@ function resumirDecision(decision) {
   return `Eligió ${nombreElegida} (${formatearPuntaje(elegida.puntaje)}) sobre ${nombreAlternativa} (${formatearPuntaje(alternativa.puntaje)})`;
 }
 
-const TarjetaAldeano = memo(function TarjetaAldeano({ aldeano, indice, indiceAldea, nombreRasgo, razon, aporte, onAbrir }) {
+const TarjetaAldeano = memo(function TarjetaAldeano({ aldeano, indice, indiceAldea, nombreRasgo, razon, aporte, seguido, onAbrir }) {
   const trabajo = TRABAJOS[aldeano.trabajo || 'libre'] || TRABAJOS.libre;
   const trabajoActual = aldeano.modoTrabajo === 'automatico'
     ? `Auto · ${trabajo.nombre}`
@@ -80,7 +83,7 @@ const TarjetaAldeano = memo(function TarjetaAldeano({ aldeano, indice, indiceAld
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Abrir opciones de ${aldeano.nombre || 'aldeano'}. ${datosEtapaVida(aldeano).nombre}, ${cantidad(Number(aldeano.edadAnios ?? aldeano.edad ?? 18), 'año', 'años')}. ${trabajoActual}. ${razon}`}
+      accessibilityLabel={`Abrir opciones de ${aldeano.nombre || 'aldeano'}${seguido ? ', la persona que sigues' : ''}. ${datosEtapaVida(aldeano).nombre}, ${cantidad(Number(aldeano.edadAnios ?? aldeano.edad ?? 18), 'año', 'años')}. ${trabajoActual}. ${razon}`}
       accessibilityHint="Abre el oficio y los detalles del aldeano"
       hitSlop={8}
       style={styles.card}
@@ -90,7 +93,7 @@ const TarjetaAldeano = memo(function TarjetaAldeano({ aldeano, indice, indiceAld
       <View style={styles.avatar}><AvatarAldeano aldeano={aldeano} indice={indice} size={54} /></View>
       <View style={styles.cardInfo}>
         <View style={styles.cardTitle}>
-          <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">{aldeano.nombre}</Text>
+          <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">{seguido ? <><AppIcon name="star" size={16} color={theme.colors.acento} />{' '}</> : null}{aldeano.nombre}</Text>
           <View style={[styles.badge, aldeano.modoTrabajo === 'automatico' && styles.badgeAuto]}>
             <Text style={styles.badgeText}>{aldeano.modoTrabajo === 'automatico' ? 'Auto' : 'Manual'}</Text>
           </View>
@@ -115,6 +118,7 @@ const TarjetaAldeano = memo(function TarjetaAldeano({ aldeano, indice, indiceAld
   && anterior.nombreRasgo === siguiente.nombreRasgo
   && anterior.razon === siguiente.razon
   && anterior.aporte === siguiente.aporte
+  && anterior.seguido === siguiente.seguido
   && anterior.onAbrir === siguiente.onAbrir
   && anterior.aldeano._id === siguiente.aldeano._id
   && anterior.aldeano.nombre === siguiente.aldeano.nombre
@@ -158,8 +162,8 @@ export default function AldeanosTab() {
 
   // Solo abre la ficha de esta pestaña. Antes también saltaba al mapa (/?villager=…) y quedaban
   // dos fichas abiertas a la vez; la de la escena se abre tocando al aldeano en el mapa.
-  const abrirAldea = useCallback((aldeano, indice) => {
-    setSeleccionado({ aldeano, indice });
+  const abrirAldea = useCallback((aldeano) => {
+    setSeleccionado(aldeano);
     const elegida = aldeano.decision?.elegida;
     setOpcionExpandida(elegida && elegida !== 'libre'
       ? elegida
@@ -188,6 +192,7 @@ export default function AldeanosTab() {
         nombreRasgo={nombreRasgo(item)}
         razon={item.modoTrabajo === 'automatico' ? razonPrincipal(item.decision, game.catalogo, game.aldea?.recuerdos) : 'Tú decidiste su oficio'}
         aporte={aportePorOficio(item, game.aldea, game.catalogo, game.capacidades)}
+        seguido={Boolean(game.aldea?.favorito) && idDe(item) === game.aldea.favorito}
         onAbrir={abrirAldea}
       />
     );
@@ -199,6 +204,7 @@ export default function AldeanosTab() {
 
   const header = (
     <>
+      <HoyEnLaAldea onAbrir={abrirAldea} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Ver el árbol familiar de la aldea"
@@ -273,20 +279,19 @@ export default function AldeanosTab() {
   );
 
   const seleccionarTrabajo = (trabajo) => {
-    if (!seleccionado) return;
+    if (!aldeanoSeleccionado) return;
     if (etapaVida(aldeanoSeleccionado) === 'nino' && trabajo !== 'libre') {
       game.setMensaje('Los niños todavía no pueden trabajar.');
       return;
     }
-    game.asignarTrabajo(seleccionado.indice, trabajo);
+    game.asignarTrabajo(indiceSeleccionado, trabajo);
     setSeleccionado(null);
   };
 
-  const aldeanoSeleccionado = seleccionado
-    ? aldeanos.find((aldeano) => aldeano._id && aldeano._id === seleccionado.aldeano._id)
-      || aldeanos[seleccionado.indice]
-      || seleccionado.aldeano
-    : null;
+  // Por su id y no por su posición: si la persona muere con la ficha abierta, la ficha se cierra en vez de
+  // pasar a mostrar a quien ocupó su lugar.
+  const indiceSeleccionado = seleccionado ? aldeanos.findIndex((aldeano) => idDe(aldeano) === idDe(seleccionado)) : -1;
+  const aldeanoSeleccionado = aldeanos[indiceSeleccionado];
   const decisionSeleccionada = aldeanoSeleccionado?.decision;
   const opcionesDecision = decisionSeleccionada?.opciones || [];
   const opcionActiva = opcionesDecision.find((opcion) => opcion.trabajo === opcionExpandida);
@@ -305,7 +310,7 @@ export default function AldeanosTab() {
         ListEmptyComponent={aldeanos.length ? <Text style={styles.noResults}>No hay aldeanos en este oficio.</Text> : null}
       />
 
-      <Modal visible={Boolean(seleccionado)} transparent animationType="slide" onRequestClose={() => setSeleccionado(null)}>
+      <Modal visible={Boolean(aldeanoSeleccionado)} transparent animationType="slide" onRequestClose={() => setSeleccionado(null)}>
         <View style={styles.modalBackdrop} onTouchEnd={() => setSeleccionado(null)}>
           <ScrollView
             style={styles.sheet}
@@ -321,6 +326,7 @@ export default function AldeanosTab() {
                   <AppIcon name="close" size={24} color={theme.colors.textoPrimario} />
                 </Pressable>
               </View>
+              <SeguirFamilia aldeano={aldeanoSeleccionado} />
               <Text style={styles.thought}>“{aldeanoSeleccionado.pensamientoActual || 'Disfrutando del poblado.'}”</Text>
               <Text style={styles.sheetSection}>Especialidad: {nombreRasgo(aldeanoSeleccionado)}</Text>
               <Text style={styles.traitEffect}>{efectoRasgo(aldeanoSeleccionado)}</Text>

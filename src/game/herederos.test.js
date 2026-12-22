@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import { conocidosTrasAusencia, fraseConocidos, frasePersona } from './herederos.js';
+import { avisoRelevo, conocidosTrasAusencia, familiaTrasAusencia, fraseConocidos, frasePersona, relevoDe, textoTuFamilia } from './herederos.js';
 
 const require = createRequire(import.meta.url);
 const { ESCENARIOS } = require('../../backend/src/utils/escenarios.js');
@@ -61,6 +61,72 @@ test('sin herederos: presenta a un adulto nuevo, no a un niño', () => {
 test('datos con un ciclo de padres no cuelgan la app', () => {
   const c = volver([vivo('b', 'Beto', ['a'])], [difunto('a', 'Ana', 120, ['b'])]);
   assert.deepEqual(nombres(c.fallecidos[0].herederos), ['Beto']);
+});
+
+const nombresRelevo = (aldeanos, difuntos, id = 'a') => {
+  const relevo = relevoDe({ aldeanos, difuntos }, id);
+  return relevo && [relevo.seguida?.nombre ?? null, relevo.actual?.nombre ?? null];
+};
+const ana = difunto('a', 'Ana', 150, ['p', 'm'], 74);
+
+test('relevo: ella misma, hijo antes que nieto, nieto con el hijo muerto, hermano, sobrino, nadie', () => {
+  const hijo = vivo('h', 'Hijo', ['a'], 20);
+  const nieta = vivo('n', 'Nieta', ['h'], 40);
+  assert.deepEqual(nombresRelevo([vivo('a', 'Ana'), hijo], []), ['Ana', 'Ana']);
+  assert.deepEqual(nombresRelevo([nieta, hijo], [ana]), ['Ana', 'Hijo'], 'la generación pesa más que la edad');
+  assert.deepEqual(nombresRelevo([nieta], [ana, difunto('h', 'Hijo', 155, ['a'])]), ['Ana', 'Nieta']);
+  const hermano = vivo('s', 'Hermano', ['m', 'otro'], 60);
+  const sobrina = vivo('z', 'Sobrina', ['s'], 61);
+  assert.deepEqual(nombresRelevo([hijo, hermano], [ana]), ['Ana', 'Hijo'], 'un hijo antes que un hermano');
+  assert.deepEqual(nombresRelevo([sobrina, hermano], [ana]), ['Ana', 'Hermano']);
+  assert.deepEqual(nombresRelevo([sobrina], [ana, difunto('s', 'Hermano', 152, ['m'])]), ['Ana', 'Sobrina']);
+  assert.deepEqual(nombresRelevo([vivo('x', 'Ajeno')], [ana]), ['Ana', null]);
+});
+
+test('relevo: en la misma generación, la persona mayor, aunque su padre se registrara después', () => {
+  const difuntos = [ana, difunto('h1', 'H1', 151, ['a']), difunto('h2', 'H2', 152, ['a'])];
+  assert.deepEqual(nombresRelevo([vivo('n1', 'Menor', ['h1'], 12), vivo('n2', 'Mayor', ['h2'], 33)], difuntos), ['Ana', 'Mayor']);
+});
+
+test('relevo: sin favorito o con un id desconocido no hay nada que mostrar; con el nombre olvidado siguen sus hijos', () => {
+  for (const id of [null, undefined, '', 'desconocido']) assert.equal(relevoDe({ aldeanos: [vivo('x', 'Ajeno')] }, id), null);
+  assert.equal(relevoDe(undefined, 'a'), null);
+  assert.deepEqual(nombresRelevo([vivo('h', 'Hijo', ['a'])], []), [null, 'Hijo']);
+});
+
+test('avisos del relevo con la app abierta', () => {
+  const aviso = (aldeanos) => avisoRelevo(relevoDe({ aldeanos, difuntos: [ana] }, 'a'));
+  assert.equal(aviso([vivo('h', 'Odalio', ['a'])]), 'Ana vivió 74 años. Ahora sigues a Odalio, de su familia.');
+  assert.equal(aviso([]), 'Ana vivió 74 años. Su nombre queda en el árbol familiar.');
+});
+
+test('la familia en el informe: sigue, relevo, nadie, nombre olvidado y final ya contado', () => {
+  const informe = (aldeanos, difuntos = [ana], favorito = 'a', anios = 60) => {
+    const familia = familiaTrasAusencia({ ciclo: { dia: 160 }, aldeanos, difuntos, favorito }, anios);
+    return familia && [familia.titulo, familia.texto, familia.enlace?.texto ?? null];
+  };
+  assert.deepEqual(informe([vivo('a', 'Ana', [], 63)], []), ['La familia de Ana', 'Ana sigue aquí. Tiene 63 años.', null]);
+  assert.deepEqual(informe([vivo('h', 'Odalio', ['a'], 31)]), ['La familia de Ana', 'Ana vivió 74 años. Odalio sigue la familia.', 'Ver a Odalio, 31 años']);
+  const ajenos = [vivo('x', 'Norlián', [], 28), vivo('y', 'Norlián', [], 28), vivo('z', 'Norlián', [], 28)];
+  assert.deepEqual(informe(ajenos), ['La familia de Ana', 'Ana vivió 74 años. Su nombre queda en el árbol familiar.', 'Conoce a Norlián, 28 años']);
+  assert.deepEqual(informe([vivo('h', 'Odalio', ['a'], 31)], []), ['La familia que sigues', 'Pasaron muchos años. Odalio sigue la familia.', 'Ver a Odalio, 31 años']);
+  assert.equal(informe(ajenos, [ana], 'a', 10), null, 'murió en el 150, antes de salir: ya se contó');
+  assert.equal(informe(ajenos, [ana], null), null);
+});
+
+test('texto bajo «Tu familia», el primero que corresponda', () => {
+  const texto = (cambios, aldeanos = [], poblacionMaxima = 1, difuntos = []) => {
+    const persona = { ...vivo('a', 'Ana'), ...cambios };
+    return textoTuFamilia({ aldeanos: [persona, ...aldeanos], difuntos, poblacionMaxima }, persona);
+  };
+  assert.equal(texto({}, [vivo('h', 'H', ['a'])]), 'Tiene 1 hijo en la aldea.');
+  assert.equal(texto({}, [vivo('h', 'H', ['a']), vivo('i', 'I', ['a'])]), 'Tiene 2 hijos en la aldea.');
+  for (const edadAnios of [18, 49]) assert.equal(texto({ edadAnios }), 'Sin hijos todavía. Hacen falta casas libres.');
+  assert.equal(texto({ edadAnios: 17 }), 'Adulto · sin oficio');
+  assert.equal(texto({ edadAnios: 50, trabajo: 'guardia' }), 'Anciano · guardia');
+  assert.equal(texto({ trabajo: 'lenador' }, [], 2), 'Adulto · leñador', 'hay casas libres');
+  assert.equal(texto({}, [], 1, [difunto('h', 'H', 150, ['a'])]), 'Adulto · sin oficio', 'tuvo un hijo: no es «todavía»');
+  assert.equal(texto({ edadAnios: 5 }), 'Está creciendo. Elegirá oficio a los 6 años.');
 });
 
 // Simulación real del servidor. La verdad se obtiene al revés: subiendo desde cada vivo hasta sus antepasados.

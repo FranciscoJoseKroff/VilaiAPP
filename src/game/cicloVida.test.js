@@ -4,11 +4,13 @@ import test from 'node:test';
 import {
   CICLO_VIDA,
   MAX_DIFUNTOS,
+  PAREJA,
   asegurarAldeaVida,
   avanzarAnioVida,
   bonoExperiencia,
   etapaVida,
   nivelOficio,
+  parejaDe,
   NIVELES_OFICIO,
   multiplicadorProduccion,
   PROBABILIDAD_NACIMIENTO_ANUAL,
@@ -139,7 +141,7 @@ test('nacimientos son deterministas, respetan condiciones y coinciden entre fron
   assert.deepEqual([...recienNacido.padres].sort(), ['madre', 'padre']);
   assert.equal(
     nacimiento.cronica.at(-1).texto,
-    `Nació ${recienNacido.nombre}, hijo de ${adultosAntes[indicePadre].nombre}`
+    `Nació ${recienNacido.nombre} en la familia de ${adultosAntes[indicePadre].nombre} y ${adultosAntes[segundoIndice].nombre}`
   );
 
   const nacimientoConRasgoAleatorio = avanzarAnioVida(
@@ -419,4 +421,86 @@ test('una casa aporta el mismo cupo si se construye antes o después del primer 
   assert.equal(antes.poblacionMaxima, sinCasa.poblacionMaxima + casa.contribucionPoblacion);
   assert.equal(avanzarAnioVida(aldea({ poblacionMaxima: 12 })).poblacionMaxima, 12, 'nunca baja');
   assert.deepEqual(antes, cicloVidaBackend.avanzarAnioVida(aldea({ edificios: [casa], poblacionMaxima: 3 })));
+});
+
+// Avanza un año con comida de sobra; `anio` es el que termina.
+const vivirAnio = (aldea, ciclo = { avanzarAnioVida }) => ciclo.avanzarAnioVida(
+  { ...aldea, recursos: { ...aldea.recursos, comida: 250 }, ciclo: { dia: Number(aldea.ciclo.dia) + 1, segundos: 0 } },
+  { capacidadComida: 250 }
+);
+const persona = (linajeId, extra = {}) => ({
+  _id: linajeId, linajeId, nombre: linajeId, edadAnios: 30, esperanza: 82, trabajo: 'libre', rasgo: 'polivalente', padres: [], ...extra,
+});
+const conGente = (aldeanos, extra = {}) => ({
+  _id: 'parejas', recursos: { comida: 250 }, ciclo: { dia: 1, segundos: 0 }, poblacionMaxima: 8, edificios: [], aldeanos, difuntos: [], cronica: [], ...extra,
+});
+
+test('en 160 años nadie tiene hijos con un pariente directo, siendo menor ni con mucha diferencia de edad', () => {
+  let nacimientos = 0;
+  for (let semilla = 0; semilla < 60; semilla += 1) {
+    const conocidos = new Map();
+    let aldea = asegurarAldeaVida(conGente([0, 1, 2, 3].map((i) => persona(`f${i}`, { edadAnios: undefined, edad: undefined })), { _id: `parejas-${semilla}`, poblacionMaxima: [4, 8, 15][semilla % 3] }));
+    aldea.aldeanos.forEach((a) => conocidos.set(a.linajeId, a));
+    for (let anio = 0; anio < 160; anio += 1) {
+      const maximo = aldea.poblacionMaxima;
+      aldea = { ...vivirAnio(aldea), poblacionMaxima: maximo };
+      for (const nuevo of aldea.aldeanos.filter((a) => !conocidos.has(a.linajeId))) {
+        conocidos.set(nuevo.linajeId, nuevo);
+        if (!nuevo.padres.length) continue;
+        nacimientos += 1;
+        const [a, b] = nuevo.padres.map((id) => aldea.aldeanos.find((x) => x.linajeId === id));
+        assert.ok(a.edadAnios >= PAREJA.edadMinima && b.edadAnios >= PAREJA.edadMinima);
+        assert.ok(!a.padres.includes(b.linajeId) && !b.padres.includes(a.linajeId), 'padre o madre con hijo');
+        assert.ok(!a.padres.some((id) => b.padres.includes(id)), 'hermanos');
+        assert.ok(Math.abs(a.edadAnios - b.edadAnios) <= PAREJA.diferenciaMaxima);
+      }
+    }
+  }
+  assert.ok(nacimientos > 300, `muy pocos nacimientos: ${nacimientos}`);
+});
+
+test('si tocaba nacer y nadie puede formar pareja, llega un forastero con su carácter, igual en app y servidor', () => {
+  const hermanos = conGente(['h1', 'h2', 'h3'].map((id) => persona(id, { padres: ['p', 'm'] })));
+  let llegadas = 0;
+  for (let dia = 1; dia <= 40; dia += 1) {
+    const app = vivirAnio({ ...hermanos, ciclo: { dia } });
+    assert.deepEqual(app, vivirAnio({ ...hermanos, ciclo: { dia } }, cicloVidaBackend));
+    assert.ok(!app.aldeanos.some((a) => a.linajeId.startsWith('nacimiento-')));
+    if (app.aldeanos.length === 4) {
+      llegadas += 1;
+      // Sin carácter al llegar, la IA de la app y la del servidor elegían oficios distintos ese segundo.
+      assert.equal(app.aldeanos[3].rasgos.length, 2);
+      assert.deepEqual(asegurarAldeaVida(app).aldeanos[3].rasgos, app.aldeanos[3].rasgos);
+    }
+  }
+  assert.ok(llegadas > 3);
+});
+
+test('la pareja es estable, y quien enviuda puede empezar otra', () => {
+  const hija = persona('hija', { edadAnios: 3, padres: ['ana', 'leo'] });
+  const juntos = [persona('ana'), persona('leo'), persona('eva'), persona('teo'), hija];
+  assert.equal(parejaDe(juntos, juntos[0]).linajeId, 'leo');
+  const padresDe = (aldeanos) => {
+    const vistos = new Set();
+    for (let dia = 1; dia <= 120; dia += 1) {
+      const nuevo = vivirAnio(conGente(aldeanos, { ciclo: { dia } })).aldeanos.find((a) => a.linajeId.startsWith('nacimiento-'));
+      if (nuevo) vistos.add([...nuevo.padres].sort().join('+'));
+    }
+    return [...vistos].sort();
+  };
+  assert.deepEqual(padresDe(juntos), ['ana+leo', 'eva+teo']);
+  const viuda = juntos.filter((a) => a.linajeId !== 'leo');
+  assert.equal(parejaDe(viuda, viuda[0]), undefined);
+  assert.ok(padresDe(viuda).some((par) => par.includes('ana')));
+});
+
+test('la pareja es mutua aunque los padres se eligieran al azar, y quien aún no tiene datos no rompe nada', () => {
+  const gente = [
+    persona('ana'), persona('leo'), persona('eva'),
+    persona('hijo1', { edadAnios: 5, padres: ['ana', 'leo'] }), persona('hijo2', { edadAnios: 2, padres: ['leo', 'eva'] }),
+    { nombre: 'Recién', linajeId: 'llegada-3-5' },
+  ];
+  const parejas = gente.slice(0, 3).map((quien) => parejaDe(gente, quien)?.linajeId);
+  assert.deepEqual(parejas, [undefined, 'eva', 'leo']);
+  assert.equal(parejaDe(gente, gente[5]), undefined);
 });

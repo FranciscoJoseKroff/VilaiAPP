@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { ARBOL_INVESTIGACION, LOGROS, LIBRO, ENCARGOS, MAX_ENCARGOS_ANIO, OFICIOS_PREGON, MAX_METAS_RECLAMADAS } = require('../utils/villageDefaults');
+const { ARBOL_INVESTIGACION, LOGROS, LIBRO, ENCARGOS, MAX_ENCARGOS_ANIO, OFICIOS_PREGON, MAX_METAS_RECLAMADAS, MAX_FAVORITO } = require('../utils/villageDefaults');
 
 const idsTecnologia = new Set(ARBOL_INVESTIGACION.map((nodo) => nodo.id));
 
@@ -318,6 +318,8 @@ const aldeaSchema = new mongoose.Schema(
     },
     // Oficio que el jugador pide a la aldea; rige hasta que lo cambie, también con la app cerrada.
     pregon: { type: String, enum: [...OFICIOS_PREGON, null], default: null },
+    // linajeId de la persona cuya familia sigue el jugador (puede haber muerto: la app calcula su relevo).
+    favorito: { type: String, default: null, maxlength: MAX_FAVORITO },
     // Ids de las metas ya cobradas. Sin default a propósito: ausente significa «partida anterior a este campo»
     // (la app lo llena una vez con lo que recuerda el teléfono) y [] significa «ninguna cobrada».
     metasReclamadas: {

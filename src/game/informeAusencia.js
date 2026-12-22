@@ -3,7 +3,7 @@
 // (tiempo ausente, recursos, logros) y la aldea (evento del año pendiente).
 // Es lógica pura, sin interfaz, para poder probarla con node --test.
 
-import { conocidosTrasAusencia } from './herederos.js';
+import { conocidosTrasAusencia, familiaTrasAusencia } from './herederos.js';
 
 export const MINIMO_SEGUNDOS_INFORME = 60;
 
@@ -15,10 +15,17 @@ export function formatearAusencia(segundos) {
   return 'menos de 1 min';
 }
 
+const segundosDeAusencia = ({ resumenTiempo, resumenOffline }) => Number(resumenOffline?.segundosAusente || resumenTiempo?.segundos || 0);
+
+// true si hay un informe sin leer (al cerrarlo, la app borra resumenOffline).
+export function informePendiente(resumenes) {
+  return Boolean(resumenes.resumenOffline) && segundosDeAusencia(resumenes) > MINIMO_SEGUNDOS_INFORME;
+}
+
 export function armarInformeAusencia({ resumenTiempo, resumenOffline, aldea } = {}) {
   const cambios = Array.isArray(resumenTiempo?.cambios) ? resumenTiempo.cambios : [];
   const deTipo = (...tipos) => cambios.filter((c) => tipos.includes(c.tipo));
-  const segundosAusente = Number(resumenOffline?.segundosAusente || resumenTiempo?.segundos || 0);
+  const segundosAusente = segundosDeAusencia({ resumenTiempo, resumenOffline });
   const anios = Number(resumenTiempo?.anios || 0);
   const { edadAnterior, edadNueva } = resumenTiempo || {};
   const recursos = Object.entries(resumenOffline?.recursosGenerados || {})
@@ -59,6 +66,7 @@ export function armarInformeAusencia({ resumenTiempo, resumenOffline, aldea } = 
     // Filas de «Todo lo que pasó (N)»: las reliquias y los cambios de etapa ocupan una sola cada uno.
     hechos: [cambioEdad, alcanzoTope8h, reliquias.length, cambiosDeEtapa].filter(Boolean).length
       + edades.length + investigaciones.length + logros.length + poblacion.length,
+    familia: familiaTrasAusencia(aldea, anios),
     conocidos: conocidosTrasAusencia(aldea, anios),
     // Sin un cupo libre no nacen hijos (avanzarAnioVida, en cicloVida.js).
     aldeaLlena: Boolean(aldea?.aldeanos?.length) && aldea.aldeanos.length >= Number(aldea.poblacionMaxima || 0),

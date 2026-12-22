@@ -24,6 +24,7 @@ export function biografiaDe(aldea, aldeano, catalogo = {}) {
   // Origen: el linajeId guarda el año de nacimiento o de llegada; si no, se busca "Llegó <nombre>" en la crónica.
   const nacimiento = linajeId.match(/^nacimiento-(\d+)$/);
   const forastero = linajeId.match(/^forastero-(\d+)-/);
+  const conLaAppAbierta = linajeId.match(/^llegada-(\d+)-/);
   let desde = anioActual - edad;
   if (nacimiento) {
     desde = Number(nacimiento[1]);
@@ -33,6 +34,9 @@ export function biografiaDe(aldea, aldeano, catalogo = {}) {
   } else if (forastero) {
     desde = Number(forastero[1]);
     frases.push(`Llegó a la aldea como forastero el año ${desde}.`);
+  } else if (conLaAppAbierta) {
+    desde = Number(conLaAppAbierta[1]);
+    frases.push(`Llegó a la aldea el año ${desde}.`);
   } else {
     const llegada = cronica.filter((e) => e.tipo === 'aldeano' && e.texto === `Llegó ${nombre}` && Number(e.anio) >= desde).at(-1);
     if (llegada) desde = Number(llegada.anio);

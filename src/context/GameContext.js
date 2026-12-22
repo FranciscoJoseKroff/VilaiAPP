@@ -7,6 +7,7 @@ import { costoDe, efectosActivos, nivelDe, puedeInvestigar } from '../game/inves
 import { segundosAdelantados } from '../game/puntosInvestigacion';
 import { entregarEncargo } from '../game/encargos';
 import { aplicarDecisionesAutomaticas, aplicarPregon } from '../game/pregon';
+import { relevoDe } from '../game/herederos';
 import { aplicarPremioMeta } from '../game/premioMeta';
 import { incrementarContador } from '../game/estadisticas.js';
 import { aplicarLogros } from '../game/logros.js';
@@ -258,6 +259,36 @@ export function GameProvider({ children }) {
     return { cambiaron: resultado.cambiaron, adultos: resultado.adultos };
   }, [aldeaRef, catalogoRef, setAldea, guardar, auth.token]);
 
+  // Sigue a la familia de esa persona (su linajeId); null deja de seguir.
+  const seguirFamilia = useCallback((linajeId) => {
+    if (!aldeaRef.current) return;
+    const actualizada = { ...aldeaRef.current, favorito: linajeId };
+    setAldea(actualizada);
+    guardar(actualizada, auth.token);
+  }, [aldeaRef, setAldea, guardar, auth.token]);
+
+  // Si quien se seguía murió, pasa a su relevo. Devuelve la noticia una sola vez; null si no hay nada que contar.
+  const seguidaVista = useRef('');
+  const finalContado = useRef('');
+  const relevarFavorito = useCallback(() => {
+    const actual = aldeaRef.current;
+    const relevo = relevoDe(actual, actual?.favorito);
+    if (!relevo) return null;
+    const clave = `${actual._id}:${actual.favorito}`;
+    if (relevo.actual === relevo.seguida) {
+      seguidaVista.current = clave;
+      return null;
+    }
+    if (relevo.actual) seguirFamilia(relevo.actual.linajeId);
+    // Se anota lo ya contado: sin familia el campo no cambia (el panel lo cuenta hasta «Entendido»), y si el
+    // servidor rechaza el guardado del relevo, vuelve el favorito anterior.
+    if (finalContado.current === clave) return null;
+    // El final de una familia se avisa solo si se vio a esa persona con vida: así no se repite al recargar.
+    if (!relevo.actual && seguidaVista.current !== clave) return null;
+    finalContado.current = clave;
+    return relevo;
+  }, [aldeaRef, seguirFamilia]);
+
   // `metasReclamadas` es la lista completa nueva; se guarda junto con el premio.
   const reclamarRecompensa = useCallback((meta, metasReclamadas) => {
     const premio = aplicarPremioMeta(aldeaRef.current, meta, catalogoRef.current, metasReclamadas);
@@ -367,11 +398,11 @@ export function GameProvider({ children }) {
     siguienteEstacion: game.siguienteEstacion,
     forzarCambioEdad: game.forzarCambioEdad,
     dispararEventoAnual: game.dispararEventoAnual,
-    investigar, entregar, anunciarPregon, reclamarRecompensa, sembrarMetas, repararEdificio,
+    investigar, entregar, anunciarPregon, seguirFamilia, relevarFavorito, reclamarRecompensa, sembrarMetas, repararEdificio,
     resolverEventoNocturno,
   }), [auth, game, costosMejora, capacidades, produccion, arbolDesbloqueado, confirmarExpedicion,
     asignarTrabajo, ponerTodosAuto, tocarEdificio, investigar, entregar,
-    anunciarPregon, reclamarRecompensa, sembrarMetas, repararEdificio, resolverEventoNocturno, modoDemo, velocidadDemo, activarModoDemo, cambiarVelocidadDemo]);
+    anunciarPregon, seguirFamilia, relevarFavorito, reclamarRecompensa, sembrarMetas, repararEdificio, resolverEventoNocturno, modoDemo, velocidadDemo, activarModoDemo, cambiarVelocidadDemo]);
 
   return <GameContext.Provider value={valorContexto}>{children}</GameContext.Provider>;
 }

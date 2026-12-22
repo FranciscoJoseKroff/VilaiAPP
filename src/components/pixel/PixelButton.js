@@ -19,6 +19,7 @@ function PixelButton({
   variant = 'primario',
   disabled = false,
   loading = false,
+  selected,
   accessibilityLabel,
   style,
   textStyle,
@@ -36,7 +37,9 @@ function PixelButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: unavailable, busy: loading }}
+      accessibilityState={{ disabled: unavailable, busy: loading, selected }}
+      // react-native-web ignora accessibilityState; en un botón, «seleccionado» se anuncia con aria-pressed.
+      aria-pressed={selected}
       disabled={unavailable}
       onPress={() => { sonido.reproducir('clic'); onPress?.(); }}
       onPressIn={() => {

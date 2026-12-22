@@ -216,6 +216,38 @@ function asegurarAldeaVida(aldea) {
   return { ...aldea, aldeanos };
 }
 
+// Parejas: la edad mínima para tener hijos y cuánto se pueden llevar. Como 15 < 18, un abuelo nunca es pareja de su nieta.
+const PAREJA = Object.freeze({ edadMinima: 18, diferenciaMaxima: 15 });
+
+function sonParientes(a, b) {
+  return a.padres.includes(b.linajeId) || b.padres.includes(a.linajeId)
+    || a.padres.some((id) => b.padres.includes(id));
+}
+
+// No se guarda: es con quien tuvo su último hijo, mientras los dos vivan. Quien enviuda queda libre.
+// Tiene que ser también el último de la otra persona: en partidas antiguas los padres se elegían al azar cada año.
+function parejaDe(aldeanos, persona) {
+  const ultimoHijo = ({ linajeId }) => aldeanos.filter((otro) => otro.padres?.includes(linajeId)).at(-1);
+  const hijo = ultimoHijo(persona);
+  return hijo && aldeanos.find((otro) => (
+    otro.linajeId !== persona.linajeId && hijo.padres.includes(otro.linajeId)
+      && ultimoHijo(otro) === hijo && !sonParientes(persona, otro)
+  ));
+}
+
+// Con quién puede tener un hijo: solo su pareja o, si no tiene, alguien libre, sin parentesco y de edad parecida.
+function opcionesDePareja(aldeanos, persona) {
+  const pareja = parejaDe(aldeanos, persona);
+  return aldeanos.filter((otro) => otro.linajeId !== persona.linajeId && puedeTenerHijos(otro)
+    && (pareja ? otro === pareja : !parejaDe(aldeanos, otro)
+      && !sonParientes(persona, otro)
+      && Math.abs(persona.edadAnios - otro.edadAnios) <= PAREJA.diferenciaMaxima));
+}
+
+function puedeTenerHijos(persona) {
+  return persona.edadAnios >= PAREJA.edadMinima && etapaVida(persona) === 'adulto';
+}
+
 function avanzarAnioVida(aldea, opciones = {}) {
   const preparada = asegurarAldeaVida(aldea);
   const anio = Number(preparada.ciclo?.dia || 1);
@@ -320,16 +352,19 @@ function avanzarAnioVida(aldea, opciones = {}) {
   const adultos = resultado.aldeanos.filter((aldeano) => etapaVida(aldeano) === 'adulto');
   const semilla = semillaAldea(preparada);
 
-  if (
+  const tocaNacer =
     resultado.aldeanos.length < maximoPoblacion
     && adultos.length >= 2
     && Number(recursos.comida || 0) > capacidadComida * 0.5
-    && aleatorio(semilla, `nacimiento:probabilidad:${anio}`) < PROBABILIDAD_NACIMIENTO_ANUAL
-  ) {
-    const indicePadre = Math.floor(aleatorio(semilla, `nacimiento:padre:${anio}`) * adultos.length);
-    const indiceOtroPadre = Math.floor(aleatorio(semilla, `nacimiento:otro-padre:${anio}`) * (adultos.length - 1));
-    const primerPadre = adultos[indicePadre];
-    const segundoPadre = adultos[indiceOtroPadre >= indicePadre ? indiceOtroPadre + 1 : indiceOtroPadre];
+    && aleatorio(semilla, `nacimiento:probabilidad:${anio}`) < PROBABILIDAD_NACIMIENTO_ANUAL;
+  const candidatos = tocaNacer
+    ? resultado.aldeanos.filter((aldeano) => puedeTenerHijos(aldeano) && opcionesDePareja(resultado.aldeanos, aldeano).length)
+    : [];
+
+  if (candidatos.length) {
+    const primerPadre = candidatos[Math.floor(aleatorio(semilla, `nacimiento:padre:${anio}`) * candidatos.length)];
+    const opcionesPareja = opcionesDePareja(resultado.aldeanos, primerPadre);
+    const segundoPadre = opcionesPareja[Math.floor(aleatorio(semilla, `nacimiento:otro-padre:${anio}`) * opcionesPareja.length)];
     const progenitorRasgo = aleatorio(semilla, `nacimiento:progenitor-rasgo:${anio}`) < 0.5
       ? primerPadre
       : segundoPadre;
@@ -372,13 +407,14 @@ function avanzarAnioVida(aldea, opciones = {}) {
       {
         anio,
         tipo: 'nacimiento',
-        texto: `Nació ${nombre}, hijo de ${primerPadre.nombre || 'un aldeano'}`,
+        texto: `Nació ${nombre} en la familia de ${primerPadre.nombre || 'un aldeano'} y ${segundoPadre.nombre || 'un aldeano'}`,
       },
     ].slice(-50);
   }
 
-  if (resultado.aldeanos.length < 3) {
-    const llegadasNecesarias = 3 - resultado.aldeanos.length;
+  // Si tocaba un nacimiento y nadie puede formar pareja, llega un forastero: la aldea crece igual y entra sangre nueva.
+  const llegadasNecesarias = Math.max(tocaNacer && !candidatos.length ? 1 : 0, 3 - resultado.aldeanos.length);
+  if (llegadasNecesarias > 0) {
     for (let indice = 0; indice < llegadasNecesarias; indice += 1) {
       const identidad = `forastero-${anio}-${indice}`;
       const nombre = nombreLibre(aleatorio(semilla, `forastero:nombre:${anio}:${indice}`), nombresOcupados(resultado, anio));
@@ -402,6 +438,7 @@ function avanzarAnioVida(aldea, opciones = {}) {
         trabajo: 'libre',
         modoTrabajo: 'automatico',
         rasgo,
+        rasgos: completarCaracter([], (n) => aleatorio(semilla, `caracter:${identidad}:${n}`)),
         estado: 'buscando_arbol',
         pensamientoActual: 'Llegó para ayudar a la aldea.',
         objetivoEdificioId: null,
@@ -455,4 +492,6 @@ module.exports = {
   recuerdoEn,
   asegurarAldeaVida,
   avanzarAnioVida,
+  PAREJA,
+  parejaDe,
 };

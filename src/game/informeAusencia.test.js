@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { armarInformeAusencia, formatearAusencia } from './informeAusencia.js';
+import { armarInformeAusencia, formatearAusencia, informePendiente } from './informeAusencia.js';
 
 const resumenTiempo = {
   segundos: 5400,
@@ -73,6 +73,21 @@ test('tolera respuestas antiguas sin resumenTiempo', () => {
 test('avisa que la aldea está llena solo si no queda un cupo', () => {
   const llena = (poblacionMaxima) => armarInformeAusencia({ aldea: { aldeanos: [{ _id: 'a' }, { _id: 'b' }], poblacionMaxima } }).aldeaLlena;
   assert.deepEqual([llena(2), llena(3), armarInformeAusencia().aldeaLlena], [true, false, false]);
+});
+
+test('la familia que se sigue solo aparece con favorito y no cambia el resto del informe', () => {
+  const aldea = { ciclo: { dia: 40 }, aldeanos: [{ linajeId: 'a', nombre: 'Ana', edadAnios: 63, padres: [] }] };
+  const { familia: sinSeguir, ...resto } = armarInformeAusencia({ resumenTiempo, resumenOffline, aldea });
+  const { familia, ...mismoResto } = armarInformeAusencia({ resumenTiempo, resumenOffline, aldea: { ...aldea, favorito: 'a' } });
+  assert.equal(sinSeguir, null);
+  assert.equal(familia.texto, 'Ana sigue aquí. Tiene 63 años.');
+  assert.deepEqual(mismoResto, resto);
+});
+
+test('el informe deja de estar pendiente al cerrarlo, aunque resumenTiempo siga en memoria', () => {
+  assert.equal(informePendiente({ resumenTiempo, resumenOffline }), true);
+  assert.equal(informePendiente({ resumenTiempo, resumenOffline: null }), false);
+  assert.equal(informePendiente({ resumenTiempo: { segundos: 50 }, resumenOffline: { segundosAusente: 50 } }), false);
 });
 
 test('formatea el tiempo ausente', () => {

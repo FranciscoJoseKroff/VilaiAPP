@@ -42,7 +42,7 @@ function firmaEdificio(edificio, indice) {
 // «Sensación de juego»: resortes con un poco de rebote (vuelven a 1 pasando un poco de largo).
 const RESORTE_POP = { damping: 9, stiffness: 260 };
 
-function SpriteAldeano({ aldeano, indice, ahora, seleccionado, animarEntrada, reducido }) {
+function SpriteAldeano({ aldeano, indice, ahora, seleccionado, animarEntrada, reducido, seguido }) {
   // Pop al llegar (solo si aparece con la escena ya abierta) y anillo de selección que «salta».
   const pop = useSharedValue(animarEntrada && !reducido ? 0 : 1);
   const radioAnillo = useSharedValue(12);
@@ -98,7 +98,24 @@ function SpriteAldeano({ aldeano, indice, ahora, seleccionado, animarEntrada, re
       )}
       {cargaVisible ? <Rect x={2} y={-8} width={8} height={5} color="#9b6738" /> : null}
       {aldeano.emote ? <Emote tipo={aldeano.emote} /> : null}
+      {seguido ? <Estrella /> : null}
       </Group>
+    </Group>
+  );
+}
+
+// Marca de la persona que se sigue, entre la cabeza y el globo de emoción. El borde oscuro es lo que se
+// distingue sobre el pasto: el oro solo no contrasta.
+function Estrella() {
+  return (
+    <Group>
+      <Rect x={4} y={-17} width={4} height={3} color={theme.colors.troncoOscuro} />
+      <Rect x={2} y={-15} width={8} height={4} color={theme.colors.troncoOscuro} />
+      <Rect x={3} y={-12} width={6} height={3} color={theme.colors.troncoOscuro} />
+      <Rect x={5} y={-16} width={2} height={5} color={theme.colors.oro} />
+      <Rect x={3} y={-14} width={6} height={2} color={theme.colors.oro} />
+      <Rect x={4} y={-12} width={1} height={2} color={theme.colors.oro} />
+      <Rect x={7} y={-12} width={1} height={2} color={theme.colors.oro} />
     </Group>
   );
 }
@@ -318,6 +335,8 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
     aldeanosStore.getState,
   );
   const aldeanosEscena = aldeanos.slice(0, 30);
+  const favorito = aldea?.favorito;
+  const esSeguido = (aldeano) => Boolean(favorito) && aldeano.linajeId === favorito;
   const edificios = useMemo(() => (aldea?.edificios || []).filter((edificio) => edificio?.tipoId), [aldea?.edificios]);
   // Semilla del trazado y del paisaje: cada aldea tiene su propio pueblo (src/simulacion/trazado.js).
   const semilla = useMemo(() => semillaDe(String(aldea?._id ?? aldea?.id ?? 'aldea')), [aldea?._id, aldea?.id]);
@@ -626,7 +645,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
           <PaisajeAldea estacion={estacionPaisaje} semilla={semilla} nivel={nivel} />
           {edificios.map((edificio, indice) => <Edificio key={firmaEdificio(edificio, indice)} edificio={edificio} indice={indice} semilla={semilla} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} hojaPolvo={hojas.polvo} />)}
           {viviendas.map((vivienda) => <Vivienda key={vivienda.id} vivienda={vivienda} semilla={semilla} />)}
-          {aldeanosEscena.map((aldeano, indice) => <SpriteAldeano key={String(aldeano.id || indice)} aldeano={aldeano} indice={indice} ahora={ahora} seleccionado={String(aldeano.id) === seleccionId} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} />)}
+          {aldeanosEscena.map((aldeano, indice) => <SpriteAldeano key={String(aldeano.id || indice)} aldeano={aldeano} indice={indice} ahora={ahora} seleccionado={String(aldeano.id) === seleccionId} animarEntrada={escenaLista} reducido={!perfilGrafico.animacionEscena} seguido={esSeguido(aldeano)} />)}
           {conMariposas ? mariposas.map((m, i) => <SpriteEfecto key={`mariposa-${i}`} id="mariposa" imagen={hojas.mariposa} x={m.x} y={m.y} progreso={vueloMariposas} desfase={m.desfase} />) : null}
           <SpriteEfecto id="destello" imagen={hojas.destello} x={destelloX} y={destelloY} progreso={destelloProgreso} />
           {particulas && !ahorroBateria && estacion === 'invierno' && perfilGrafico.coposNieve > 0
@@ -654,7 +673,7 @@ function PixelVillageComponent({ aldea, estacion = 'primavera', ahorroBateria = 
           <Pressable
             key={`tocar-${aldeano.id || indice}`}
             accessibilityRole="button"
-            accessibilityLabel={`Seleccionar a ${aldeano.nombre || 'aldeano'}`}
+            accessibilityLabel={`Seleccionar a ${aldeano.nombre || 'aldeano'}${esSeguido(aldeano) ? ', la persona que sigues' : ''}`}
             onPress={() => onSeleccionarAldeano?.(aldeano)}
             style={[styles.aldeanoTactil, { left: punto.x - 22, top: punto.y - 22 }]}
           />

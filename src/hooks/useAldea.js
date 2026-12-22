@@ -14,7 +14,8 @@ import { anotarLibro } from '../game/libro';
 import { incrementarContador } from '../game/estadisticas.js';
 import { aplicarLogros } from '../game/logros.js';
 import { estacionEn, semillaDe, aleatorio } from '../game/tiempo';
-import { nombreLibre } from '../game/cicloVida';
+import { asegurarAldeaVida } from '../game/cicloVida';
+import { crearLlegada } from '../game/llegada';
 import { crearAldeanoVida, profesionDeTrabajo, sincronizarAldeanoConVida } from '../simulacion/mundo';
 import { aldeanosStore } from '../simulacion/villagerStore';
 import { simularAldeanos } from '../simulacion/simularAldeanos';
@@ -276,22 +277,10 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       if (aldeanos.length < estado.poblacionMaxima && recursos.comida >= umbralPoblacion) {
         recursos.comida = Math.round((recursos.comida - umbralPoblacion) * 10) / 10;
         umbralPoblacion = Math.round(umbralPoblacion * factorCrecimiento * 10) / 10;
-        const semilla = semillaDe(String(estado._id ?? estado.id ?? 'aldea'));
-        const numeroLlegada = aldeanos.length;
-        // Sin repetir el nombre de alguien vivo (antes podían quedar dos «Lucas» iguales).
-        const nombreNuevo = nombreLibre(aleatorio(semilla, `nombre:${numeroLlegada}`), aldeanos.map((aldeano) => aldeano.nombre));
-        const rasgos = Object.keys(catalogoRef.current?.rasgosAldeano || { polivalente: {} });
-        aldeanos = [...aldeanos, {
-          nombre: nombreNuevo,
-          x: 400,
-          y: 300,
-          trabajo: 'libre',
-          modoTrabajo: 'automatico',
-          rasgo: rasgos[Math.floor(aleatorio(semilla, `rasgo:${numeroLlegada}`) * rasgos.length)],
-          estado: 'buscando_arbol',
-          pensamientoActual: '¡Recién llegado!',
-          objetivoEdificioId: null,
-        }];
+        const llegada = crearLlegada({ ...simulado, aldeanos }, Object.keys(catalogoRef.current?.rasgosAldeano || { polivalente: {} }));
+        const nombreNuevo = llegada.nombre;
+        // Completa sus datos (edad, padres, carácter) ya: la pantalla se dibuja antes del próximo tick.
+        aldeanos = asegurarAldeaVida({ ...simulado, aldeanos: [...aldeanos, llegada] }).aldeanos;
         const entradaLlegada = {
           anio: Number(simulado.ciclo?.dia || 1),
           tipo: 'aldeano',

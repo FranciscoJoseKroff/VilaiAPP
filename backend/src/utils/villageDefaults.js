@@ -275,11 +275,16 @@ function limpiarEncargos(recibido) {
 // Oficios que puede pedir el pregón. Sin guardia: solo se ofrece con Guardia comunal y en invierno.
 const OFICIOS_PREGON = ['lenador', 'agricultor', 'minero'];
 const MAX_METAS_RECLAMADAS = 50;
+const MAX_FAVORITO = 80;
 
 // Campos que manda la app y se limpian en vez de rechazar el guardado. Un campo ausente sigue ausente, para
 // que una app antigua no borre lo guardado. Las metas no se unen con las guardadas: viajan con su premio.
 function limpiarCamposJugador(datos) {
   if (datos.pregon !== undefined && !OFICIOS_PREGON.includes(datos.pregon)) datos.pregon = null;
+  if (datos.favorito !== undefined) {
+    const valido = typeof datos.favorito === 'string' && datos.favorito && datos.favorito.length <= MAX_FAVORITO;
+    if (!valido) datos.favorito = null;
+  }
   if (Array.isArray(datos.metasReclamadas)) {
     const ids = datos.metasReclamadas.filter((id) => typeof id === 'string' && id && id.length <= 60);
     datos.metasReclamadas = [...new Set(ids)].slice(0, MAX_METAS_RECLAMADAS);
@@ -375,6 +380,7 @@ function crearAldeaPorDefecto(usuarioId) {
     libro: [],
     encargos: { anio: 0, hechos: [] },
     pregon: null,
+    favorito: null,
     metasReclamadas: [],
     ultimoGuardado: new Date(),
   };
@@ -396,6 +402,7 @@ module.exports = {
   limpiarEncargos,
   OFICIOS_PREGON,
   MAX_METAS_RECLAMADAS,
+  MAX_FAVORITO,
   limpiarCamposJugador,
   SEGUNDOS_DIA,
   SEGUNDOS_NOCHE,

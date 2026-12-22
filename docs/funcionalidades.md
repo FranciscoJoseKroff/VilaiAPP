@@ -52,12 +52,19 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 ### Ciclo de vida, linaje y biografía
 - Etapas niño (hasta los 6 años), adulto y anciano (desde los 50); esperanza de vida de 62 a 82 años.
 - **Nacimientos** (25 % de probabilidad al año, deterministas) y **muertes**; los niños consumen comida. Se guardan los últimos 200 difuntos (`cicloVida.js`).
+- **Parejas (`parejaDe`, `PAREJA` en `cicloVida.js`):** los hijos son de dos personas de 18 a 49 años, con 15 años de diferencia como máximo y que no sean padre o madre e hijo, ni hermanos. La pareja es estable y no se guarda: es con quien se tuvo el último hijo; quien enviuda queda libre. Si tocaba un nacimiento y nadie es compatible, llega un forastero. Se ve en la ficha («Pareja») y en la crónica («Nació Tarsén en la familia de Belmira y Odalio»). Tíos con sobrinos y primos sí se permiten.
+- **Quien llega con la app abierta** recibe un id con su año (`llegada-12-4`) y un nombre que no repite el de nadie vivo ni de quien murió en los últimos 5 años (`src/game/llegada.js`).
 - **Nombres generados por sílabas** (skill *procedural-gen*; `src/game/nombres.js`, igual en `backend/src/utils/nombres.js`): suenan a aldea medieval («Belmira», «Tarsén»), con reglas para que se puedan pronunciar y un filtro de groserías. Un aldeano nuevo no repite el nombre de alguien vivo ni de quien murió en los últimos 5 años (`nombreLibre`). Los aldeanos que ya existían conservan su nombre. La paridad front/servidor se prueba en `cicloVida.test.js`.
 - **Nombre de la aldea y de sus lugares** (la laguna y el bosque), calculados desde la semilla de la aldea al mostrarlos, sin guardarse: aparecen en el título de la crónica y en sus relatos.
 - **Crónica de los aldeanos** en la pestaña Aldeanos: llegadas, nacimientos, muertes y cambios de etapa, con su año.
 - **Relatos con gramática** (`src/game/relatos.js`): al mostrar la crónica, cada entrada se adorna con plantillas que se combinan («Una mañana de niebla, llegó Belmira. Le ofrecieron pan y un techo.»). Es determinista y sin LLM; el texto guardado no cambia (la biografía y el servidor dependen de él).
 - **Linaje:** árbol familiar con padres, hijos y fallecidos (pantalla `src/app/linaje.js`).
 - **Biografía:** texto generado sin azar ni LLM a partir de sus datos, su especialidad, su carácter (y de qué padre lo heredó), su familia y la crónica (`src/game/biografia.js`). Cierra con un retrato hecho con la gramática, según su oficio y su carácter («Cuentan en Valdomar que vigila el camino desde antes del alba…»).
+
+### Hoy en la aldea y tu familia
+- **«Hoy en la aldea»**, arriba de la pestaña Aldeanos: cada año presenta a una persona y su motivo, entre 12 posibles (alcanzó el grado de Maestro, nació su primer bebé, está de luto, nadie más sabe ese oficio, es la persona de más edad…). Se calcula, no se guarda; al tocarla se abre su ficha. Aparece desde 3 personas (`src/game/personaDelAnio.js`, `HoyEnLaAldea.js`).
+- **Seguir a una familia (`aldea.favorito`):** el botón «Seguir a su familia» de las dos fichas marca a una persona, una a la vez. Lleva una estrella en la lista y en la escena, y el panel la muestra como «Tu familia». Al morir, el relevo es automático: descendientes y, si no hay, hermanos o sobrinos; en la misma generación, la persona mayor. Lo cuenta un aviso o «Mientras no estabas». Si no queda nadie, el panel lo dice hasta tocar «Entendido». En el recorrido de visitante no aparece (`relevoDe` en `herederos.js`, `SeguirFamilia.js`, `seguirFamilia` en `GameContext.js`).
+- Inspirado en cómo la gente se encariña con sus personajes en WorldBox; solo la mecánica, sin sus nombres, textos ni arte.
 
 ### Ficha del aldeano
 - Dos fichas: la de la **escena** (al tocar un aldeano en el mapa: «Ahora mismo», hambre, energía y ánimo, oficio, bendecir por 10 de oro, biografía, familia y últimas acciones) y la de la **pestaña Aldeanos** («Por qué lo hizo», carácter, historia, familia y asignar oficio). Las dos tienen botón ✕ y se cierran con Escape en la web (`VillagerBottomSheet.js`, `src/app/(tabs)/aldeanos.js`).
@@ -172,6 +179,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - Las 8 mejoras de `mejoras.txt` están aplicadas; el enlace de verificación de correo falta probarlo con un correo real.
 - Árbol de investigación **T4 a T8** (tiempo de investigación, doctrinas, refundar colonia) y la idea **E2** (voz de los aldeanos con LLM).
 - Una partida antigua que se abra primero en un teléfono nuevo puede cobrar sus metas una última vez.
+- Con las casas llenas no nacen niños, así que muchas familias seguidas en los primeros años se terminan.
 - Probar en un teléfono real la vuelta de segundo plano y el recorrido de visitante.
 - Si al volver el servidor tarda más de 15 s en responder, el tiempo se acredita igual, pero puede no salir el informe «Mientras no estabas».
 - En la web, abrir sin red una pestaña que aún no se ha visitado muestra un error y deja de guardar hasta pulsar «Reintentar».

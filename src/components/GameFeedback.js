@@ -12,8 +12,8 @@ import { estacionEn } from '../game/tiempo';
 import { cantidad } from '../game/format';
 import { useSonido } from '../servicios/sonidos';
 import { EventoModal, ICONOS_EVENTO, TITULOS_EVENTO } from './EventoModal';
-import { armarInformeAusencia } from '../game/informeAusencia';
-import { fraseConocidos, frasePersona } from '../game/herederos';
+import { armarInformeAusencia, informePendiente } from '../game/informeAusencia';
+import { avisoRelevo, fraseConocidos, frasePersona } from '../game/herederos';
 import { nombreDeAldea } from '../game/nombres';
 import { semillaAldea } from '../game/relatos';
 import { VueloRecurso } from './VueloRecurso';
@@ -194,6 +194,22 @@ export function GameFeedback({ enPausa = false }) {
     return () => clearTimeout(temporizador);
   }, [aldeaRef, resumenOffline, resumenTiempo]);
 
+  // La persona que se sigue solo puede morir al cambiar de año. Con un informe pendiente lo cuenta el informe, y
+  // ahí el relevo se guarda recién cuando se ve: si la app se cierra antes, no se pierde.
+  const { relevarFavorito } = game;
+  const favorito = game.aldea?.favorito;
+  const anioActual = game.aldea?.ciclo?.dia;
+  const esperaInforme = informePendiente({ resumenTiempo, resumenOffline });
+  useEffect(() => {
+    if (informeVisible) relevarFavorito();
+  }, [informeVisible, relevarFavorito]);
+  // Lo que pase con el informe abierto se avisa al cerrarlo.
+  useEffect(() => {
+    if (!favorito || esperaInforme) return;
+    const relevo = relevarFavorito();
+    if (relevo) toast.showToast(avisoRelevo(relevo), 'info');
+  }, [favorito, anioActual, esperaInforme, relevarFavorito, toast]);
+
   const cerrarInforme = () => {
     setOfflineVisible(false);
     setVuelo({ ...resumenOffline?.recursosGenerados });
@@ -304,6 +320,15 @@ function SeccionInforme({ titulo, children }) {
   );
 }
 
+function EnlacePersona({ persona, texto, onAbrir }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityHint="Abre su ficha en la aldea" style={styles.informeEnlace} onPress={() => onAbrir(persona)}>
+      <Text style={styles.informeEnlaceTexto}>{texto}</Text>
+      <AppIcon name="chevron-right" size={22} color={theme.colors.acento} />
+    </Pressable>
+  );
+}
+
 function LineaInforme({ icono, color = theme.colors.acento, children }) {
   return (
     <View style={styles.informeLinea}>
@@ -328,9 +353,10 @@ function OfflineModal({ visible, informe, catalogo, onCerrar }) {
   const [expandido, setExpandido] = useState(false);
   useEscapeWeb(visible, onCerrar);
   if (!informe) return null;
-  const { conocidos } = informe;
+  const { conocidos, familia } = informe;
   const decision = decisionAlVolver(informe);
   const irA = (ruta) => { onCerrar(); router.navigate(ruta); };
+  const verPersona = (persona) => irA({ pathname: '/', params: { villager: String(persona._id || persona.id) } });
   return (
     <Modal visible={visible} animationType={reducido ? 'none' : 'fade'} onRequestClose={onCerrar}>
       <View style={[styles.informe, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
@@ -340,21 +366,21 @@ function OfflineModal({ visible, informe, catalogo, onCerrar }) {
             {informe.tiempo} fuera · {informe.anios ? `${cantidad(informe.anios, 'año', 'años')} en ${informe.nombreAldea}` : 'mismo año'}
           </Text>
 
+          {familia ? (
+            <SeccionInforme titulo={familia.titulo}>
+              <Text style={styles.informeFrase}>{familia.texto}</Text>
+              {familia.enlace ? <EnlacePersona {...familia.enlace} onAbrir={verPersona} /> : null}
+            </SeccionInforme>
+          ) : null}
+
           {conocidos.total ? (
             <SeccionInforme titulo="Quienes conocías">
               <Text style={styles.informeFrase}>{fraseConocidos(conocidos)}</Text>
               {/* Si no quedó familia de nadie, basta la frase: tres finales iguales no cuentan nada. */}
               {conocidos.nuevo ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityHint="Abre su ficha en la aldea"
-                  style={styles.informeEnlace}
-                  onPress={() => irA({ pathname: '/', params: { villager: String(conocidos.nuevo._id || conocidos.nuevo.id) } })}
-                >
-                  <Text style={styles.informeEnlaceTexto}>Conoce a {conocidos.nuevo.nombre}, {cantidad(conocidos.nuevo.edadAnios, 'año', 'años')}.</Text>
-                  <AppIcon name="chevron-right" size={22} color={theme.colors.acento} />
-                </Pressable>
-              ) : conocidos.fallecidos.slice(0, 3).map((persona) => (
+                // La sección de la familia ya presenta a alguien: no se presenta a dos.
+                familia?.enlace ? null : <EnlacePersona persona={conocidos.nuevo} texto={`Conoce a ${conocidos.nuevo.nombre}, ${cantidad(conocidos.nuevo.edadAnios, 'año', 'años')}.`} onAbrir={verPersona} />
+              ) : conocidos.fallecidos.filter((persona) => persona.linajeId !== familia?.linajeId).slice(0, 3).map((persona) => (
                 <LineaInforme key={persona.linajeId} icono={persona.herederos.length ? 'account-group' : 'family-tree'}>{frasePersona(persona)}</LineaInforme>
               ))}
               {informe.evento && informe.aldeaLlena ? <LineaInforme icono="home-plus">{SIN_CUPO}</LineaInforme> : null}

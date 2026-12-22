@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { theme } from '../../theme';
 import { familiaDe } from '../game/linaje';
+import { parejaDe } from '../game/cicloVida';
 import PixelButton from './pixel/PixelButton';
 
 function nombreConEstado(persona) {
@@ -12,6 +13,7 @@ function nombreConEstado(persona) {
 export function FamiliaAldeano({ aldea, aldeano, onVerLinaje }) {
   if (!aldeano) return null;
   const { padres, hijos } = familiaDe(aldea, aldeano);
+  const pareja = parejaDe(aldea.aldeanos, aldeano);
   return (
     <View style={styles.box}>
       <Text accessibilityRole="header" style={styles.title}>Familia</Text>
@@ -19,6 +21,7 @@ export function FamiliaAldeano({ aldea, aldeano, onVerLinaje }) {
         <Text style={styles.label}>Padres: </Text>
         {padres.length ? padres.map(nombreConEstado).join(' y ') : 'llegó a la aldea sin familia (fundador de su rama)'}
       </Text>
+      {pareja ? <Text style={styles.line}><Text style={styles.label}>Pareja: </Text>{pareja.nombre}</Text> : null}
       <Text style={styles.line}>
         <Text style={styles.label}>Hijos: </Text>
         {hijos.length ? hijos.map(nombreConEstado).join(', ') : 'todavía ninguno'}

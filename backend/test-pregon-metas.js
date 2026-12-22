@@ -1,4 +1,4 @@
-// Pregón, metas reclamadas y aldeas mezcladas entre teléfonos, con los controladores reales y MongoDB en memoria.
+// Pregón, metas reclamadas, familia que se sigue y aldeas mezcladas entre teléfonos, con los controladores reales y MongoDB en memoria.
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const mongoose = require('mongoose');
@@ -102,6 +102,40 @@ test('los valores inválidos se limpian sin rechazar, al guardar y al importar',
   await assert.rejects(invalida({ metasReclamadas: muchas.filter((id) => typeof id === 'string') }), /demasiadas metas/);
 });
 
+test('la familia que se sigue se guarda, se lee y se limpia sin impedir el guardado', async () => {
+  const usuario = await crear();
+  const { aldea } = await abrir(usuario);
+  assert.equal(aldea.favorito, null);
+  // La llegada con la app abierta conserva su id, que es el que se sigue.
+  const llegada = { ...aldea.aldeanos[0], _id: undefined, nombre: 'Ana', linajeId: 'llegada-1-1' };
+  assert.equal((await llamar(guardarAldea, usuario, { ...aldea, aldeanos: [...aldea.aldeanos, llegada], favorito: 'llegada-1-1' })).status, 200);
+  const leida = (await abrir(usuario)).aldea;
+  assert.equal(leida.favorito, 'llegada-1-1');
+  assert.equal(leida.aldeanos[1].linajeId, 'llegada-1-1');
+  // Una app antigua no lo envía y no lo borra.
+  const { favorito, ...vieja } = leida;
+  assert.equal((await llamar(guardarAldea, usuario, vieja)).status, 200);
+  assert.equal((await enBase(usuario)).favorito, 'llegada-1-1');
+  assert.equal((await llamar(guardarAldea, usuario, { ...leida, favorito: 'x'.repeat(80) })).status, 200);
+  assert.equal((await enBase(usuario)).favorito.length, 80);
+  for (const invalido of [7, '', 'x'.repeat(81), {}, ['a'], null]) {
+    await Aldea.updateOne({ usuario }, { favorito: 'a' });
+    assert.equal((await llamar(guardarAldea, usuario, { ...leida, favorito: invalido })).status, 200);
+    assert.equal((await enBase(usuario)).favorito, null, JSON.stringify(invalido));
+  }
+  await llamar(importarAldea, usuario, { aldea: { ...leida, favorito: 9 } });
+  assert.equal((await enBase(usuario)).favorito, null);
+  await llamar(importarAldea, usuario, { aldea: leida });
+  assert.equal((await enBase(usuario)).favorito, 'llegada-1-1', 'viaja con la partida');
+  await assert.rejects(new Aldea({ ...crearAldeaPorDefecto(usuario), favorito: 'x'.repeat(81) }).validate(), /favorito/);
+});
+
+test('una ausencia de 8 h no cambia a quién se sigue', async () => {
+  const usuario = await crear({ favorito: 'a', ultimoGuardado: new Date(Date.now() - 8 * 3600 * 1000) });
+  assert.equal((await abrir(usuario)).aldea.favorito, 'a');
+  assert.equal((await enBase(usuario)).favorito, 'a');
+});
+
 test('dos teléfonos: el escenario y la aldea real no se pisan (409 en ambos sentidos)', async () => {
   const usuario = await crear({ ciclo: { segundos: 0, dia: 40 }, anclaAntiTrampas: { cicloDia: 40, inicio: new Date() } });
   let real = (await abrir(usuario)).aldea;
@@ -171,8 +205,8 @@ test('abrir la app mientras otro teléfono vuelve a la aldea real no la pisa', a
   assert.equal(body.tieneRespaldo, false);
 });
 
-test('tras 3 escenarios seguidos la aldea real vuelve igual, con sus metas y su pregón', async () => {
-  const usuario = await crear({ pregon: 'agricultor', metasReclamadas: ['cadena-pan'], recursos: { madera: 77 } });
+test('tras 3 escenarios seguidos la aldea real vuelve igual, con sus metas, su pregón y su familia', async () => {
+  const usuario = await crear({ pregon: 'agricultor', favorito: 'a', metasReclamadas: ['cadena-pan'], recursos: { madera: 77 } });
   await abrir(usuario);
   const comparable = async () => {
     const { ultimoGuardado, anclaAntiTrampas, createdAt, updatedAt, __v, ...resto } = await enBase(usuario);
@@ -185,7 +219,8 @@ test('tras 3 escenarios seguidos la aldea real vuelve igual, con sus metas y su 
     // Cada visitante empieza limpio, aunque el anterior haya cobrado metas y elegido un pregón.
     assert.deepEqual(body.aldea.metasReclamadas, []);
     assert.equal(body.aldea.pregon, null);
-    assert.equal((await llamar(guardarAldea, usuario, { ...body.aldea, pregon: 'minero', metasReclamadas: ['x'] })).status, 200);
+    assert.equal(body.aldea.favorito, null);
+    assert.equal((await llamar(guardarAldea, usuario, { ...body.aldea, pregon: 'minero', favorito: 'otra', metasReclamadas: ['x'] })).status, 200);
   }
   assert.equal((await abrir(usuario)).tieneRespaldo, true);
   assert.equal((await llamar(restaurarAldea, usuario)).status, 200);
