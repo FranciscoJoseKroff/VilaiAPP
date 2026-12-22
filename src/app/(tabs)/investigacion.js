@@ -129,7 +129,7 @@ function NodoEnRama({ nodo, aldea, sugerido, seleccionado, pulso, onSelect }) {
       return Boolean(edificio && Number(edificio.nivel || 1) >= requisito.nivel);
     });
   const completado = estaCompleto(nodo, aldea);
-  const efectoTexto = efectoDescripcion(nodo, completado ? nivel : nivel + 1);
+  const efectoTexto = efectoDescripcion(nodo, Math.min(completado ? nivel : nivel + 1, nodo.maxNivel ?? Infinity));
   const estado = completado
     ? 'complete'
     : !requisitosOk
@@ -138,11 +138,11 @@ function NodoEnRama({ nodo, aldea, sugerido, seleccionado, pulso, onSelect }) {
         ? sugerido ? 'reachable' : 'available'
         : 'noResources';
   const costo = costoDe(nodo, nivel);
-  const costoTexto = [
+  const costoTexto = completado ? '' : [
     formatearCosto(costo.recursos),
     costo.reliquias > 0 ? cantidad(costo.reliquias, 'reliquia', 'reliquias') : '',
   ].filter(Boolean).join(' · ') || 'sin costo';
-  const nivelTexto = nodo.maxNivel == null ? `Nivel ${nivel}` : `Nivel ${nivel}/${nodo.maxNivel}`;
+  const nivelTexto = completado ? 'MÁX' : nodo.maxNivel == null ? `Nivel ${nivel}` : `Nivel ${nivel}/${nodo.maxNivel}`;
 
   return (
     <NodoInvestigacion

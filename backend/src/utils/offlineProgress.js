@@ -56,6 +56,8 @@ function aplicarProgresoInactivo(aldea) {
     aldeanos: (aldea.aldeanos || []).map(aObjeto),
     difuntos: (aldea.difuntos || []).map(aObjeto),
     recuerdos: (aldea.recuerdos || []).map(aObjeto),
+    // Lo lee la IA (cerebro.js): sin copiarlo, la ausencia lo ignoraría sin avisar.
+    pregon: aldea.pregon,
     edificios: (aldea.edificios || []).map(aObjeto),
     investigaciones: aObjeto(aldea.investigaciones),
     tecnologias: aObjeto(aldea.tecnologias),

@@ -79,5 +79,20 @@ const premioLogros = cambioDeEdad.logros.reduce((total, desbloqueado) => (
 assert.equal(cambioDeEdad.legado.reliquias, reliquiasAntes + 1 + premioLogros);
 assert(cambioDeEdad.cronica.some((entrada) => entrada.tipo === 'reliquia'));
 
-console.log('OK: los tres escenarios validan el esquema y simulan 5 minutos.');
+const recorrido = ESCENARIOS.recorrido(usuarioId);
+assert.equal(recorrido.ciclo.segundos, 40);
+assert.deepEqual(recorrido.metasReclamadas, []);
+assert(recorrido.aldeanos.some((aldeano) => aldeano.trabajo !== 'libre'), 'empiezan con oficio');
+const logrosAlEmpezar = recorrido.logros.length;
+assert.equal(logrosAlEmpezar, 5);
+let segundoDelEvento = null;
+for (let segundo = 1; segundo <= 140; segundo += 1) {
+  simularSegundo(recorrido, 1);
+  if (segundoDelEvento == null && recorrido.eventoNocturno.tipo) segundoDelEvento = segundo;
+}
+assert.equal(segundoDelEvento, 80);
+assert.equal(recorrido.ciclo.dia, 26);
+assert.equal(recorrido.logros.length, logrosAlEmpezar, 'el año nuevo no suelta logros de golpe');
+
+console.log('OK: los cuatro escenarios validan el esquema y simulan 5 minutos.');
 console.log('OK: cambio-de-edad transiciona y entrega una reliquia tras 10 segundos.');

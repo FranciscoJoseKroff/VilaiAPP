@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const caracterBack = require('../../backend/src/utils/caracter.js');
 const { obtenerCatalogo } = require('../../backend/src/controllers/catalogController.js');
 
-const EFECTOS_VALIDOS = ['bonoTodos', 'bonoTrabajo', 'multSaturacion', 'multInercia', 'multVariedad'];
+const EFECTOS_VALIDOS = ['bonoTodos', 'bonoTrabajo', 'multSaturacion', 'multInercia', 'multVariedad', 'multPregon'];
 const OFICIOS = ['lenador', 'agricultor', 'minero', 'guardia'];
 
 test('el catálogo tiene 6 rasgos con nombre, descripción y efectos de tipos cerrados', () => {

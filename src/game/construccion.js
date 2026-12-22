@@ -1,4 +1,5 @@
 import { puedePagar } from './simulation.js';
+import { nivelTope } from './antesYDespues.js';
 
 const NOMBRES_TECNOLOGIAS = { planosAntiguos: 'Planos antiguos', metalurgia: 'Metalurgia' };
 const NOMBRES_EDIFICIOS = { centroInvestigacion: 'Centro de Investigación' };
@@ -22,10 +23,10 @@ export function datosConstruccion(aldea, catalogo, costosMejora = {}) {
       ? `Requiere ${NOMBRES_EDIFICIOS[bloqueoEdificio.tipoId] || bloqueoEdificio.tipoId} nivel ${bloqueoEdificio.nivel}.`
       : '');
     const bloqueado = Boolean(bloqueo);
-    const maximo = Boolean(existente && info.maxNivel != null && existente.nivel >= info.maxNivel);
+    const maximo = Boolean(existente && existente.nivel >= nivelTope(info));
     const precio = costosMejora[id];
     const loading = Boolean(existente && !maximo && !precio?.error && (!precio || precio.nivel !== existente.nivel));
-    const costo = existente ? (precio?.nivel === existente.nivel ? precio.costo : null) : info.costoBase;
+    const costo = maximo ? null : existente ? (precio?.nivel === existente.nivel ? precio.costo : null) : info.costoBase;
     const puede = Boolean(costo && puedePagar(recursos, costo));
     const faltante = costo ? Object.entries(costo).reduce((total, [recurso, cantidad]) => total + Math.max(0, cantidad - (recursos[recurso] || 0)), 0) : Infinity;
     return { id, info, existente, bloqueado, bloqueo, maximo, loading, costo, puede, faltante };

@@ -408,3 +408,15 @@ test('experiencia por oficio: un maestro produce un 20 % más que un aprendiz', 
   assert.equal(recursosDe(undefined), 1);
   assert.ok(Math.abs(recursosDe({ lenador: 18 }) - 1.2) < 1e-9);
 });
+
+// Regresión: los forasteros del primer año ocupaban el cupo de una casa construida antes.
+test('una casa aporta el mismo cupo si se construye antes o después del primer año, igual en front y back', () => {
+  const casa = { tipoId: 'casa', nivel: 2, contribucionPoblacion: 2 };
+  const aldea = (cambios) => ({ _id: 'cupo', ciclo: { dia: 1 }, recursos: { comida: 0 }, aldeanos: [{ _id: 'a', nombre: 'A', edadAnios: 20, esperanza: 80 }], edificios: [], poblacionMaxima: 1, ...cambios });
+  const antes = avanzarAnioVida(aldea({ edificios: [casa], poblacionMaxima: 3 }));
+  const sinCasa = avanzarAnioVida(aldea());
+  assert.equal(sinCasa.poblacionMaxima, 3);
+  assert.equal(antes.poblacionMaxima, sinCasa.poblacionMaxima + casa.contribucionPoblacion);
+  assert.equal(avanzarAnioVida(aldea({ poblacionMaxima: 12 })).poblacionMaxima, 12, 'nunca baja');
+  assert.deepEqual(antes, cicloVidaBackend.avanzarAnioVida(aldea({ edificios: [casa], poblacionMaxima: 3 })));
+});

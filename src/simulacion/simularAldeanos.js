@@ -84,7 +84,7 @@ export function simularAldeanos(store, mundo, deltaSegundos = 0.1) {
     const puesto = clavePuesto == null ? 0 : (puestosOcupados[clavePuesto] = (puestosOcupados[clavePuesto] ?? -1) + 1);
     const trabajo = puestoDeTrabajo(objetivo, puesto, mundo.semilla);
     if (aldeano.accion === 'comer' && mundo.recursos?.comida > 0) {
-      mundo.recursos.comida = Math.max(0, mundo.recursos.comida - 0.05 * deltaSegundos);
+      // Solo animación, como llevar_recurso: `mundo.recursos` son los recursos reales de la aldea.
       aldeano.necesidades.hambre = Math.max(0, aldeano.necesidades.hambre - 5 * deltaSegundos);
       aldeano.necesidades.animo = Math.min(100, aldeano.necesidades.animo + 0.4 * deltaSegundos);
     } else if (aldeano.accion === 'descansar') {

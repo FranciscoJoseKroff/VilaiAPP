@@ -23,7 +23,9 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - Construcción y mejora por niveles con costo creciente (`GET /api/catalogo/:tipo/mejora/:nivel`), tarjetas con chips de costo e insignia en la pestaña cuando algo se puede construir (`src/game/construccion.js`, `BuildingCard.js`, `CostChips.js`).
 - **Cuánto falta para pagar algo:** las tarjetas, las reparaciones y la meta destacada dicen «Falta ~2 min (madera)», o por qué no sirve esperar: no cabe en el almacén (y qué ampliar), se gasta más de lo que llega o no se produce. Usa el ritmo de ahora, por eso lleva «~» (`src/game/estimacion.js`).
 - **Los 13 edificios siempre están en Construir**, en una sola sección cada uno; hay secciones para «Sin precio» y «Nivel máximo» (`seccionesConstruccion`).
-- **Población:** el máximo depende de las casas; llegan aldeanos automáticamente.
+- **Antes y después:** la tarjeta de un edificio y la hoja de una investigación dicen qué cambia con la mejora («Madera: +0,4 → +0,8 por segundo»). Sin nada que ganar, no hay botón (`src/game/antesYDespues.js`).
+- **Topes con sentido:** el Centro de Investigación llega al nivel 2 (`nivelUtil`), Herramientas al 10 y Guardia comunal al 8, porque más niveles cobraban sin dar nada. Lo que alguien ya tenga por encima se conserva.
+- **Población:** el máximo es 3 más los cupos de las casas; llegan aldeanos automáticamente.
 - Las recompensas nunca pasan la capacidad del almacén; se avisa lo que no cupo (`src/game/recompensas.js`).
 - Si un evento daña el granero o el almacén, lo que ya no cabe se pierde antes de guardar (`recortarACapacidad` en `simulation.js`).
 - **Detalle de un recurso:** al tocar un recurso de la barra superior se ven su capacidad, su tasa y el efecto de la estación (`FilaRecursos.js`, `ResourceChip.js`); un recurso lleno se marca en rojo **y con «MÁX»**, para que se entienda sin depender del color; los cambios grandes aparecen como texto flotante (`TextoFlotante.js`).
@@ -33,10 +35,11 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 ### IA de oficios (utilidad)
 - Cada 10 s, un aldeano en modo **automático** puntúa leñador, agricultor, minero y guardia:
-  `puntaje = necesidad / (1 + k·conteo) + especialidad + carácter + experiencia + memoria + recuerdo + contexto + inercia + variedad`. Si el mejor es menor a 0,2, queda libre.
+  `puntaje = necesidad / (1 + k·conteo) + especialidad + carácter + experiencia + memoria + recuerdo + pregón + contexto + inercia + variedad`. Si el mejor es menor a 0,2, queda libre.
 - La especialidad solo empuja a trabajar si hace falta el recurso o si todavía cabe en el almacén (un hortelano no cultiva con el granero lleno), y la investigación puede subir su peso (`iaBonoRasgo`).
 - También se puede fijar el oficio en modo **manual**.
-- Panel **«Por qué lo hizo»** con los factores de la decisión (necesidad, saturación, especialidad, experiencia, memoria, recuerdo, carácter, contexto, inercia y variedad) y un pensamiento sacado de un banco de frases determinista dentro de `cerebro.js`.
+- **Pregón (`aldea.pregon`):** en el panel de metas se pide leña, comida o mina, y rige hasta cambiarlo, también en la ausencia. No da órdenes: suma 0,25 al puntaje, más o menos según el carácter (el sociable y el trabajador hacen más caso; el perezoso, ninguno). Los adultos en automático deciden en el acto y se informa cuántos cambiaron por el pregón. A la mina nadie baja sin pan (`src/game/pregon.js`, `Pregon.js`, `cerebro.js`).
+- Panel **«Por qué lo hizo»** con los factores de la decisión (necesidad, saturación, especialidad, experiencia, memoria, recuerdo, pregón, carácter, contexto, inercia y variedad) y un pensamiento sacado de un banco de frases determinista dentro de `cerebro.js`.
 - La estación y la edad cambian los pesos de la IA (por ejemplo, en invierno sube la guardia).
 
 ### Especialidad y carácter
@@ -104,25 +107,25 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 | Funcionalidad | Detalle | Dónde |
 |---|---|---|
-| Metas | 10 metas (5 principales, 4 secundarias, 1 periódica) con recompensas; la cinta sobre la escena muestra primero la que se puede reclamar. Las ya reclamadas se recuerdan por aldea en el dispositivo | `src/metas/metas.js`, `useMetas.js`, `src/game/metasLogica.js`, `PanelMetas.js`, `CintaMeta.js` |
+| Metas | 12 metas (7 principales, 4 secundarias, 1 periódica) con recompensas; la cinta sobre la escena muestra primero la que se puede reclamar. Las ya reclamadas se guardan en el servidor, dentro de la aldea (`metasReclamadas`) y en el mismo guardado que el premio: ni se cobran dos veces en otro equipo ni se pierde el premio | `src/metas/metas.js`, `useMetas.js`, `src/game/metasLogica.js`, `PanelMetas.js`, `CintaMeta.js` |
 | Encargos del año | Desde el año 2, dos trueques por año elegidos con la semilla (por ejemplo, comida por madera), escalados por el nivel del Aserradero. Sin castigo si se ignoran; no se ofrece uno que pida más de lo que cabe | `src/game/encargos.js`, `EncargosAnio.js`, `ENCARGOS` en `villageDefaults.js` |
 | Libro de la aldea | 22 páginas permanentes en 5 capítulos (edades, inviernos, oficios, gente y obras). Se abre desde la crónica, con un punto cuando hay páginas nuevas. No da recursos. Las edades se recalculan con la semilla | `src/game/libro.js`, `src/app/libro.js`, `LIBRO` en `villageDefaults.js` |
 | Título de la aldea | De «Caserío» a «Aldea de leyenda» según las páginas del libro; se ve en la crónica y en el libro. Se calcula, no se guarda | `tituloAldea` en `src/game/libro.js` |
 | Logros | 12 logros (primer hogar, defensor, forjador, cronista…); algunos dan reliquias | `backend/src/utils/logros.js`, `src/app/logros.js` |
 | Estadísticas | Contadores (eventos defendidos y aceptados, edificios, llegadas, investigaciones) y series por año con gráficos SVG | `src/game/estadisticas.js`, `src/app/estadisticas.js` |
 | Crónica | Registro de lo que pasa en la aldea, en una hoja plegable, con el nombre de la aldea y relatos con gramática | `CronicaSheet.js`, `relatos.js` |
-| Onboarding | Tutorial inicial de 3 pasos, con «Atrás», «Siguiente» y «Saltar» | `OnboardingModal.js` |
+| Primeros pasos | Sin tutorial: las dos primeras metas (primer aserradero y primera casa) enseñan jugando, y la meta destacada lleva a Construir con un botón | `src/metas/metas.js`, `PanelMetas.js` |
 | Celebraciones | Partículas al desbloquear logros o cambiar de edad (respetan «reducir animaciones») | `CelebracionParticulas.js`, `GameFeedback.js` |
 
 ## 7. Jugar sin estar: progreso offline
 
 - **Progreso fuera de línea** calculado por el servidor al abrir la app, con tope de 8 horas (`offlineProgress.js`, `gameSimulation.js`).
 - **También al volver de segundo plano:** si la app estuvo oculta más de 60 s, el servidor acredita ese tiempo y sale el informe. Cada guardado declara los segundos sin acreditar, así ninguno los borra ni se cobran dos veces (`src/game/ausencia.js`, `reconocerAusencia` en `offlineProgress.js`).
-- Informe **«Mientras no estabas»:** años y edades que pasaron, evento pendiente, nacimientos, muertes, recursos y logros (`informeAusencia.js`).
+- Informe **«Mientras no estabas»:** años y edades que pasaron, evento pendiente, nacimientos, muertes, recursos y logros (`informeAusencia.js`). Dice qué fue de los aldeanos que conocías y quiénes son sus herederos, porque en 8 h pasan 160 años (`src/game/herederos.js`).
 - **Avisos locales (Android):** al salir se programan notificaciones para cuando se llene el almacén, llegue el evento del año o se cumplan las 8 h; se cancelan al volver (`pronostico.js`, `notificaciones.js`).
 - **Guardado automático** en la nube con política de guardado y reintentos ante fallos de red (`politicaGuardado.js`, `src/api/reintentos.js`).
 - **Estado del guardado visible:** un ícono de nube en el HUD indica «guardada a las HH:MM», «sin conexión» o «conectando» (heurística 1 de Nielsen) (`HudAldea.js`).
-- Los modales se muestran en orden: tutorial → «Mientras no estabas» → evento del año (`GameFeedback.js`).
+- Los modales se muestran en orden: «Mientras no estabas» → evento del año (`GameFeedback.js`).
 
 ## 8. Social
 
@@ -142,8 +145,9 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 ## 10. Herramientas para presentar y depurar
 
+- **Recorrido de visitante** (Ajustes → «Para presentaciones» → «Iniciar recorrido»): cada persona juega un año, desde la misma aldea, en unos 3 minutos: bienvenida, tres pasos guiados, el evento de invierno y un cierre con lo que hizo. «Siguiente visitante» reinicia todo. Bloquea Ajustes, el chat y el ranking; el autor sale con el engranaje, 5 toques en la versión y «Terminar», y vuelve su aldea real. Con el evento de invierno abierto hay que resolverlo antes de usar el engranaje. Los 5 toques son una barrera, no seguridad (`src/game/recorrido.js`, `Recorrido.js`, escenario `recorrido`).
 - **Escenarios de demostración** (Ajustes → «Para presentaciones», visible solo con el modo demo o mientras hay un escenario cargado): *aldea viva*, *invierno con helada* y *cambio de edad*. Antes de cargar el primero, el servidor guarda la aldea real (colección `respaldos`); **«Volver a mi aldea»** la restaura tal como estaba (`POST /api/aldea/restaurar`). Las aldeas de escenario se marcan como demo y no entran al ranking (`backend/src/utils/escenarios.js`, `models/RespaldoAldea.js`).
-- **Modo de demostración** oculto: se activa tocando 5 veces la versión en Ajustes.
+- **Modo de demostración** oculto: se activa tocando 5 veces la versión en Ajustes. Solo muestra el panel; la aldea se marca como demo al acelerar el tiempo.
 - **Copia de partida:** exportar la aldea como JSON (descarga en la web, portapapeles en el teléfono), sin campos privados ni la ubicación. La opción de importar se quitó de la app; la ruta `POST /api/aldea/importar` sigue en el servidor por la regla de API aditiva (`HerramientasPartida.js`, `copiaPartida.js`).
 - **Panel de diagnóstico:** últimos errores, respuestas de la API, fallos de red y último guardado, copiable como texto (`src/diagnostico/`, `DiagnosticoPanel.js`).
 - **Errores por pantalla:** si una pantalla falla, solo esa muestra «Algo no salió como esperábamos» con «Reintentar»; las pestañas siguen funcionando. Queda una captura global como última red (`ErrorBoundaryGlobal.js`, `export { ErrorPantalla as ErrorBoundary }` en cada ruta).
@@ -152,6 +156,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 - API REST con Express y Mongoose; esquema estricto y migraciones idempotentes para aldeas antiguas (`backend/src/utils/migracion*.js`).
 - **Antitrampas:** el servidor compara el guardado nuevo con el anterior (recursos, capacidad, años, logros y reliquias posibles); rechaza lo imposible o marca la aldea como sospechosa (`antiTrampas.js`).
+- **Dos dispositivos con la misma cuenta:** si uno tiene abierto un escenario y el otro la aldea real, el servidor responde 409 y la app vuelve a pedir la aldea, sin mezclar una con otra. Compara la marca demo y la fecha de creación, que cambia al cargar un escenario y al volver (`villageController.js`).
 - `helmet`, CORS por lista, límites de peticiones (aldea por usuario, rutas públicas, chat, perfil y escenarios) y cuerpo JSON de hasta 1 MB. Los intentos fallidos de acceso se limitan por correo e IP (20 cada 15 min) y por IP (100), para que compañeros en la misma red no se bloqueen entre sí.
 - Secretos solo en variables de entorno; el servidor no arranca sin ellos.
 
@@ -166,8 +171,8 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 
 - Las 8 mejoras de `mejoras.txt` están aplicadas; el enlace de verificación de correo falta probarlo con un correo real.
 - Árbol de investigación **T4 a T8** (tiempo de investigación, doctrinas, refundar colonia) y la idea **E2** (voz de los aldeanos con LLM).
-- Guardar las metas reclamadas en el servidor: hoy viven en el dispositivo, así que en otro equipo se pueden reclamar otra vez, y si una se reclama justo cuando la aldea se resincroniza se puede perder su premio.
-- Probar en un teléfono real la vuelta de segundo plano.
+- Una partida antigua que se abra primero en un teléfono nuevo puede cobrar sus metas una última vez.
+- Probar en un teléfono real la vuelta de segundo plano y el recorrido de visitante.
 - Si al volver el servidor tarda más de 15 s en responder, el tiempo se acredita igual, pero puede no salir el informe «Mientras no estabas».
 - En la web, abrir sin red una pestaña que aún no se ha visitado muestra un error y deja de guardar hasta pulsar «Reintentar».
 - El APK con EAS Build.

@@ -27,7 +27,6 @@ test('registra, inicia sesión, construye y conserva la aldea tras recargar', as
     await registro.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
     await expect(registro.getByText('Tu aldea despierta')).toBeVisible();
     await expect(registro.locator('canvas').first()).toBeVisible();
-    await registro.getByRole('button', { name: 'Saltar' }).click();
 
     sesion = await browser.newPage();
     vigilarPagina(sesion);
@@ -37,7 +36,6 @@ test('registra, inicia sesión, construye y conserva la aldea tras recargar', as
     await sesion.getByRole('button', { name: 'Entrar', exact: true }).click();
     await expect(sesion.getByText('Tu aldea despierta')).toBeVisible();
     await expect(sesion.locator('canvas').first()).toBeVisible();
-    await sesion.getByRole('button', { name: 'Saltar' }).click();
 
     await sesion.getByRole('tab', { name: 'Construir' }).click();
     const construirAserradero = sesion.getByRole('button', { name: 'Construir Aserradero' });

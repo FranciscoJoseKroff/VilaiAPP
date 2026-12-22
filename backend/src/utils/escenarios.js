@@ -2,7 +2,10 @@ const {
   TIPOS_EDIFICIO,
   crearAldeaPorDefecto,
   calcularCapacidades,
+  LOGROS,
 } = require('./villageDefaults');
+const { aplicarLogros } = require('./logros');
+const { actualizarAgentes } = require('./agentBrain');
 const { asegurarAldeaVida } = require('./cicloVida');
 
 const NOMBRES_ALDEANOS = [
@@ -163,10 +166,26 @@ function crearCambioDeEdad(usuarioId) {
   });
 }
 
+// Recorrido de visitante: empieza en verano, a 80 s del evento y a 140 s del año nuevo.
+function crearRecorrido(usuarioId) {
+  const aldea = crearAldeaViva(usuarioId);
+  // Logros ya entregados: si no, el visitante vería cinco de golpe al cambiar el año. Se parte de 0 reliquias
+  // porque uno de ellos regala una; con 2, la de la edad siguiente desbloquearía «Coleccionista».
+  const lista = aplicarLogros({
+    ...aldea,
+    legado: { ...aldea.legado, reliquias: 0 },
+    ciclo: { segundos: 40, dia: 25 },
+  }, LOGROS);
+  // Ya con oficio: si partieran libres, el pregón se llevaría el mérito de la primera decisión de cada uno.
+  actualizarAgentes(lista);
+  return lista;
+}
+
 const ESCENARIOS = Object.freeze({
   'aldea-viva': crearAldeaViva,
   'invierno-helada': crearInviernoHelada,
   'cambio-de-edad': crearCambioDeEdad,
+  recorrido: crearRecorrido,
 });
 
 module.exports = { ESCENARIOS };

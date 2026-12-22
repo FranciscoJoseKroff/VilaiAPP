@@ -13,7 +13,6 @@ test('un 400 de guardado no se confunde con desconexión ni entra en reintentos'
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('diagnostico-e2e-123');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByText('Tu aldea despierta')).toBeVisible();
-  await page.getByRole('button', { name: 'Saltar' }).click();
   await page.route('**/api/aldea', async (route) => {
     if (rechazarGuardados && route.request().method() === 'GET') resincronizaciones += 1;
     if (rechazarGuardados && route.request().method() === 'PUT') {

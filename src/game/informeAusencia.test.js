@@ -40,6 +40,8 @@ test('agrupa la crónica de la ausencia por secciones', () => {
   assert.deepEqual(informe.logros, ['primeraEdad']);
   // Las ganancias menores a 1 no se muestran como "+0".
   assert.deepEqual(informe.recursos.map((r) => r.recurso), ['madera', 'oro']);
+  // Cambio de edad, 1 edad, 1 reliquia, 1 investigación, 1 logro, 3 de población y 1 línea de etapas.
+  assert.equal(informe.hechos, 9);
 });
 
 test('una ausencia corta sin años no muestra el informe', () => {
@@ -66,6 +68,11 @@ test('tolera respuestas antiguas sin resumenTiempo', () => {
   assert.equal(informe.mostrar, true);
   assert.equal(informe.anios, 0);
   assert.deepEqual(informe.poblacion, []);
+});
+
+test('avisa que la aldea está llena solo si no queda un cupo', () => {
+  const llena = (poblacionMaxima) => armarInformeAusencia({ aldea: { aldeanos: [{ _id: 'a' }, { _id: 'b' }], poblacionMaxima } }).aldeaLlena;
+  assert.deepEqual([llena(2), llena(3), armarInformeAusencia().aldeaLlena], [true, false, false]);
 });
 
 test('formatea el tiempo ausente', () => {

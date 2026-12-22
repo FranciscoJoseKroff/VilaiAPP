@@ -328,7 +328,7 @@ async function main() {
     opciones: [{
       trabajo: 'lenador',
       puntaje: 0.4,
-      factores: { necesidad: 0, saturacion: 0, rasgo: 0.28, contexto: 0, inercia: 0, variedad: 0, caracter: 0.12, experiencia: 0.06, memoria: -0.04, recuerdo: 0.08 },
+      factores: { necesidad: 0, saturacion: 0, rasgo: 0.28, contexto: 0, inercia: 0, variedad: 0, caracter: 0.12, experiencia: 0.06, memoria: -0.04, recuerdo: 0.08, pregon: 0 },
     }],
   };
   const aldeaConDecision = {
@@ -444,8 +444,8 @@ async function main() {
     ...aldeaSegundo.body.aldea,
     marcaDemo: false,
   }, segundoRegistro.body.token);
-  assert.strictEqual(intentoDesmarcarDemo.status, 200);
-  assert.strictEqual(intentoDesmarcarDemo.body.aldea.marcaDemo, true);
+  assert.strictEqual(intentoDesmarcarDemo.status, 409);
+  assert.strictEqual((await get('/api/aldea', segundoRegistro.body.token)).body.aldea.marcaDemo, true);
   console.log('OK: la marca demo solo se activa en el servidor y no se puede quitar desde PUT');
 
   const tercerRegistro = await post('/api/auth/registro', {
@@ -460,7 +460,8 @@ async function main() {
     ...aldeaRankingGuardada.body.aldea,
     marcaDemo: true,
   }, tercerRegistro.body.token);
-  assert.strictEqual(intentoMarcarDemo.body.aldea.marcaDemo, false);
+  assert.strictEqual(intentoMarcarDemo.status, 409);
+  assert.strictEqual((await get('/api/aldea', tercerRegistro.body.token)).body.aldea.marcaDemo, false);
   const aldeaRanking = await Aldea.findOneAndUpdate(
     { usuario: tercerRegistro.body.usuario.id },
     { $set: { ciclo: { segundos: 0, dia: 3 } } },

@@ -3,6 +3,8 @@
 // (tiempo ausente, recursos, logros) y la aldea (evento del año pendiente).
 // Es lógica pura, sin interfaz, para poder probarla con node --test.
 
+import { conocidosTrasAusencia } from './herederos.js';
+
 export const MINIMO_SEGUNDOS_INFORME = 60;
 
 export function formatearAusencia(segundos) {
@@ -26,24 +28,39 @@ export function armarInformeAusencia({ resumenTiempo, resumenOffline, aldea } = 
     ? { tipo: aldea.eventoNocturno.tipo, anio: Number(aldea.eventoNocturno.dia || 0) }
     : null;
 
+  const cambioEdad = edadAnterior && edadNueva && edadAnterior !== edadNueva ? { de: edadAnterior, a: edadNueva } : null;
+  const alcanzoTope8h = Boolean(resumenOffline?.alcanzoTope8h);
+  const edades = deTipo('edad');
+  const reliquias = deTipo('reliquia');
+  const poblacion = deTipo('aldeano', 'nacimiento', 'fallecimiento');
+  const investigaciones = deTipo('investigacion');
+  const logros = resumenOffline?.logrosDesbloqueados || [];
+  const cambiosDeEtapa = deTipo('etapa_vida').length;
+
   return {
     // Solo si la ausencia fue larga: con "o pasó un año", unos segundos que cruzaban el cambio de año
     // (179 s → 181 s) mostraban el informe con "menos de 1 min", p. ej. al pulsar Reintentar (QA 2 dic).
     mostrar: segundosAusente > MINIMO_SEGUNDOS_INFORME,
     tiempo: formatearAusencia(segundosAusente),
     anios,
-    cambioEdad: edadAnterior && edadNueva && edadAnterior !== edadNueva ? { de: edadAnterior, a: edadNueva } : null,
-    alcanzoTope8h: Boolean(resumenOffline?.alcanzoTope8h),
+    cambioEdad,
+    alcanzoTope8h,
     // Cada edad que empezó durante la ausencia (las edades pueden repetirse en ciclo).
-    edades: deTipo('edad'),
+    edades,
     evento,
-    reliquias: deTipo('reliquia'),
+    reliquias,
     // Llegadas, nacimientos y fallecimientos en el orden en que ocurrieron.
-    poblacion: deTipo('aldeano', 'nacimiento', 'fallecimiento'),
-    investigaciones: deTipo('investigacion'),
-    logros: resumenOffline?.logrosDesbloqueados || [],
+    poblacion,
+    investigaciones,
+    logros,
     // Las etapas de vida son muchas y poco importantes: solo se cuentan.
-    cambiosDeEtapa: deTipo('etapa_vida').length,
+    cambiosDeEtapa,
     recursos,
+    // Filas de «Todo lo que pasó (N)»: las reliquias y los cambios de etapa ocupan una sola cada uno.
+    hechos: [cambioEdad, alcanzoTope8h, reliquias.length, cambiosDeEtapa].filter(Boolean).length
+      + edades.length + investigaciones.length + logros.length + poblacion.length,
+    conocidos: conocidosTrasAusencia(aldea, anios),
+    // Sin un cupo libre no nacen hijos (avanzarAnioVida, en cicloVida.js).
+    aldeaLlena: Boolean(aldea?.aldeanos?.length) && aldea.aldeanos.length >= Number(aldea.poblacionMaxima || 0),
   };
 }

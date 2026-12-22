@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
 import { Tabs, router, usePathname } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,13 +7,9 @@ import { AppIcon } from '../../components/icons';
 import { useGame } from '../../context/GameContext';
 import { LoginScreen } from '../../screens/LoginScreen';
 import { GameFeedback } from '../../components/GameFeedback';
-import { OnboardingModal } from '../../components/OnboardingModal';
+import { Recorrido, recorrido, useRecorrido } from '../../components/Recorrido';
 import { useMetas } from '../../hooks/useMetas';
 import { PanelMetas } from '../../components/PanelMetas';
-import { incrementarContador } from '../../game/estadisticas.js';
-import { aplicarLogros } from '../../game/logros.js';
-import { sumarRecursosConCapacidad } from '../../game/recompensas';
-import { calcularCapacidadesAldea } from '../../game/simulation';
 import { hayConstruccionDisponible } from '../../game/construccion';
 import { elegirMetaDestacada, esperaDeMeta } from '../../game/metasLogica';
 import { encargosDelAnio } from '../../game/encargos';
@@ -62,77 +57,18 @@ function LoadingVilai({ message, conexion }) {
 export default function TabsLayout() {
   const game = useGame();
   const pathname = usePathname();
-  // Con 4 pestañas en menos de 360 px, «Investigación» se cortaba («Investiga…»).
-  const etiquetaInvestigacion = useWindowDimensions().width < 360 ? 'Investigar' : 'Investigación';
-  const [mostrarOnboarding, setMostrarOnboarding] = useState(false);
-  const [onboardingComprobado, setOnboardingComprobado] = useState(false);
+  // Con 4 pestañas en menos de 400 px, «Investigación» se cortaba («Investiga…»).
+  const etiquetaInvestigacion = useWindowDimensions().width < 400 ? 'Investigar' : 'Investigación';
   const [mostrarMetas, setMostrarMetas] = useState(false);
 
-  const reclamarRecompensa = useCallback((meta) => {
-    const actual = game.aldeaRef.current || game.aldea;
-    if (!actual) return;
-    // Respeta la capacidad: el servidor rechaza recursos sobre el tope y, al resincronizar, se perdía
-    // la recompensa entera (la meta ya quedaba marcada como reclamada).
-    const { recursos, sobrante } = sumarRecursosConCapacidad(
-      actual.recursos || {},
-      meta.recompensa.recursos,
-      calcularCapacidadesAldea(actual, game.catalogo || {}),
-    );
+  const sistemaMetas = useMetas(game);
+  const visitante = useRecorrido();
 
-    let aldeanos = actual.aldeanos || [];
-    const cantidadAldeanos = Number(meta.recompensa.aldeanos || 0);
-    if (cantidadAldeanos > 0) {
-      const nuevos = Array.from({ length: cantidadAldeanos }, (_, indice) => ({
-        nombre: `Nuevo aldeano ${aldeanos.length + indice + 1}`,
-        x: 400 + indice * 24,
-        y: 300 + indice * 24,
-        trabajo: 'libre',
-        modoTrabajo: 'automatico',
-        rasgo: 'polivalente',
-        estado: 'buscando_arbol',
-        pensamientoActual: 'Estoy listo para ayudar.',
-      }));
-      aldeanos = [...aldeanos, ...nuevos];
-    }
-
-    const desbloqueos = meta.recompensa.desbloqueo
-      ? [...new Set([...(actual.desbloqueos || []), meta.recompensa.desbloqueo])]
-      : actual.desbloqueos;
-    const puntosInvestigacion = Number(actual.puntosInvestigacion || 0) + Number(meta.recompensa.puntosInvestigacion || 0);
-    // Los aldeanos de premio también suben el máximo; si no, la aldea quedaba en "3 de 1 habitantes".
-    const poblacionMaxima = Number(actual.poblacionMaxima || 1) + cantidadAldeanos;
-    let actualizada = { ...actual, recursos, aldeanos, desbloqueos, puntosInvestigacion, poblacionMaxima };
-    for (let indice = 0; indice < cantidadAldeanos; indice += 1) {
-      actualizada = incrementarContador(actualizada, 'aldeanosLlegados');
-    }
-    actualizada = aplicarLogros(actualizada, game.catalogo?.logros);
-    game.setAldea(actualizada);
-    game.guardar(actualizada, game.token);
-    const puntos = Number(meta.recompensa.puntosInvestigacion || 0);
-    const sinEspacio = Object.entries(sobrante).map(([recurso, cantidad]) => `${Math.round(cantidad)} ${recurso}`).join(', ');
-    const base = puntos > 0 ? `Meta completada: +${puntos} puntos de investigación` : `Meta completada: ${meta.titulo}`;
-    game.setMensaje(sinEspacio ? `${base} · el almacén no tenía espacio para ${sinEspacio}` : base);
-  }, [game]);
-
-  const metasJuego = useMemo(() => ({
-    aldea: game.aldea,
-  }), [game.aldea]);
-  const sistemaMetas = useMetas(metasJuego, {
-    capacidades: game.capacidades,
-    produccion: game.produccion,
-    onRecompensa: reclamarRecompensa,
-  });
-
+  // Sin sesión no hay recorrido: la siguiente cuenta (o el autor al volver) entra a su aldea de siempre.
+  const sinSesion = !game.verificandoSesion && !game.token;
   useEffect(() => {
-    if (!game.token || game.cargandoAldea || !game.aldea || onboardingComprobado) return;
-    let activo = true;
-    AsyncStorage.getItem('vilai_onboarding_visto').then((visto) => {
-      if (!activo) return;
-      setOnboardingComprobado(true);
-      if (!visto) setMostrarOnboarding(true);
-    });
-    return () => { activo = false; };
-  }, [game.token, game.cargandoAldea, game.aldea, onboardingComprobado]);
+    if (sinSesion) recorrido.terminar();
+  }, [sinSesion]);
 
   if (game.verificandoSesion) {
     return <LoadingVilai conexion={game.conexion} />;
@@ -163,27 +99,36 @@ export default function TabsLayout() {
   const puedeInvestigarAlgo = game.arbolDesbloqueado && (game.catalogo.arbol || []).some((nodo) => puedeInvestigar(game.aldea, nodo).ok);
   const metaDestacada = elegirMetaDestacada(sistemaMetas.metas); // la misma que muestra PanelMetas
   const encargos = encargosDelAnio(game.aldea, game.catalogo);
+  // Sin metas por cumplir, la cinta resume el pregón y los encargos.
+  const abrir = () => setMostrarMetas(true);
   const metaDestacadaValor = metaDestacada
-    ? { meta: metaDestacada, progreso: sistemaMetas.progresoMeta(metaDestacada), porReclamar: sistemaMetas.porReclamar, abrir: () => setMostrarMetas(true) }
-    : encargos.length
-      ? { encargosPendientes: encargos.filter((encargo) => !encargo.entregado).length, abrir: () => setMostrarMetas(true) }
-      : null;
+    ? { meta: metaDestacada, progreso: sistemaMetas.progresoMeta(metaDestacada), porReclamar: sistemaMetas.porReclamar, abrir }
+    : { encargosPendientes: encargos.filter((encargo) => !encargo.entregado).length, abrir };
+  // En la Bienvenida del recorrido no se avisa nada: ni lo del visitante anterior ni «Mientras no estabas».
+  const conAvisos = !game.acreditando && visitante.leido && (!visitante.activo || visitante.visita);
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
-      <Pressable accessibilityLabel="Abrir ajustes" accessibilityHint="Abre los ajustes de la aldea" accessibilityRole="button" hitSlop={8} style={styles.gear} onPress={() => router.push('/ajustes')}>
+      <Pressable
+        accessibilityLabel={visitante.activo ? 'Abrir el menú del recorrido' : 'Abrir ajustes'}
+        accessibilityHint={visitante.activo ? undefined : 'Abre los ajustes de la aldea'}
+        accessibilityRole="button"
+        hitSlop={8}
+        style={styles.gear}
+        onPress={() => (visitante.activo ? recorrido.abrir('menu') : router.push('/ajustes'))}
+      >
         <AppIcon name="cog" size={20} />
       </Pressable>
-      {game.modoDemo ? (
+      {game.modoDemo && !visitante.activo ? (
         <View pointerEvents="none" style={styles.demoBadgeContainer}>
           <Text style={styles.demoBadge}>MODO DEMO</Text>
         </View>
       ) : null}
-      {/* También en pausa mientras se consulta si el tutorial ya se vio (AsyncStorage es asíncrono). */}
-      {/* Se monta de nuevo tras acreditar una ausencia: así muestra el informe y no avisa uno por uno de lo que ya cuenta. */}
-      {game.acreditando ? null : <GameFeedback enPausa={mostrarOnboarding || !onboardingComprobado} />}
-      <OnboardingModal visible={mostrarOnboarding} onClose={() => setMostrarOnboarding(false)} />
-      {pathname === '/' ? null : (
+      {/* Se monta de nuevo tras acreditar una ausencia (muestra el informe y no avisa uno por uno de lo que ya
+          cuenta) y con cada cambio de aldea (sin avisos ni eventos de la anterior). */}
+      {conAvisos ? <GameFeedback key={game.sesionAldea} enPausa={visitante.vista !== null} /> : null}
+      <Recorrido />
+      {pathname === '/' || visitante.activo ? null : (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Metas de la aldea${sistemaMetas.porReclamar ? `, ${sistemaMetas.porReclamar} por reclamar` : ''}`}
@@ -197,7 +142,7 @@ export default function TabsLayout() {
         </Pressable>
       )}
       <PanelMetas
-        visible={mostrarMetas && !game.acreditando}
+        visible={mostrarMetas && !game.acreditando && !visitante.activo}
         metas={sistemaMetas.metas}
         progresoMeta={sistemaMetas.progresoMeta}
         esperaDeMeta={(meta) => esperaDeMeta(meta, game)}

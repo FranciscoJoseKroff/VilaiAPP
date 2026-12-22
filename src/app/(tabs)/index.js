@@ -14,6 +14,7 @@ import { useTemaTiempo } from '../../hooks/useTemaTiempo';
 import { HudAldea } from '../../components/HudAldea';
 import { CronicaSheet } from '../../components/CronicaSheet';
 import { CintaMeta } from '../../components/CintaMeta';
+import { CintaRecorrido, recorrido, useRecorrido } from '../../components/Recorrido';
 import Animated from 'react-native-reanimated';
 import { semillaAldea } from '../../game/relatos';
 import { climaDe } from '../../game/clima';
@@ -40,6 +41,19 @@ export default function AldeaTab() {
     return () => clearTimeout(temporizador);
   }, [params.villager]);
   useEffect(() => aldeanosStore.subscribe(setAldeanosVida), []);
+
+  const { activo: enRecorrido } = useRecorrido();
+  // Otra aldea (escenario, siguiente visitante o vuelta a la real): se cierran las hojas abiertas de la anterior.
+  const sesionVista = useRef(game.sesionAldea);
+  useEffect(() => {
+    if (sesionVista.current === game.sesionAldea) return undefined;
+    sesionVista.current = game.sesionAldea;
+    const temporizador = setTimeout(() => {
+      setAldeanoSeleccionadoId('');
+      setCronicaVisible(false);
+    }, 0);
+    return () => clearTimeout(temporizador);
+  }, [game.sesionAldea]);
 
   const aldea = game.aldea;
   const segundos = aldea.ciclo?.segundos || 0;
@@ -92,6 +106,7 @@ export default function AldeaTab() {
   const seleccionarAldeano = (aldeano) => {
     haptics.light();
     sonido.reproducir('aldeano');
+    if (enRecorrido) recorrido.anotar({ miro: true });
     setAldeanoSeleccionadoId(String(aldeano.id));
     villagerSheet.current?.abrir();
   };
@@ -137,7 +152,7 @@ export default function AldeaTab() {
         onCronica={() => setCronicaVisible(true)}
         onEstadisticas={() => router.push('/estadisticas')}
         onLogros={() => router.push('/logros')}
-        onChat={() => router.push('/chat')}
+        onChat={enRecorrido ? undefined : () => router.push('/chat')}
       />
 
       <Suspense fallback={<View style={styles.escenaCargando} accessibilityLabel="Cargando la aldea" />}>
@@ -158,7 +173,7 @@ export default function AldeaTab() {
               <Text accessibilityRole="header" style={styles.letreroTexto}>Tu aldea despierta</Text>
             </View>
           ) : null}
-          <CintaMeta style={styles.cinta} />
+          {enRecorrido ? <CintaRecorrido style={styles.cinta} /> : <CintaMeta style={styles.cinta} />}
         </PixelVillage>
       </Suspense>
 

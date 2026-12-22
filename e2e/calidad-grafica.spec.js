@@ -29,7 +29,6 @@ test('mide FPS en la escena web para cada calidad gráfica', async ({ page }) =>
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('prueba-calidad-123');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByText('Tu aldea despierta')).toBeVisible();
-  await page.getByRole('button', { name: 'Saltar' }).click();
 
   const resultados = {};
   for (const [nivel, etiqueta] of [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja'], ['auto', 'Auto']]) {

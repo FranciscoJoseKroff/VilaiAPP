@@ -10,7 +10,6 @@ test('descarga una copia de la partida y ya no ofrece importarla', async ({ page
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('copia-partida-123');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByText('Tu aldea despierta')).toBeVisible();
-  await page.getByRole('button', { name: 'Saltar' }).click();
   await page.getByRole('button', { name: 'Abrir ajustes' }).click();
 
   const descarga = page.waitForEvent('download');

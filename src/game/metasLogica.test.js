@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalogoMetas } from '../metas/metas.js';
-import { elegirMetaDestacada, esperaDeMeta, leerEstadosGuardados, marcarCumplidas, progresoMeta, sugerenciasDinamicas } from './metasLogica.js';
+import { elegirMetaDestacada, esperaDeMeta, estadosDeMetas, idsReclamadas, leerEstadosGuardados, marcarCumplidas, progresoMeta, sugerenciasDinamicas } from './metasLogica.js';
 
 const meta = (id) => catalogoMetas.find((item) => item.id === id);
 const conMadera = { recursos: { madera: 210.7 }, edificios: [], aldeanos: [] };
@@ -12,6 +12,30 @@ test('una meta reclamada sigue reclamada al reabrir, aunque la aldea la cumpla',
   const guardado = JSON.stringify({ ...primera, 'juntar-madera-200': 'reclamada' });
   const reabierta = marcarCumplidas(leerEstadosGuardados(guardado), conMadera);
   assert.equal(reabierta['juntar-madera-200'], 'reclamada');
+});
+
+test('la aldea manda en lo cobrado: un premio rechazado vuelve a estar listo y otro teléfono no lo cobra de nuevo', () => {
+  const guardados = leerEstadosGuardados('{"juntar-madera-200":"reclamada","aldeanos-8":"lista"}');
+  assert.deepEqual(idsReclamadas(guardados), ['juntar-madera-200']);
+  const rechazado = estadosDeMetas(guardados, []);
+  assert.equal(rechazado['juntar-madera-200'], 'lista');
+  assert.equal(rechazado['casa-nivel-3'], 'activa');
+  const otroTelefono = estadosDeMetas(marcarCumplidas(leerEstadosGuardados(null), conMadera), ['juntar-madera-200', 'id-antiguo']);
+  assert.equal(otroTelefono['juntar-madera-200'], 'reclamada');
+  assert.equal(otroTelefono['id-antiguo'], undefined);
+});
+
+test('la primera meta se puede pagar al empezar y la segunda pide la casa', () => {
+  const [aserradero, casa] = catalogoMetas;
+  const juego = {
+    aldea: { recursos: { madera: 20, comida: 0 }, edificios: [], aldeanos: [] },
+    catalogo: { tiposEdificio: { aserradero: { costoBase: { madera: 20 } }, casa: { costoBase: { madera: 25, comida: 10 } } } },
+    costosMejora: {}, produccion: {}, capacidades: { madera: 250, comida: 250 },
+  };
+  assert.equal(aserradero.id, 'primer-aserradero');
+  assert.equal(esperaDeMeta(aserradero, juego).estado, 'alcanza');
+  assert.equal(casa.id, 'primera-casa');
+  assert.equal(progresoMeta(casa, { edificios: [{ tipoId: 'casa', nivel: 1 }] }).cumplida, true);
 });
 
 test('una meta lista no vuelve atrás y sin cambios se devuelve el mismo objeto', () => {
@@ -28,7 +52,7 @@ test('lo guardado dañado o con valores raros no rompe la carga', () => {
 
 test('la destacada es la que se puede reclamar; si no hay, una principal', () => {
   const metas = catalogoMetas.map((item) => ({ ...item }));
-  assert.equal(elegirMetaDestacada(metas).id, 'casa-nivel-3');
+  assert.equal(elegirMetaDestacada(metas).id, 'primer-aserradero');
   metas.find(({ id }) => id === 'juntar-madera-200').estado = 'lista';
   assert.equal(elegirMetaDestacada(metas).id, 'juntar-madera-200');
   metas.find(({ id }) => id === 'metalurgia').estado = 'lista';

@@ -29,6 +29,9 @@ const TIPOS_EDIFICIO = {
     nombre: 'Centro de Investigación',
     costoBase: { madera: 30, comida: 20 },
     tiempoConstruccion: 5,
+    // Desde aquí mejorar no aporta nada (el nivel 2 abre la Biblioteca). No es `maxNivel`: el esquema
+    // rechazaría las partidas que ya lo pasaron.
+    nivelUtil: 2,
   },
   granero: {
     nombre: 'Granero',
@@ -143,7 +146,7 @@ const TECNOLOGIAS = {
 const ARBOL_INVESTIGACION = [
   {
     id: 'herramientas', rama: 'economia', nombre: 'Herramientas calibradas',
-    descripcion: 'Aumenta la producción general de la aldea.', icono: 'hammer', maxNivel: null,
+    descripcion: 'Aumenta la producción general de la aldea.', icono: 'hammer', maxNivel: 10,
     costoBase: { madera: 40, comida: 25 }, factorCosto: 1.6, costoReliquias: 0,
     requiere: [], requiereEdificio: [], permanente: false, posicion: { fila: 0, columna: 0 },
     efectos: [{ tipo: 'produccionGeneral', valor: 0.1 }],
@@ -157,7 +160,7 @@ const ARBOL_INVESTIGACION = [
   },
   {
     id: 'defensa', rama: 'defensa', nombre: 'Guardia comunal',
-    descripcion: 'Reduce el daño de los eventos del invierno.', icono: 'shield', maxNivel: null,
+    descripcion: 'Reduce el daño de los eventos del invierno.', icono: 'shield', maxNivel: 8,
     costoBase: { madera: 70, hierro: 15, pan: 10 }, factorCosto: 1.8, costoReliquias: 0,
     requiere: [{ id: 'metalurgia', nivel: 1 }], requiereEdificio: [], permanente: false, posicion: { fila: 1, columna: 2 },
     efectos: [{ tipo: 'reduccionDanoEventos', valor: 0.1 }],
@@ -194,7 +197,7 @@ const LOGROS = [
   { id: 'defensor', nombre: 'Defensor del hogar', descripcion: 'Defiende cinco eventos del invierno.', icono: 'shield', meta: { tipo: 'eventosDefendidos', valor: 5 }, premioReliquias: 1 },
   { id: 'metalurgico', nombre: 'Forjador', descripcion: 'Investiga Metalurgia.', icono: 'anvil', meta: { tipo: 'tecnologia', id: 'metalurgia', valor: 1 }, premioReliquias: 0 },
   { id: 'sabio', nombre: 'Sabiduría compartida', descripcion: 'Investiga tres nodos del árbol.', icono: 'bookCover', meta: { tipo: 'nodosInvestigados', valor: 3 }, premioReliquias: 1 },
-  { id: 'constructor', nombre: 'Manos constructoras', descripcion: 'Construye quince edificios.', icono: 'hammer', meta: { tipo: 'edificiosConstruidos', valor: 15 }, premioReliquias: 0 },
+  { id: 'constructor', nombre: 'Manos constructoras', descripcion: 'Construye los trece edificios.', icono: 'hammer', meta: { tipo: 'edificiosConstruidos', valor: 13 }, premioReliquias: 0 },
   { id: 'hogar', nombre: 'Hogar duradero', descripcion: 'Mejora una casa hasta el nivel 5.', icono: 'warehouse', meta: { tipo: 'nivelEdificio', id: 'casa', valor: 5 }, premioReliquias: 0 },
   { id: 'invernada', nombre: 'Cinco inviernos', descripcion: 'Sobrevive a cinco inviernos.', icono: 'winterGloves', meta: { tipo: 'inviernos', valor: 5 }, premioReliquias: 0 },
   { id: 'coleccionista', nombre: 'Coleccionista de reliquias', descripcion: 'Reúne tres reliquias.', icono: 'emerald', meta: { tipo: 'reliquias', valor: 3 }, premioReliquias: 1 },
@@ -267,6 +270,22 @@ function limpiarEncargos(recibido) {
     anio: Number.isInteger(anio) && anio >= 0 ? anio : 0,
     hechos: [...new Set(hechos)].filter((id) => conocidos.has(id)).slice(0, MAX_ENCARGOS_ANIO),
   };
+}
+
+// Oficios que puede pedir el pregón. Sin guardia: solo se ofrece con Guardia comunal y en invierno.
+const OFICIOS_PREGON = ['lenador', 'agricultor', 'minero'];
+const MAX_METAS_RECLAMADAS = 50;
+
+// Campos que manda la app y se limpian en vez de rechazar el guardado. Un campo ausente sigue ausente, para
+// que una app antigua no borre lo guardado. Las metas no se unen con las guardadas: viajan con su premio.
+function limpiarCamposJugador(datos) {
+  if (datos.pregon !== undefined && !OFICIOS_PREGON.includes(datos.pregon)) datos.pregon = null;
+  if (Array.isArray(datos.metasReclamadas)) {
+    const ids = datos.metasReclamadas.filter((id) => typeof id === 'string' && id && id.length <= 60);
+    datos.metasReclamadas = [...new Set(ids)].slice(0, MAX_METAS_RECLAMADAS);
+  } else {
+    delete datos.metasReclamadas;
+  }
 }
 
 function redondearADecima(valor) {
@@ -355,6 +374,8 @@ function crearAldeaPorDefecto(usuarioId) {
     logros: [],
     libro: [],
     encargos: { anio: 0, hechos: [] },
+    pregon: null,
+    metasReclamadas: [],
     ultimoGuardado: new Date(),
   };
   return asegurarAldeaVida(aldea);
@@ -373,6 +394,9 @@ module.exports = {
   MAX_ENCARGOS_ANIO,
   unirLibro,
   limpiarEncargos,
+  OFICIOS_PREGON,
+  MAX_METAS_RECLAMADAS,
+  limpiarCamposJugador,
   SEGUNDOS_DIA,
   SEGUNDOS_NOCHE,
   DURACION_INVESTIGACION_SEGUNDOS,

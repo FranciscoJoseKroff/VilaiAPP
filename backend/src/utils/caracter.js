@@ -4,14 +4,14 @@
 
 // Efectos sobre la IA de oficios (cerebro.js), con tipos cerrados:
 // - bonoTodos: suma a todos los oficios; bonoTrabajo: suma a un oficio. Solo se aplican si la necesidad > 0.
-// - multSaturacion, multInercia, multVariedad: multiplican esos factores.
+// - multSaturacion, multInercia, multVariedad, multPregon: multiplican esos factores (1 si no se indica).
 const CARACTERES = Object.freeze({
-  trabajador: Object.freeze({ nombre: 'Trabajador', descripcion: 'Rara vez se queda sin oficio.', efectos: Object.freeze({ bonoTodos: 0.06 }) }),
-  perezoso: Object.freeze({ nombre: 'Perezoso', descripcion: 'Se queda sin oficio más a menudo.', efectos: Object.freeze({ bonoTodos: -0.06 }) }),
+  trabajador: Object.freeze({ nombre: 'Trabajador', descripcion: 'Rara vez se queda sin oficio.', efectos: Object.freeze({ bonoTodos: 0.06, multPregon: 1.5 }) }),
+  perezoso: Object.freeze({ nombre: 'Perezoso', descripcion: 'Se queda sin oficio más a menudo.', efectos: Object.freeze({ bonoTodos: -0.06, multPregon: 0 }) }),
   valiente: Object.freeze({ nombre: 'Valiente', descripcion: 'Prefiere hacer guardia cuando hay peligro.', efectos: Object.freeze({ bonoTrabajo: Object.freeze({ guardia: 0.25 }) }) }),
-  sociable: Object.freeze({ nombre: 'Sociable', descripcion: 'No le molesta trabajar donde ya hay gente.', efectos: Object.freeze({ multSaturacion: 0.5 }) }),
+  sociable: Object.freeze({ nombre: 'Sociable', descripcion: 'No le molesta trabajar donde ya hay gente.', efectos: Object.freeze({ multSaturacion: 0.5, multPregon: 1.5 }) }),
   gloton: Object.freeze({ nombre: 'Glotón', descripcion: 'Se preocupa de que haya comida.', efectos: Object.freeze({ bonoTrabajo: Object.freeze({ agricultor: 0.12 }) }) }),
-  inquieto: Object.freeze({ nombre: 'Inquieto', descripcion: 'Cambia de oficio con facilidad.', efectos: Object.freeze({ multInercia: 0.5, multVariedad: 2 }) }),
+  inquieto: Object.freeze({ nombre: 'Inquieto', descripcion: 'Cambia de oficio con facilidad.', efectos: Object.freeze({ multInercia: 0.5, multVariedad: 2, multPregon: 0.5 }) }),
 });
 
 const IDS_CARACTER = Object.freeze(Object.keys(CARACTERES));

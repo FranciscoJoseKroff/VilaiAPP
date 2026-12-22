@@ -7,6 +7,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { io } from 'socket.io-client';
 import { theme } from '../../theme';
 import { useGame } from '../context/GameContext';
+import { FueraDelRecorrido } from '../components/Recorrido';
 import { API_URL, apiFetch } from '../api/client';
 import { AppIcon } from '../components/icons';
 import PixelButton from '../components/pixel/PixelButton';
@@ -55,6 +56,10 @@ function Mensaje({ mensaje, moderador, abierto, onAbrir, onAccion }) {
 }
 
 export default function ChatScreen() {
+  return <FueraDelRecorrido><Chat /></FueraDelRecorrido>;
+}
+
+function Chat() {
   const { token, cerrarSesion } = useGame();
   const [mensajes, setMensajes] = useState([]);
   const [moderador, setModerador] = useState(false);

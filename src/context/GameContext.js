@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { useAldea } from '../hooks/useAldea';
@@ -6,7 +6,8 @@ import { puedePagar, redondearADecima, calcularCapacidadesAldea, recortarACapaci
 import { costoDe, efectosActivos, nivelDe, puedeInvestigar } from '../game/investigacion';
 import { segundosAdelantados } from '../game/puntosInvestigacion';
 import { entregarEncargo } from '../game/encargos';
-import { decidir } from '../game/cerebro';
+import { aplicarDecisionesAutomaticas, aplicarPregon } from '../game/pregon';
+import { aplicarPremioMeta } from '../game/premioMeta';
 import { incrementarContador } from '../game/estadisticas.js';
 import { aplicarLogros } from '../game/logros.js';
 import { calcularEfectosEdificios } from '../game/buildingEffects.js';
@@ -20,69 +21,39 @@ const FORMATO_ENTERO = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1
 // "¡Casa construida!" / "¡Molino construido!": el participio concuerda con el género del edificio.
 const participio = (tipoId, raiz) => `${raiz}${EDIFICIOS_FEMENINOS.has(tipoId) ? 'a' : 'o'}`;
 
-function aplicarDecisionesAutomaticas(aldea, catalogo) {
-  if (!aldea) return aldea;
-  const aldeanos = (aldea.aldeanos || []).map((aldeano) => ({ ...aldeano }));
-  const aldeaActualizada = { ...aldea, aldeanos };
-  for (let index = 0; index < aldeanos.length; index += 1) {
-    const aldeano = aldeanos[index];
-    if (etapaVida(aldeano) === 'nino') {
-      aldeano.trabajo = 'libre';
-      aldeano.estado = 'descansando';
-      aldeano.pensamientoActual = 'Aún es niño y no tiene oficio.';
-      aldeano.decision = null;
-      continue;
-    }
-    if (aldeano.modoTrabajo !== 'automatico') continue;
-    const resultado = decidir(aldeaActualizada, aldeano, index, catalogo || {});
-    aldeano.trabajo = resultado.eleccion.trabajo;
-    aldeano.estado = resultado.eleccion.estado;
-    aldeano.pensamientoActual = resultado.eleccion.pensamiento;
-    aldeano.decision = {
-      anio: aldea.ciclo?.dia || 1,
-      segundos: aldea.ciclo?.segundos || 0,
-      elegida: resultado.eleccion.trabajo,
-      libre: resultado.libre,
-      opciones: resultado.opciones.map((opcion) => ({
-        trabajo: opcion.trabajo,
-        puntaje: opcion.puntaje,
-        factores: opcion.factores,
-      })),
-    };
-  }
-  return { ...aldea, aldeanos };
-}
-
 const GameContext = createContext(null);
 
 export function GameProvider({ children }) {
   const auth = useAuth();
   const [modoDemo, setModoDemo] = useState(false);
-  const [activandoModoDemo, setActivandoModoDemo] = useState(false);
   const [velocidadDemo, setVelocidadDemo] = useState(1);
   const game = useAldea(auth.token, auth.setVerificandoSesion, auth.cerrarSesion, velocidadDemo, modoDemo);
   const { aldea: aldeaEstado, aldeaRef, catalogoRef, setAldea, guardar } = game;
   const { marcarDemo } = game;
   // La partida de demostración no se guarda, así que no tiene sentido avisar de ella.
-  useProgramarAvisosAusencia(aldeaRef, catalogoRef, Boolean(auth.token) && !modoDemo);
+  useProgramarAvisosAusencia(aldeaRef, catalogoRef, Boolean(auth.token) && !modoDemo && !game.tieneRespaldo);
   const [costosMejora, setCostosMejora] = useState({});
   const [confirmarExpedicion, setConfirmarExpedicion] = useState(false);
 
-  const activarModoDemo = useCallback(async () => {
-    if (modoDemo || activandoModoDemo) return;
-    setActivandoModoDemo(true);
-    try {
-      if (await marcarDemo()) setModoDemo(true);
-    } finally {
-      setActivandoModoDemo(false);
-    }
-  }, [marcarDemo, modoDemo, activandoModoDemo]);
+  // Solo muestra el panel: la aldea se marca al usar algo que altera el tiempo.
+  const activarModoDemo = useCallback(() => setModoDemo(true), []);
 
-  const cambiarVelocidadDemo = useCallback((velocidad) => {
+  // Primero se marca la aldea y después se acelera: si el servidor no la marca, la velocidad no cambia.
+  const velocidadPedida = useRef(1);
+  const cambiarVelocidadDemo = useCallback(async (velocidad) => {
     if (![1, 5, 20].includes(velocidad)) return;
-    setVelocidadDemo(velocidad);
-    void marcarDemo();
+    velocidadPedida.current = velocidad;
+    if (velocidad !== 1 && !(await marcarDemo())) return;
+    // Mientras se marcaba pudo tocar otra velocidad: manda la última.
+    if (velocidadPedida.current === velocidad) setVelocidadDemo(velocidad);
   }, [marcarDemo]);
+
+  // Al cambiar de aldea (escenario o vuelta a la real) no debe seguir acelerada.
+  const [sesionConVelocidad, setSesionConVelocidad] = useState(game.sesionAldea);
+  if (sesionConVelocidad !== game.sesionAldea) {
+    setSesionConVelocidad(game.sesionAldea);
+    setVelocidadDemo(1);
+  }
 
   const claveNiveles = useMemo(() => (game.aldea?.edificios || [])
     .map((e) => `${e.tipoId}:${e.nivel}`).sort().join('|'), [game.aldea]);
@@ -278,6 +249,34 @@ export function GameProvider({ children }) {
     return true;
   }, [aldeaRef, catalogoRef, setAldea, guardar, auth.token]);
 
+  // null si no cambió nada (ya sonaba ese pregón). La IA decide en el acto.
+  const anunciarPregon = useCallback((oficio) => {
+    const resultado = aplicarPregon(aldeaRef.current, oficio, catalogoRef.current);
+    if (!resultado) return null;
+    setAldea(resultado.aldea);
+    guardar(resultado.aldea, auth.token);
+    return { cambiaron: resultado.cambiaron, adultos: resultado.adultos };
+  }, [aldeaRef, catalogoRef, setAldea, guardar, auth.token]);
+
+  // `metasReclamadas` es la lista completa nueva; se guarda junto con el premio.
+  const reclamarRecompensa = useCallback((meta, metasReclamadas) => {
+    const premio = aplicarPremioMeta(aldeaRef.current, meta, catalogoRef.current, metasReclamadas);
+    if (!premio) return false;
+    setAldea(premio.aldea);
+    guardar(premio.aldea, auth.token);
+    setMensajeSeguro(premio.mensaje);
+    return true;
+  }, [aldeaRef, catalogoRef, setAldea, guardar, auth.token, setMensajeSeguro]);
+
+  // Partidas anteriores al campo: lo reclamado vivía solo en el teléfono y se sube una única vez.
+  const sembrarMetas = useCallback((ids) => {
+    const actual = aldeaRef.current;
+    if (!actual || actual.metasReclamadas !== undefined) return;
+    const sembrada = { ...actual, metasReclamadas: ids };
+    setAldea(sembrada);
+    guardar(sembrada, auth.token);
+  }, [aldeaRef, setAldea, guardar, auth.token]);
+
   const repararEdificio = useCallback((tipoId) => {
     const actual = game.aldeaRef.current; const edificio = actual?.edificios.find((e) => e.tipoId === tipoId); if (!actual || !edificio) return; const integridad = edificio.integridad ?? 100; if (integridad >= 100) return; const costo = { madera: Math.ceil((100 - integridad) / 20) * 8 }; if (!puedePagar(actual.recursos, costo)) { game.setMensaje('No hay madera suficiente para reparar el edificio.'); return; }
     const recursos = { ...actual.recursos, madera: actual.recursos.madera - costo.madera }; const edificios = actual.edificios.map((e) => e.tipoId === tipoId ? { ...e, integridad: 100 } : e); const actualizada = { ...actual, recursos, edificios }; game.setAldea(actualizada); game.setMensaje(`${game.catalogo?.tiposEdificio?.[tipoId]?.nombre || tipoId} ${participio(tipoId, 'reparad')}.`); game.guardar(actualizada, auth.token);
@@ -368,11 +367,11 @@ export function GameProvider({ children }) {
     siguienteEstacion: game.siguienteEstacion,
     forzarCambioEdad: game.forzarCambioEdad,
     dispararEventoAnual: game.dispararEventoAnual,
-    investigar, entregar, repararEdificio,
+    investigar, entregar, anunciarPregon, reclamarRecompensa, sembrarMetas, repararEdificio,
     resolverEventoNocturno,
   }), [auth, game, costosMejora, capacidades, produccion, arbolDesbloqueado, confirmarExpedicion,
     asignarTrabajo, ponerTodosAuto, tocarEdificio, investigar, entregar,
-    repararEdificio, resolverEventoNocturno, modoDemo, velocidadDemo, activarModoDemo, cambiarVelocidadDemo]);
+    anunciarPregon, reclamarRecompensa, sembrarMetas, repararEdificio, resolverEventoNocturno, modoDemo, velocidadDemo, activarModoDemo, cambiarVelocidadDemo]);
 
   return <GameContext.Provider value={valorContexto}>{children}</GameContext.Provider>;
 }

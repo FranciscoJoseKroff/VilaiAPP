@@ -70,6 +70,7 @@ function crearAldeaDeVectorIA(caso) {
     eventoNocturno: { tipo: caso.evento || null },
     tecnologias: { defensa: caso.defensa || 0 },
     recuerdos: caso.recuerdos || [],
+    pregon: caso.pregon,
     aldeanos: aldeanos.map((aldeano) => ({ modoTrabajo: 'automatico', ...aldeano })),
   };
 }

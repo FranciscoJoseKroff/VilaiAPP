@@ -8,6 +8,7 @@ import { CostChips } from './CostChips';
 import PixelPanel from './pixel/PixelPanel';
 import PixelButton from './pixel/PixelButton';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 function requisitosDelNodo(nodo, aldea) {
   const tecnologias = (nodo.requiere || []).map((requisito) => ({
@@ -44,6 +45,7 @@ export default function InvestigacionBottomSheet({
   onInvestigar,
 }) {
   useEscapeWeb(visible && Boolean(nodo && aldea), onClose);
+  const reducido = useReducedMotion();
   if (!nodo || !aldea) return null;
 
   const nivel = nivelDe(aldea, nodo.id);
@@ -55,15 +57,15 @@ export default function InvestigacionBottomSheet({
   const requisitos = requisitosDelNodo(nodo, aldea);
   const reliquiasTotales = Number(aldea.legado?.reliquias) || 0;
   const reliquiasDisponibles = Math.max(0, reliquiasTotales - (Number(aldea.legado?.reliquiasGastadas) || 0));
-  const efectoActual = nivel > 0 ? efectoDescripcion(nodo, nivel) : 'Sin efecto activo';
-  const efectoSiguiente = maximo ? 'Nivel máximo alcanzado' : efectoDescripcion(nodo, nivel + 1);
+  const efectoActual = nivel > 0 ? efectoDescripcion(nodo, Math.min(nivel, nodo.maxNivel ?? Infinity)) : 'Sin efecto activo';
+  const efectoSiguiente = maximo ? 'Ya hace todo lo que puede.' : efectoDescripcion(nodo, nivel + 1);
   const sinCosto = Object.keys(costo.recursos).length === 0 && costo.reliquias === 0;
   const puntos = Math.floor(Number(aldea.puntosInvestigacion) || 0);
   const adelanto = maximo || aldea.investigacionEnCurso?.id ? 0 : segundosAdelantados(aldea, nivel + 1);
   const motivo = disponibilidad.ok ? '' : disponibilidad.motivo;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reducido ? 'none' : 'slide'} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable accessibilityRole="button" accessibilityLabel="Cerrar detalle de investigación" style={styles.backdrop} onPress={onClose} />
         <PixelPanel variant="elevada" style={styles.sheet}>
@@ -100,6 +102,7 @@ export default function InvestigacionBottomSheet({
               </>
             ) : null}
 
+            {maximo ? null : <>
             <Text style={styles.sectionTitle}>Costo</Text>
             {sinCosto ? <Text style={styles.detail}>Sin costo</Text> : (
               <>
@@ -127,9 +130,10 @@ export default function InvestigacionBottomSheet({
               style={styles.action}
               onPress={() => onInvestigar(nodo.id)}
             >
-              {maximo ? 'Investigación completada' : investigacionActiva ? 'Investigación en curso' : `Iniciar nivel ${nivel + 1}`}
+              {investigacionActiva ? 'Investigación en curso' : `Iniciar nivel ${nivel + 1}`}
             </PixelButton>
             {!disponibilidad.ok ? <Text accessibilityRole="alert" style={styles.reason}>{motivo || 'No puedes investigar este nodo todavía.'}</Text> : null}
+            </>}
           </ScrollView>
         </PixelPanel>
       </View>
@@ -140,7 +144,7 @@ export default function InvestigacionBottomSheet({
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.62)' },
   backdrop: { ...StyleSheet.absoluteFillObject },
-  sheet: { maxHeight: '88%', backgroundColor: theme.colors.superficie, borderTopLeftRadius: theme.radius[16], borderTopRightRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde, paddingHorizontal: theme.spacing[16], paddingTop: theme.spacing[8], paddingBottom: theme.spacing[16] },
+  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', maxHeight: '88%', backgroundColor: theme.colors.superficie, borderTopLeftRadius: theme.radius[16], borderTopRightRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde, paddingHorizontal: theme.spacing[16], paddingTop: theme.spacing[8], paddingBottom: theme.spacing[16] },
   handle: { width: 42, height: 4, alignSelf: 'center', borderRadius: theme.radius[6], backgroundColor: theme.colors.textoSecundario, marginBottom: theme.spacing[12] },
   heading: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing[8] },
   nodeIdentity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8] },

@@ -5,7 +5,7 @@ import { useGame } from '../../context/GameContext';
 import { puedePagar } from '../../game/simulation';
 import { datosConstruccion, seccionesConstruccion } from '../../game/construccion';
 import { tiempoHasta, vozEspera } from '../../game/estimacion';
-import { describirEdificio } from '../../game/format';
+import { antesYDespues } from '../../game/antesYDespues';
 import { BuildingCard, LineaEspera } from '../../components/BuildingCard';
 import { CostChips } from '../../components/CostChips';
 import PixelPanel from '../../components/pixel/PixelPanel';
@@ -23,8 +23,9 @@ export default function ConstruirTab() {
   const esperaDe = (costo) => tiempoHasta(costo, game.aldea, game.produccion, game.capacidades, game.catalogo.factorCrecimientoUmbral);
   const edificados = game.aldea.edificios || [];
 
-  const renderCard = (item) => (
-    <BuildingCard
+  const renderCard = (item) => {
+    const efecto = antesYDespues(item.info, item.existente, game.aldea, game.capacidades);
+    return <BuildingCard
       key={item.id}
       buildingId={item.id}
       info={item.info}
@@ -37,10 +38,11 @@ export default function ConstruirTab() {
       maxLevelReached={item.maximo}
       canPay={item.puede}
       espera={esperaDe(item.costo)}
-      effect={describirEdificio(item.info)}
+      effect={efecto.texto}
+      effectLabel={efecto.voz}
       onAction={() => game.tocarEdificio(item.id)}
-    />
-  );
+    />;
+  };
 
   const damaged = edificados.filter((e) => (e.integridad ?? 100) < 100);
 
@@ -50,8 +52,8 @@ export default function ConstruirTab() {
     <ScrollView contentContainerStyle={[styles.container, { maxWidth: 960, width: '100%', alignSelf: 'center' }]}>
       {!edificados.length ? (
         <PixelPanel variant="normal" style={styles.empty}>
-          <Text style={styles.emptyTitle}>La aldea está lista para comenzar</Text>
-          <Text style={styles.emptyText}>Recomendación: construye una casa para aumentar la población máxima.</Text>
+          <Text style={styles.emptyTitle}>Empieza por el Aserradero</Text>
+          <Text style={styles.emptyText}>Tienes la madera justa. Los aldeanos eligen su oficio solos.</Text>
         </PixelPanel>
       ) : null}
 

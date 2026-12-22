@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { theme } from '../../theme';
 import { useGame } from '../context/GameContext';
@@ -8,20 +9,25 @@ import { useToast } from '../context/ToastContext';
 import { useHapticsFeedback } from '../context/HapticsContext';
 import { AppIcon, RESOURCE_ICONS, ResourceIcon } from './icons';
 import { estacionEn } from '../game/tiempo';
+import { cantidad } from '../game/format';
 import { useSonido } from '../servicios/sonidos';
 import { EventoModal, ICONOS_EVENTO, TITULOS_EVENTO } from './EventoModal';
 import { armarInformeAusencia } from '../game/informeAusencia';
+import { fraseConocidos, frasePersona } from '../game/herederos';
+import { nombreDeAldea } from '../game/nombres';
+import { semillaAldea } from '../game/relatos';
 import { VueloRecurso } from './VueloRecurso';
 import { ContadorAnimado } from './ContadorAnimado';
 import { CelebracionParticulas } from './CelebracionParticulas';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { celebrarEnEscena, sacudirEscena, TRAUMA } from '../game/sensacion';
 import { nivelExpansion } from '../simulacion/trazado';
 
 const LAST_ACTIVE_KEY = 'vilai_last_active';
 
-// `enPausa`: mientras el tutorial está abierto no se abre ningún otro modal.
-// Orden: tutorial → informe «Mientras no estabas» → evento del año (antes se apilaban los tres).
+// `enPausa`: mientras hay una hoja del recorrido abierta no se abre ningún otro modal.
+// Orden: hoja del recorrido → informe «Mientras no estabas» → evento del año (nunca dos a la vez).
 export function GameFeedback({ enPausa = false }) {
   const game = useGame();
   const toast = useToast();
@@ -37,7 +43,9 @@ export function GameFeedback({ enPausa = false }) {
   }, []);
   const ultimoMensaje = useRef('');
   const [offlineVisible, setOfflineVisible] = useState(false);
-  const offlineHandled = useRef(false);
+  const [informe, setInforme] = useState(null);
+  const informeVisible = offlineVisible && !enPausa;
+  const { aldeaRef, resumenOffline, resumenTiempo } = game;
   const logrosAnteriores = useRef(null);
   const logrosNotificados = useRef(new Set());
   const reliquiasAnteriores = useRef(null);
@@ -172,21 +180,34 @@ export function GameFeedback({ enPausa = false }) {
     return undefined;
   }, [game.mensaje]);
 
+  // El informe se arma una sola vez, al llegar, aunque espere en pausa: la aldea sigue avanzando debajo y,
+  // si se rearmara en cada tick, el año de salida se correría y los textos cambiarían mientras se leen.
   useEffect(() => {
-    if (enPausa || !game.resumenOffline || offlineHandled.current) return;
-    if (!armarInformeAusencia({ resumenTiempo: game.resumenTiempo, resumenOffline: game.resumenOffline }).mostrar) return;
-    offlineHandled.current = true;
-    const temporizador = setTimeout(() => setOfflineVisible(true), 0);
+    if (!resumenOffline) return undefined;
+    const aldea = aldeaRef.current;
+    const nuevo = armarInformeAusencia({ resumenTiempo, resumenOffline, aldea });
+    if (!nuevo.mostrar) return undefined;
+    const temporizador = setTimeout(() => {
+      setInforme({ ...nuevo, nombreAldea: nombreDeAldea(semillaAldea(aldea)) });
+      setOfflineVisible(true);
+    }, 0);
     return () => clearTimeout(temporizador);
-  }, [enPausa, game.resumenOffline, game.resumenTiempo]);
+  }, [aldeaRef, resumenOffline, resumenTiempo]);
+
+  const cerrarInforme = () => {
+    setOfflineVisible(false);
+    setVuelo({ ...resumenOffline?.recursosGenerados });
+    // Ya se leyó: sin esto reaparecía al volver a montar este componente.
+    game.setResumenOffline(null);
+  };
 
   useEffect(() => {
-    if (!offlineVisible || !game.resumenOffline?.logrosDesbloqueados?.length) return;
+    if (!informeVisible || !game.resumenOffline?.logrosDesbloqueados?.length) return;
     haptics.success();
     sonido.reproducir('edad nueva');
     const temporizador = setTimeout(() => setCelebracion(true), 0);
     return () => clearTimeout(temporizador);
-  }, [offlineVisible, game.resumenOffline?.logrosDesbloqueados, haptics, sonido]);
+  }, [informeVisible, game.resumenOffline?.logrosDesbloqueados, haptics, sonido]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -264,15 +285,10 @@ export function GameFeedback({ enPausa = false }) {
     {vuelo ? <VueloRecurso cambios={vuelo} onTerminar={() => setVuelo(null)} /> : null}
     <CelebracionParticulas activo={celebracion} onTerminar={() => setCelebracion(false)} />
     <OfflineModal
-      visible={offlineVisible}
-      informe={armarInformeAusencia({ resumenTiempo: game.resumenTiempo, resumenOffline: game.resumenOffline, aldea: game.aldea })}
+      visible={informeVisible}
+      informe={informe}
       catalogo={game.catalogo}
-      onRecoger={() => {
-        setOfflineVisible(false);
-        setVuelo({ ...game.resumenOffline.recursosGenerados });
-        // Ya se leyó: sin esto reaparecía al volver a montar este componente.
-        game.setResumenOffline(null);
-      }}
+      onCerrar={cerrarInforme}
     />
   </>;
 }
@@ -297,82 +313,136 @@ function LineaInforme({ icono, color = theme.colors.acento, children }) {
   );
 }
 
-// Informe "Mientras no estabas": arma las secciones con armarInformeAusencia y
-// oculta las que no tienen nada que contar.
-function OfflineModal({ visible, informe, catalogo, onRecoger }) {
+const SIN_CUPO = 'No queda lugar en las casas. Con un cupo libre pueden nacer hijos.';
+
+// Lo que se decide al volver: el evento va primero porque es lo siguiente que se abre.
+function decisionAlVolver({ evento, aldeaLlena }) {
+  if (evento) return { icono: ICONOS_EVENTO[evento.tipo] || 'weather-lightning', texto: `Te espera: ${TITULOS_EVENTO[evento.tipo] || evento.tipo}.` };
+  return aldeaLlena ? { icono: 'home-plus', texto: SIN_CUPO } : null;
+}
+
+// Informe «Mientras no estabas»: quienes conocías, una decisión, los recursos y el resto plegado.
+function OfflineModal({ visible, informe, catalogo, onCerrar }) {
   const insets = useSafeAreaInsets();
-  const nombresLogros = new Map((catalogo?.logros || []).map((logro) => [logro.id, logro.nombre]));
-  useEscapeWeb(visible, onRecoger);
-  const hayHechos = informe.evento || informe.reliquias.length || informe.investigaciones.length || informe.logros.length;
+  const reducido = useReducedMotion();
+  const [expandido, setExpandido] = useState(false);
+  useEscapeWeb(visible, onCerrar);
+  if (!informe) return null;
+  const { conocidos } = informe;
+  const decision = decisionAlVolver(informe);
+  const irA = (ruta) => { onCerrar(); router.navigate(ruta); };
   return (
-    <Modal visible={visible} animationType="fade" onRequestClose={onRecoger}>
+    <Modal visible={visible} animationType={reducido ? 'none' : 'fade'} onRequestClose={onCerrar}>
       <View style={[styles.informe, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
         <ScrollView contentContainerStyle={styles.informeContenido}>
-          <AppIcon name="book-open-page-variant" size={36} color={theme.colors.acento} />
           <Text accessibilityRole="header" style={styles.offlineTitle}>Mientras no estabas</Text>
-          <Text style={styles.offlineTime}>Estuviste ausente {informe.tiempo}.</Text>
+          <Text style={styles.offlineTime}>
+            {informe.tiempo} fuera · {informe.anios ? `${cantidad(informe.anios, 'año', 'años')} en ${informe.nombreAldea}` : 'mismo año'}
+          </Text>
 
-          <SeccionInforme titulo="El tiempo">
-            <LineaInforme icono="calendar-clock">
-              {informe.anios > 0 ? (informe.anios === 1 ? 'Pasó 1 año en la aldea.' : `Pasaron ${informe.anios} años en la aldea.`) : 'No alcanzó a pasar un año completo.'}
-            </LineaInforme>
-            {informe.cambioEdad ? <LineaInforme icono="weather-sunset">La aldea dejó atrás la {informe.cambioEdad.de} y entró en la {informe.cambioEdad.a}.</LineaInforme> : null}
-            {informe.edades.map((c, i) => <LineaInforme key={`e${i}`} icono="weather-sunset-up">Año {c.anio}: {c.texto}.</LineaInforme>)}
-            {informe.alcanzoTope8h ? <LineaInforme icono="timer-sand-complete" color={theme.colors.aviso}>Se alcanzó el límite de 8 horas de progreso.</LineaInforme> : null}
-          </SeccionInforme>
-
-          {hayHechos ? (
-            <SeccionInforme titulo="Lo que ocurrió">
-              {informe.evento ? (
-                <LineaInforme icono={ICONOS_EVENTO[informe.evento.tipo] || 'weather-lightning'} color={theme.colors.aviso}>
-                  Te espera un evento: {TITULOS_EVENTO[informe.evento.tipo] || informe.evento.tipo}{informe.evento.anio ? ` (año ${informe.evento.anio})` : ''}.
-                </LineaInforme>
-              ) : null}
-              {informe.reliquias.length === 1 ? <LineaInforme icono="diamond-stone">Año {informe.reliquias[0].anio}: {informe.reliquias[0].texto}.</LineaInforme> : null}
-              {informe.reliquias.length > 1 ? (
-                <LineaInforme icono="diamond-stone">
-                  {informe.reliquias.length === 1 ? `Se halló 1 reliquia entre las ruinas (año ${informe.reliquias[0].anio}).` : `Se hallaron ${informe.reliquias.length} reliquias entre las ruinas (años ${informe.reliquias.map((c) => c.anio).join(', ')}).`}
-                </LineaInforme>
-              ) : null}
-              {informe.investigaciones.map((c, i) => <LineaInforme key={`i${i}`} icono="flask">Año {c.anio}: {c.texto}.</LineaInforme>)}
-              {informe.logros.map((id) => <LineaInforme key={id} icono="trophy">Logro desbloqueado: {nombresLogros.get(id) || id}.</LineaInforme>)}
+          {conocidos.total ? (
+            <SeccionInforme titulo="Quienes conocías">
+              <Text style={styles.informeFrase}>{fraseConocidos(conocidos)}</Text>
+              {/* Si no quedó familia de nadie, basta la frase: tres finales iguales no cuentan nada. */}
+              {conocidos.nuevo ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityHint="Abre su ficha en la aldea"
+                  style={styles.informeEnlace}
+                  onPress={() => irA({ pathname: '/', params: { villager: String(conocidos.nuevo._id || conocidos.nuevo.id) } })}
+                >
+                  <Text style={styles.informeEnlaceTexto}>Conoce a {conocidos.nuevo.nombre}, {cantidad(conocidos.nuevo.edadAnios, 'año', 'años')}.</Text>
+                  <AppIcon name="chevron-right" size={22} color={theme.colors.acento} />
+                </Pressable>
+              ) : conocidos.fallecidos.slice(0, 3).map((persona) => (
+                <LineaInforme key={persona.linajeId} icono={persona.herederos.length ? 'account-group' : 'family-tree'}>{frasePersona(persona)}</LineaInforme>
+              ))}
+              {informe.evento && informe.aldeaLlena ? <LineaInforme icono="home-plus">{SIN_CUPO}</LineaInforme> : null}
             </SeccionInforme>
           ) : null}
 
-          {informe.poblacion.length || informe.cambiosDeEtapa ? (
-            <SeccionInforme titulo="Los aldeanos">
-              {informe.poblacion.map((c, i) => (
-                <LineaInforme key={`p${i}`} icono={ICONO_POBLACION[c.tipo]} color={c.tipo === 'fallecimiento' ? theme.colors.textoSecundario : theme.colors.exito}>
-                  Año {c.anio}: {c.texto}.
-                </LineaInforme>
-              ))}
-              {informe.cambiosDeEtapa ? <LineaInforme icono="account-arrow-up">{informe.cambiosDeEtapa} cambio{informe.cambiosDeEtapa === 1 ? '' : 's'} de etapa de vida.</LineaInforme> : null}
+          {decision ? (
+            <SeccionInforme titulo="Ahora decides">
+              <LineaInforme icono={decision.icono} color={theme.colors.aviso}>{decision.texto}</LineaInforme>
             </SeccionInforme>
           ) : null}
 
           {informe.recursos.length ? (
-            <SeccionInforme titulo="Recursos que llegaron">
+            <SeccionInforme titulo="Llegó al almacén">
               <View style={styles.gains}>
-                {informe.recursos.map(({ recurso, cantidad }) => (
+                {informe.recursos.map(({ recurso, cantidad: ganado }) => (
                   <View key={recurso} style={styles.gain}>
                     <ResourceIcon resource={recurso} size={18} />
-                    <ContadorAnimado value={cantidad} style={styles.gainText} formato={(valor) => `+${Math.round(valor)} ${RESOURCE_ICONS[recurso]?.label?.toLowerCase() || recurso}`} />
+                    <ContadorAnimado value={ganado} style={styles.gainText} formato={(valor) => `+${Math.round(valor)} ${RESOURCE_ICONS[recurso]?.label?.toLowerCase() || recurso}`} />
                   </View>
                 ))}
               </View>
             </SeccionInforme>
           ) : null}
+
+          {informe.hechos ? (
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: expandido }} style={styles.informeEnlace} onPress={() => setExpandido((valor) => !valor)}>
+              <Text style={styles.informeEnlaceTexto}>Todo lo que pasó ({informe.hechos})</Text>
+              <AppIcon name={expandido ? 'chevron-up' : 'chevron-down'} size={22} color={theme.colors.acento} />
+            </Pressable>
+          ) : null}
+          {informe.hechos && expandido ? <DetalleInforme informe={informe} catalogo={catalogo} onLinaje={() => irA('/linaje')} /> : null}
         </ScrollView>
-        <Pressable accessibilityRole="button" accessibilityLabel="Recoger recursos y volver a la aldea" style={styles.offlineButton} onPress={onRecoger}>
-          <Text style={styles.offlineButtonText}>Recoger</Text>
+        <Pressable accessibilityRole="button" style={styles.offlineButton} onPress={onCerrar}>
+          <Text style={styles.offlineButtonText}>Ver la aldea</Text>
         </Pressable>
       </View>
     </Modal>
   );
 }
 
+// Lo que va plegado. Cada fila se cuenta en informe.hechos; los años y el evento ya se leen arriba.
+function DetalleInforme({ informe, catalogo, onLinaje }) {
+  const nombresLogros = new Map((catalogo?.logros || []).map((logro) => [logro.id, logro.nombre]));
+  const { reliquias } = informe;
+  return (
+    <>
+      {informe.cambioEdad || informe.edades.length || informe.alcanzoTope8h ? (
+        <SeccionInforme titulo="El tiempo">
+          {informe.cambioEdad ? <LineaInforme icono="weather-sunset">La aldea dejó atrás la {informe.cambioEdad.de} y entró en la {informe.cambioEdad.a}.</LineaInforme> : null}
+          {informe.edades.map((c, i) => <LineaInforme key={`e${i}`} icono="weather-sunset-up">Año {c.anio}: {c.texto}.</LineaInforme>)}
+          {informe.alcanzoTope8h ? <LineaInforme icono="timer-sand-complete" color={theme.colors.aviso}>Se alcanzó el límite de 8 horas de progreso.</LineaInforme> : null}
+        </SeccionInforme>
+      ) : null}
+
+      {reliquias.length || informe.investigaciones.length || informe.logros.length ? (
+        <SeccionInforme titulo="Lo que ocurrió">
+          {reliquias.length ? (
+            <LineaInforme icono="diamond-stone">
+              {reliquias.length === 1 ? `Año ${reliquias[0].anio}: ${reliquias[0].texto}.` : `Se hallaron ${reliquias.length} reliquias entre las ruinas (años ${reliquias.map((c) => c.anio).join(', ')}).`}
+            </LineaInforme>
+          ) : null}
+          {informe.investigaciones.map((c, i) => <LineaInforme key={`i${i}`} icono="flask">Año {c.anio}: {c.texto}.</LineaInforme>)}
+          {informe.logros.map((id) => <LineaInforme key={id} icono="trophy">Logro desbloqueado: {nombresLogros.get(id) || id}.</LineaInforme>)}
+        </SeccionInforme>
+      ) : null}
+
+      {informe.poblacion.length || informe.cambiosDeEtapa ? (
+        <SeccionInforme titulo="Los aldeanos">
+          {informe.poblacion.map((c, i) => (
+            <LineaInforme key={`p${i}`} icono={ICONO_POBLACION[c.tipo]} color={c.tipo === 'fallecimiento' ? theme.colors.textoSecundario : theme.colors.exito}>
+              Año {c.anio}: {c.texto}.
+            </LineaInforme>
+          ))}
+          {informe.cambiosDeEtapa ? <LineaInforme icono="account-arrow-up">{cantidad(informe.cambiosDeEtapa, 'cambio', 'cambios')} de etapa de vida.</LineaInforme> : null}
+        </SeccionInforme>
+      ) : null}
+
+      <Pressable accessibilityRole="button" style={styles.informeEnlace} onPress={onLinaje}>
+        <Text style={styles.informeEnlaceTexto}>Ver el linaje</Text>
+        <AppIcon name="chevron-right" size={22} color={theme.colors.acento} />
+      </Pressable>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   network: { position: 'absolute', top: 8, left: 12, right: 68, zIndex: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 32, borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.aviso, backgroundColor: theme.colors.superficieAlta }, networkText: { color: theme.colors.aviso, fontSize: 14 },
   eventBanner: { backgroundColor: theme.colors.superficie, borderBottomWidth: 1, borderBottomColor: theme.colors.aviso, padding: 10 }, eventHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 }, eventCopy: { flex: 1 }, eventTitle: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, eventDescription: { color: theme.colors.textoSecundario, fontSize: 14 }, eventActions: { flexDirection: 'row', gap: 8, marginTop: 8 }, defend: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10], backgroundColor: theme.colors.acento }, disabled: { opacity: 0.45 }, defendText: { color: theme.colors.superficie, fontWeight: theme.typography.weights.bold }, accept: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.borde }, acceptText: { color: theme.colors.textoPrimario, fontWeight: theme.typography.weights.bold },
-  informe: { flex: 1, backgroundColor: theme.colors.fondo, paddingHorizontal: theme.spacing[16] }, informeContenido: { alignItems: 'center', paddingBottom: theme.spacing[16] }, informeSeccion: { alignSelf: 'stretch', marginTop: theme.spacing[16], padding: theme.spacing[16], gap: 8, backgroundColor: theme.colors.superficie, borderRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde }, informeSeccionTitulo: { color: theme.colors.acento, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, informeLinea: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }, informeTexto: { flex: 1, color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, lineHeight: 22 }, offlineTitle: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.large, fontWeight: theme.typography.weights.heavy, marginTop: 8 }, offlineTime: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, textAlign: 'center', marginTop: 6 }, gains: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }, gain: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[6], paddingHorizontal: 8, paddingVertical: 6 }, gainText: { color: theme.colors.textoPrimario, fontSize: 14, fontWeight: theme.typography.weights.bold }, offlineButton: { minHeight: 44, width: '100%', marginTop: theme.spacing[16], alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10], backgroundColor: theme.colors.acento }, offlineButtonText: { color: theme.colors.superficie, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },
+  informe: { flex: 1, backgroundColor: theme.colors.fondo, paddingHorizontal: theme.spacing[16] }, informeContenido: { width: '100%', maxWidth: 640, alignSelf: 'center', alignItems: 'center', paddingBottom: theme.spacing[16] }, informeFrase: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, lineHeight: 22 }, informeEnlace: { alignSelf: 'stretch', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8 }, informeEnlaceTexto: { flex: 1, color: theme.colors.acento, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, informeSeccion: { alignSelf: 'stretch', marginTop: theme.spacing[12], padding: theme.spacing[12], gap: 8, backgroundColor: theme.colors.superficie, borderRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde }, informeSeccionTitulo: { color: theme.colors.acento, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, informeLinea: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }, informeTexto: { flex: 1, color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, lineHeight: 22 }, offlineTitle: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.large, fontWeight: theme.typography.weights.heavy, marginTop: 8 }, offlineTime: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, textAlign: 'center', marginTop: 6 }, gains: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }, gain: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[6], paddingHorizontal: 8, paddingVertical: 6 }, gainText: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, offlineButton: { minHeight: 44, width: '100%', maxWidth: 640, alignSelf: 'center', marginTop: theme.spacing[16], alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius[10], backgroundColor: theme.colors.acento }, offlineButtonText: { color: theme.colors.superficie, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },
 });

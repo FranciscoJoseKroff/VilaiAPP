@@ -60,6 +60,20 @@ export function leerEstadosGuardados(texto) {
   ]));
 }
 
+// Lo cobrado lo decide la aldea (viaja con el premio en el mismo guardado); el teléfono solo recuerda cuáles
+// llegaron a cumplirse. Una marcada aquí como reclamada que la aldea no tiene es un premio que el servidor
+// rechazó: vuelve a estar lista.
+export function estadosDeMetas(guardados, reclamadas) {
+  return Object.fromEntries(catalogoMetas.map(({ id }) => {
+    if (reclamadas.includes(id)) return [id, 'reclamada'];
+    return [id, guardados[id] === 'activa' ? 'activa' : 'lista'];
+  }));
+}
+
+export function idsReclamadas(estados) {
+  return Object.keys(estados).filter((id) => estados[id] === 'reclamada');
+}
+
 // Pasa a «lista» las activas ya cumplidas. Una lista no vuelve atrás aunque se gaste el recurso.
 // Devuelve el mismo objeto si nada cambió, para no guardar ni volver a dibujar.
 export function marcarCumplidas(estados, aldea) {

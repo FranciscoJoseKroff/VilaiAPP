@@ -123,6 +123,7 @@ for (const [indiceCaso, caso] of casosIA.entries()) {
     eventoNocturno: { tipo: caso.evento || null },
     tecnologias: { defensa: caso.defensa || 0 },
     recuerdos: caso.recuerdos || [],
+    pregon: caso.pregon,
     aldeanos,
   };
   const indice = caso.indice ?? 0;
@@ -249,6 +250,28 @@ for (const integridad of INTEGRIDADES) {
   }
 }
 console.log(`OK: ${ANIOS_PRODUCCION} años de producción idénticos en front y back con integridad ${INTEGRIDADES.join(', ')} %`);
+
+// Con pregón también deben coincidir las decisiones, y una ausencia en el servidor con jugar ese mismo tiempo.
+// Varias duraciones: tras 8 h los almacenes pueden estar llenos y dar lo mismo aunque la ausencia ignore el pregón.
+const { aplicarProgresoInactivo } = require('../backend/src/utils/offlineProgress.js');
+const decisiones = (aldea) => aldea.aldeanos.map(({ nombre, trabajo, pensamientoActual, decision }) => ({ nombre, trabajo, pensamientoActual, decision }));
+const AUSENCIAS = [60, 600, 3600, 8 * 3600];
+for (const pregon of ['lenador', 'agricultor', 'minero']) {
+  const inicial = { ...JSON.parse(JSON.stringify(ESCENARIOS['aldea-viva']('paridad'))), _id: `paridad-pregon-${pregon}`, pregon };
+  let front = inicial;
+  for (let segundo = 1; segundo <= AUSENCIAS.at(-1); segundo += 1) {
+    front = simularPasoActivo(front, catalogoServido);
+    if (!AUSENCIAS.includes(segundo)) continue;
+    const back = { ...structuredClone(inicial), ultimoGuardado: new Date(Date.now() - segundo * 1000) };
+    aplicarProgresoInactivo(back);
+    for (const [campo, app, servidor] of [
+      ['recursos', front.recursos, back.recursos], ['ciclo', front.ciclo, back.ciclo], ['decisiones', decisiones(front), decisiones(back)],
+    ]) {
+      if (JSON.stringify(app) !== JSON.stringify(servidor)) throw new Error(`Paridad de ${campo} fallida tras ${segundo} s con pregón de ${pregon}: app ${JSON.stringify(app)}, servidor ${JSON.stringify(servidor)}`);
+    }
+  }
+}
+console.log('OK: ausencias de 1 min a 8 h con pregón (leña, cosecha y mina) idénticas en front y back');
 
 // Un incendio daña el granero lleno: sin recortar los recursos, el servidor rechaza el guardado.
 const conGraneroLleno = {

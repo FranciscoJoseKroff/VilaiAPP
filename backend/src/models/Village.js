@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { ARBOL_INVESTIGACION, LOGROS, LIBRO, ENCARGOS, MAX_ENCARGOS_ANIO } = require('../utils/villageDefaults');
+const { ARBOL_INVESTIGACION, LOGROS, LIBRO, ENCARGOS, MAX_ENCARGOS_ANIO, OFICIOS_PREGON, MAX_METAS_RECLAMADAS } = require('../utils/villageDefaults');
 
 const idsTecnologia = new Set(ARBOL_INVESTIGACION.map((nodo) => nodo.id));
 
@@ -25,6 +25,8 @@ const factoresDecisionSchema = new mongoose.Schema({
   memoria: { type: Number, default: 0 },
   // Lo que la aldea recuerda de un desastre (recuerdoEn en utils/cicloVida.js). Con default para las decisiones guardadas antes.
   recuerdo: { type: Number, default: 0 },
+  // Aporte del pregón (aldea.pregon). Con default para las decisiones guardadas antes.
+  pregon: { type: Number, default: 0 },
 }, { _id: false });
 
 // Años trabajados en cada oficio (ver nivelOficio en utils/cicloVida.js).
@@ -313,6 +315,15 @@ const aldeaSchema = new mongoose.Schema(
         default: [],
         validate: { validator: (hechos) => hechos.length <= MAX_ENCARGOS_ANIO && new Set(hechos).size === hechos.length, message: 'Hay encargos repetidos o de más.' },
       },
+    },
+    // Oficio que el jugador pide a la aldea; rige hasta que lo cambie, también con la app cerrada.
+    pregon: { type: String, enum: [...OFICIOS_PREGON, null], default: null },
+    // Ids de las metas ya cobradas. Sin default a propósito: ausente significa «partida anterior a este campo»
+    // (la app lo llena una vez con lo que recuerda el teléfono) y [] significa «ninguna cobrada».
+    metasReclamadas: {
+      type: [String],
+      default: undefined,
+      validate: { validator: (ids) => ids.length <= MAX_METAS_RECLAMADAS, message: 'Hay demasiadas metas reclamadas.' },
     },
     marcaDemo: { type: Boolean, default: false },
     ubicacion: { type: ubicacionSchema, default: undefined },

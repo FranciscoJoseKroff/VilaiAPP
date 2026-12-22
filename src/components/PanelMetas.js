@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { theme } from '../../theme';
 import { AppIcon } from './icons';
 import { useHapticsFeedback } from '../context/HapticsContext';
@@ -10,6 +11,7 @@ import { celebrarEnEscena } from '../game/sensacion';
 import { elegirMetaDestacada } from '../game/metasLogica';
 import { LineaEspera } from './BuildingCard';
 import { EncargosAnio } from './EncargosAnio';
+import { Pregon } from './Pregon';
 
 function textoRecompensa(recompensa) {
   const partes = Object.entries(recompensa.recursos || {}).map(([recurso, cantidad]) => `+${cantidad} ${recurso}`);
@@ -104,9 +106,16 @@ export function PanelMetas({
                     <AppIcon name="gift-outline" size={20} color={theme.colors.superficie} />
                     <Text style={styles.claimText}>{reclamando === principal.id ? 'Reclamando...' : 'Reclamar'}</Text>
                   </Pressable>
+                ) : principal.condicion.tipo === 'cantidadEdificio' || principal.condicion.tipo === 'nivelEdificio' ? (
+                  <Pressable accessibilityRole="button" style={styles.claim} onPress={() => { onClose(); router.navigate('/construir'); }}>
+                    <AppIcon name="hammer-wrench" size={20} color={theme.colors.superficie} />
+                    <Text style={styles.claimText}>Ir a Construir</Text>
+                  </Pressable>
                 ) : null}
               </Animated.View>
             ) : hayEncargos ? null : <Text style={styles.empty}>No quedan metas activas.</Text>}
+
+            <Pregon />
 
             <EncargosAnio />
 

@@ -13,6 +13,8 @@ import { CALIDADES_GRAFICAS } from '../../game/calidadGrafica';
 import { DiagnosticoPanel } from '../../components/DiagnosticoPanel';
 import { HerramientasPartida } from '../../components/HerramientasPartida';
 import { UbicacionAldea } from '../../components/UbicacionAldea';
+import { FueraDelRecorrido, recorrido } from '../../components/Recorrido';
+import { TOQUES_AUTOR, sumarToque } from '../../game/recorrido';
 import { BarraVolumen } from '../../components/BarraVolumen';
 import { useAvisosAusencia } from '../../servicios/notificaciones';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
@@ -37,6 +39,10 @@ const ESCENARIOS_PRESENTACION = [
 ];
 
 export default function AjustesScreen() {
+  return <FueraDelRecorrido><Ajustes /></FueraDelRecorrido>;
+}
+
+function Ajustes() {
   const game = useGame();
   // En la web, Alert.alert con botones no muestra nada (React Native Web no lo implementa):
   // por eso "Cerrar sesión" no hacía nada en Vercel. Ahí se confirma con el diálogo del navegador.
@@ -148,12 +154,10 @@ export default function AjustesScreen() {
 
   const tocarVersion = () => {
     if (game.modoDemo) return;
-    const ahora = Date.now();
-    const toques = toquesVersionRef.current;
-    toques.cantidad = ahora - toques.ultimo > 2500 ? 1 : toques.cantidad + 1;
-    toques.ultimo = ahora;
-    if (toques.cantidad >= 5) {
-      toques.cantidad = 0;
+    const toques = sumarToque(toquesVersionRef.current, Date.now());
+    toquesVersionRef.current = toques;
+    if (toques.cantidad >= TOQUES_AUTOR) {
+      toquesVersionRef.current = { cantidad: 0, ultimo: 0 };
       setToquesVersion(0);
       game.activarModoDemo();
       return;
@@ -384,6 +388,18 @@ export default function AjustesScreen() {
             </Pressable>
           </View>
         ) : null}
+        <View style={[styles.card, styles.correoCard]}>
+          <Text style={styles.recorridoTitulo}>Recorrido de visitante</Text>
+          <Text style={styles.recorridoTexto}>Cada persona juega un año, desde el mismo inicio. Tu aldea queda guardada. Para salir: engranaje y 5 toques en la versión.</Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={aplicandoEscenario}
+            style={[styles.confirmButton, styles.recorridoBoton, aplicandoEscenario && styles.disabled]}
+            onPress={() => recorrido.iniciar(String(game.aldea._id))}
+          >
+            <Text style={styles.confirmButtonText}>Iniciar recorrido</Text>
+          </Pressable>
+        </View>
         <Text style={styles.detail}>Carga una aldea preparada para mostrar el juego.</Text>
         {ESCENARIOS_PRESENTACION.map((escenario) => (
           <View key={escenario.id} style={styles.card}>
@@ -523,6 +539,9 @@ const styles = StyleSheet.create({
   demoActionText: { color: theme.colors.textoPrimario, fontWeight: theme.typography.weights.bold, textAlign: 'center' },
   presentations: { marginBottom: theme.spacing[16] },
   sectionTitle: { ...theme.typography.titulo, color: theme.colors.acento, marginBottom: theme.spacing[8] },
+  recorridoTitulo: { ...theme.typography.cuerpoNegrita, color: theme.colors.textoPrimario },
+  recorridoTexto: { ...theme.typography.cuerpo, color: theme.colors.textoSecundario, marginTop: theme.spacing[4] },
+  recorridoBoton: { marginTop: theme.spacing[12] },
   presentationButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.superficieAlta, borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.borde, padding: theme.spacing[12], marginTop: theme.spacing[12] },
   presentationButtonText: { color: theme.colors.textoPrimario, fontWeight: theme.typography.weights.bold },
   confirmation: { marginTop: theme.spacing[12], padding: theme.spacing[12], borderRadius: theme.radius[10], backgroundColor: theme.colors.superficieAlta },

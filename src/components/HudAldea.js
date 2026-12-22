@@ -51,7 +51,7 @@ export const HudAldea = memo(function HudAldea({ estacion, onCronica, onEstadist
         <BotonCronica onPress={onCronica} />
         <BotonHud icono="chart-line" etiqueta="Ver estadísticas de la aldea" onPress={onEstadisticas} />
         <BotonHud icono="trophy" etiqueta="Ver logros de la aldea" onPress={onLogros} />
-        <BotonHud icono="chat-processing" etiqueta="Abrir el chat con otras aldeas" onPress={onChat} />
+        {onChat ? <BotonHud icono="chat-processing" etiqueta="Abrir el chat con otras aldeas" onPress={onChat} /> : null}
       </View>
 
       <FilaRecursos />

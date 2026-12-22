@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { theme } from '../../theme';
 import { AppIcon } from '../components/icons';
 import { useGame } from '../context/GameContext';
+import { FueraDelRecorrido } from '../components/Recorrido';
 import { apiFetch } from '../api/client';
 export { ErrorPantalla as ErrorBoundary } from '../components/ErrorBoundaryGlobal';
 
@@ -25,6 +26,10 @@ const EDADES = {
 const FORMATO = new Intl.NumberFormat('es');
 
 export default function RankingScreen() {
+  return <FueraDelRecorrido><Ranking /></FueraDelRecorrido>;
+}
+
+function Ranking() {
   const game = useGame();
   const [tipo, setTipo] = useState('anios');
   const [resultado, setResultado] = useState({ tipo: null, filas: [], tuPosicion: null, error: '' });

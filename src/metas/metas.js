@@ -27,11 +27,30 @@
 
 /** @type {Meta[]} */
 export const catalogoMetas = [
+  // Las dos primeras guían a quien empieza: la madera inicial alcanza justo para el Aserradero.
+  {
+    id: 'primer-aserradero',
+    categoria: 'principal',
+    titulo: 'Construye el Aserradero',
+    descripcion: 'Te alcanza justo: 20 de madera. Después trabaja solo.',
+    condicion: { tipo: 'cantidadEdificio', edificio: 'aserradero', objetivo: 1 },
+    recompensa: { recursos: { comida: 5 } },
+    estado: 'activa',
+  },
+  {
+    id: 'primera-casa',
+    categoria: 'principal',
+    titulo: 'Construye una Casa',
+    descripcion: 'Da lugar a un aldeano más. Llega cuando hay comida.',
+    condicion: { tipo: 'cantidadEdificio', edificio: 'casa', objetivo: 1 },
+    recompensa: { recursos: { comida: 10 } },
+    estado: 'activa',
+  },
   {
     id: 'casa-nivel-3',
     categoria: 'principal',
     titulo: 'Dar hogar a la aldea',
-    descripcion: 'Mejora la casa hasta el nivel 3.',
+    descripcion: 'Sube la Casa al nivel 3. Cada nivel da lugar a uno más.',
     condicion: { tipo: 'nivelEdificio', edificio: 'casa', objetivo: 3 },
     recompensa: { recursos: { madera: 35, comida: 25 }, puntosInvestigacion: 10 },
     estado: 'activa',

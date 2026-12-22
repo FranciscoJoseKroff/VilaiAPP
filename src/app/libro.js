@@ -8,7 +8,7 @@ import { resumenLibro, tituloAldea } from '../game/libro';
 import { nombreDeAldea } from '../game/nombres';
 import { semillaAldea } from '../game/relatos';
 import { cantidad } from '../game/format';
-import { libroVisto } from '../components/CronicaSheet';
+import { idLibro, libroVisto } from '../components/CronicaSheet';
 import { AppIcon } from '../components/icons';
 import PixelBar from '../components/pixel/PixelBar';
 import PixelBadge from '../components/pixel/PixelBadge';
@@ -38,9 +38,10 @@ const Pagina = memo(function Pagina({ titulo, texto, pista, icono, anio, nueva, 
 });
 
 export default function LibroScreen() {
-  const { aldea, catalogo } = useGame();
+  const game = useGame();
+  const { aldea, catalogo } = game;
   const dosColumnas = useWindowDimensions().width >= 820;
-  const aldeaId = aldea?._id ? String(aldea._id) : null;
+  const aldeaId = idLibro(game);
   // Lo visto antes de entrar: así «NUEVO» sigue en pantalla aunque la visita ya quede guardada.
   const [vistasAlEntrar, setVistasAlEntrar] = useState(undefined);
   useEffect(() => {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { datosConstruccion, seccionesConstruccion } from './construccion.js';
+import { datosConstruccion, hayConstruccionDisponible, seccionesConstruccion } from './construccion.js';
 
 const { TIPOS_EDIFICIO, costoSiguienteNivel } = createRequire(import.meta.url)('../../backend/src/utils/villageDefaults.js');
 const catalogo = { tiposEdificio: TIPOS_EDIFICIO };
@@ -34,4 +34,17 @@ test('la suma se mantiene con la aldea vacía, rica o con todo construido', () =
     assert.equal(Object.values(s).flat().length, total);
     assert.equal(new Set(ids(Object.values(s).flat())).size, total);
   }
+});
+
+test('el Centro en su nivel útil no se ofrece ni enciende la insignia, aunque alguien ya lo haya pasado', () => {
+  const { nivelUtil: _, ...antiguo } = TIPOS_EDIFICIO.centroInvestigacion;
+  const con = (info) => ({ tiposEdificio: { centroInvestigacion: info } });
+  const costos = (nivel) => ({ centroInvestigacion: { nivel, costo: { madera: 1 } } });
+  const aldea = (nivel) => ({ recursos: { madera: 9 }, edificios: [edificio('centroInvestigacion', nivel)] });
+  const ofrecido = (info, nivel) => hayConstruccionDisponible(aldea(nivel), con(info), costos(nivel));
+  const util = { ...antiguo, nivelUtil: 2 };
+  assert.deepEqual([1, 2, 3].map((nivel) => ofrecido(util, nivel)), [true, false, false]);
+  const [item] = datosConstruccion(aldea(3), con(util), costos(3));
+  assert.deepEqual([item.maximo, item.costo], [true, null]);
+  assert.equal(ofrecido(antiguo, 3), true); // un catálogo sin el campo se comporta como antes
 });

@@ -22,6 +22,8 @@ function crearAldea() {
     eventoNocturno: { tipo: null, dia: 0 },
     eventoPrevisto: { tipo: null, dia: 0, segundosRestantes: 0 },
     estadisticas: { serie: [] },
+    pregon: 'lenador',
+    metasReclamadas: ['cadena-pan'],
   };
 }
 

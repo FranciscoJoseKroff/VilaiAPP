@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../theme';
+import { useGame } from '../context/GameContext';
+import { textoCinta } from '../game/pregon';
 import { AppIcon } from './icons';
 import PixelBar from './pixel/PixelBar';
 
@@ -11,13 +13,14 @@ export const MetaDestacadaContext = createContext(null);
 // las hojas del aldeano y de la crónica queden por encima de ella.
 export function CintaMeta({ style }) {
   const datos = useContext(MetaDestacadaContext);
+  const pregon = useGame().aldea?.pregon;
   if (!datos) return null;
   if (!datos.meta) {
-    // Sin metas por cumplir, la cinta lleva a los encargos: en Aldea es el único acceso al panel.
-    const texto = datos.encargosPendientes ? `Encargos del año: ${datos.encargosPendientes} por entregar` : 'Encargos del año cumplidos';
+    // Sin metas por cumplir, la cinta resume el pregón y los encargos: en Aldea es el único acceso al panel.
+    const texto = textoCinta(pregon, datos.encargosPendientes);
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={`${texto}. Abre las metas`} style={({ pressed }) => [styles.cinta, pressed && styles.presionada, style]} onPress={datos.abrir}>
-        <AppIcon name="hand-coin" size={22} color={theme.colors.acento} />
+        <AppIcon name={datos.encargosPendientes && !pregon ? 'hand-coin' : 'bullhorn'} size={22} color={theme.colors.acento} />
         <Text style={[styles.titulo, styles.texto]} numberOfLines={2}>{texto}</Text>
       </Pressable>
     );

@@ -16,12 +16,24 @@ import { crearLibroVisto, resumenLibro, tituloAldea } from '../game/libro';
 
 const ICONOS = { evento: 'weather-lightning', construccion: 'hammer', edad: 'crown', oficio: 'school' };
 
-export const libroVisto = crearLibroVisto(AsyncStorage);
+// Lo visto en un escenario (id con «:demo») queda solo en memoria: no toca el libro de la aldea real.
+const esDemo = (clave) => clave.includes(':demo');
+export const libroVisto = crearLibroVisto({
+  getItem: async (clave) => (esDemo(clave) ? null : AsyncStorage.getItem(clave)),
+  setItem: async (clave, valor) => (esDemo(clave) ? undefined : AsyncStorage.setItem(clave, valor)),
+});
+
+// El escenario comparte _id con la aldea real; con la sesión, además, cada visitante lo abre sin ver.
+export function idLibro({ aldea, tieneRespaldo, sesionAldea }) {
+  if (!aldea?._id) return null;
+  return tieneRespaldo ? `${aldea._id}:demo:${sesionAldea}` : String(aldea._id);
+}
 
 // Resumen del Libro para el HUD y esta hoja. `total` es 0 si el servidor aún no lo trae: la función se oculta.
 export function useLibro() {
-  const { aldea, catalogo } = useGame();
-  const aldeaId = aldea?._id ? String(aldea._id) : null;
+  const game = useGame();
+  const { aldea, catalogo } = game;
+  const aldeaId = idLibro(game);
   const vistas = useSyncExternalStore(libroVisto.suscribir, () => libroVisto.leer(aldeaId), () => undefined);
   useEffect(() => {
     libroVisto.cargar(aldeaId);

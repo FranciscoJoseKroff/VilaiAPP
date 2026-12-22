@@ -31,8 +31,14 @@ export function ToastProvider({ children }) {
     return id;
   };
 
+  const limpiar = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current.clear();
+    setToasts([]);
+  };
+
   return (
-    <ToastContext.Provider value={{ showToast, dismiss }}>
+    <ToastContext.Provider value={{ showToast, dismiss, limpiar }}>
       {children}
       <ToastHost toasts={toasts} onDismiss={dismiss} />
     </ToastContext.Provider>

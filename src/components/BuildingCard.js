@@ -25,7 +25,7 @@ export function LineaEspera({ espera, verbo, proximoNivel = false }) {
   );
 }
 
-export function BuildingCard({ buildingId, info, existente, cost, available = {}, costLoading = false, blocked = false, blockedReason, maxLevelReached = false, canPay = false, espera, effect, onAction }) {
+export function BuildingCard({ buildingId, info, existente, cost, available = {}, costLoading = false, blocked = false, blockedReason, maxLevelReached = false, canPay = false, espera, effect, effectLabel, onAction }) {
   const sonido = useSonido();
   const integridad = existente ? (existente.integridad ?? 100) : null;
   const nextLevel = existente ? existente.nivel + 1 : null;
@@ -35,7 +35,7 @@ export function BuildingCard({ buildingId, info, existente, cost, available = {}
   const reunido = cost ? Object.entries(cost).reduce((total, [recurso, cantidad]) => total + Math.min(Number(available[recurso] || 0), Number(cantidad || 0)), 0) : 0;
   const progresoCosto = costoTotal > 0 ? reunido / costoTotal : 0;
   const destacada = !blocked && !maxLevelReached && !costLoading && canPay;
-  const reason = blocked ? (blockedReason || `Requiere: ${tecnologiaBonita}`) : maxLevelReached ? `Nivel máximo: ${info.maxNivel}` : costLoading ? 'Calculando costo...' : !cost ? 'No se pudo cargar el precio.' : null;
+  const reason = blocked ? (blockedReason || `Requiere: ${tecnologiaBonita}`) : maxLevelReached ? (info.maxNivel ? `Nivel máximo: ${info.maxNivel}` : 'Nivel máximo') : costLoading ? 'Calculando costo...' : !cost ? 'No se pudo cargar el precio.' : null;
   const faltaPagar = Boolean(cost) && !canPay && !maxLevelReached && !costLoading;
   const accion = existente ? `Mejorar ${info.nombre} a nivel ${nextLevel}` : `Construir ${info.nombre}`;
 
@@ -57,7 +57,7 @@ export function BuildingCard({ buildingId, info, existente, cost, available = {}
         </View>
       ) : null}
 
-      <Text style={styles.effect}>{effect}</Text>
+      <Text style={styles.effect} accessibilityLabel={effectLabel}>{effect}</Text>
 
       {blocked ? (
         <Text style={styles.lockedText}>{reason}</Text>

@@ -1,7 +1,7 @@
 const Aldea = require('../models/Village');
 const RespaldoAldea = require('../models/RespaldoAldea');
 const mongoose = require('mongoose');
-const { crearAldeaPorDefecto, MADERA_INICIAL, LOGROS, calcularCapacidades, unirLibro, limpiarEncargos } = require('../utils/villageDefaults');
+const { crearAldeaPorDefecto, MADERA_INICIAL, LOGROS, calcularCapacidades, unirLibro, limpiarEncargos, limpiarCamposJugador } = require('../utils/villageDefaults');
 const { aplicarProgresoInactivo, reconocerAusencia } = require('../utils/offlineProgress');
 const { asegurarEdad, registrarCronica } = require('../utils/migracionTiempo');
 const { migrarInvestigacion } = require('../utils/migracionInvestigacion');
@@ -19,7 +19,7 @@ const CAMPOS_ANCLA = '+anclaAntiTrampas.cicloDia +anclaAntiTrampas.inicio';
 
 // GET /api/aldea — trae (o crea) la aldea del usuario y le suma el progreso
 // generado mientras no tenía la app abierta.
-async function obtenerAldea(req, res) {
+async function obtenerAldea(req, res, reintento) {
   try {
     let aldea = await Aldea.findOne({ usuario: req.usuarioId }).select(`+poblacionRanking ${CAMPOS_ANCLA}`);
     if (!aldea) {
@@ -48,6 +48,9 @@ async function obtenerAldea(req, res) {
     aldea.poblacionRanking = (aldea.aldeanos || []).length;
     Object.assign(aldea, aplicarLogros(aldea, LOGROS));
     const resumenTiempo = progresoInactivo.resumenTiempo || { segundos: 0, anios: 0, edadAnterior: null, edadNueva: null, cambios: [] };
+    // createdAt dice qué aldea es: cambia al cargar un escenario y al volver a la real. Si otro teléfono la
+    // cambió mientras se calculaba la ausencia, este guardado no debe caer encima.
+    if (!aldea.isNew && aldea.createdAt) aldea.$where = { createdAt: aldea.createdAt };
     await aldea.save();
 
     const resumenOffline = progresoInactivo.resumenOffline || {
@@ -62,12 +65,18 @@ async function obtenerAldea(req, res) {
     delete aldeaPublica.poblacionRanking;
     delete aldeaPublica.anclaAntiTrampas;
     // tieneRespaldo: la aldea actual es un escenario y se puede volver a la real (campo nuevo, API aditiva).
-    const tieneRespaldo = Boolean(await RespaldoAldea.exists({ usuario: req.usuarioId }));
+    // Sin marca demo no es un escenario: ese respaldo quedó de una carga o una vuelta que falló a la mitad.
+    const tieneRespaldo = Boolean(aldea.marcaDemo && await RespaldoAldea.exists({ usuario: req.usuarioId }));
     res.json({ aldea: aldeaPublica, progresoInactivo, resumenTiempo, resumenOffline, tieneRespaldo });
   } catch (error) {
+    // La aldea cambió a mitad de camino: se lee la nueva, una sola vez (Express pasa `next` como tercer argumento).
+    const cambio = error instanceof mongoose.Error.DocumentNotFoundError || error instanceof mongoose.Error.VersionError;
+    if (cambio && reintento !== true) return obtenerAldea(req, res, true);
     res.status(500).json({ error: 'Error al obtener la aldea', detalle: error.message });
   }
 }
+
+const ERROR_OTRA_ALDEA = 'La aldea cambió en otro dispositivo.';
 
 // PUT /api/aldea — sobrescribe el estado del juego con lo que manda el
 // frontend (equivalente al F5 del prototipo). Nunca permitimos tocar el
@@ -90,6 +99,16 @@ async function guardarAldea(req, res) {
     delete datos.ubicacion;
 
     const aldeaExistente = await Aldea.findOne({ usuario: req.usuarioId }).select(`+sospechosa +poblacionRanking ${CAMPOS_ANCLA}`);
+    // Un teléfono sigue en un escenario y otro ya volvió a la aldea real (o al revés): guardar mezclaría las dos
+    // y la real no tendría respaldo. Con el 409 la app vuelve a pedir la aldea. Una app que no manda la marca se acepta.
+    if (aldeaExistente && typeof req.body?.marcaDemo === 'boolean' && req.body.marcaDemo !== Boolean(aldeaExistente.marcaDemo)) {
+      return res.status(409).json({ error: ERROR_OTRA_ALDEA });
+    }
+    // Lo mismo si la aldea real quedó marcada como demo: la marca coincide, pero la fecha de creación no.
+    const creada = aldeaExistente?.createdAt;
+    if (creada && req.body?.createdAt && new Date(req.body.createdAt).getTime() !== creada.getTime()) {
+      return res.status(409).json({ error: ERROR_OTRA_ALDEA });
+    }
     const ausencia = reconocerAusencia(aldeaExistente, { ciclo: datos.ciclo || aldeaExistente?.ciclo }, segundosSinAcreditar);
     // Con el 409 la app vuelve a pedir la aldea, que ya trae la ausencia acreditada; aceptar el guardado la borraría.
     if (ausencia.atrasada) return res.status(409).json({ error: 'El servidor tiene una versión más avanzada de la aldea.' });
@@ -117,6 +136,7 @@ async function guardarAldea(req, res) {
     // El libro tampoco pierde páginas. Los encargos solo se limpian (ver limpiarEncargos).
     if (datos.libro !== undefined) datos.libro = unirLibro(aldeaExistente?.libro, datos.libro);
     if (datos.encargos !== undefined) datos.encargos = limpiarEncargos(datos.encargos);
+    limpiarCamposJugador(datos);
     datos.poblacionRanking = Array.isArray(datos.aldeanos)
       ? datos.aldeanos.length
       : (aldeaExistente?.aldeanos || []).length;
@@ -140,8 +160,9 @@ async function guardarAldea(req, res) {
         };
       }
     }
+    // La marca y la fecha también van en el filtro: entre la lectura y esta escritura otro teléfono pudo cambiar de aldea.
     const aldea = await Aldea.findOneAndUpdate(
-      { usuario: req.usuarioId },
+      { usuario: req.usuarioId, ...(aldeaExistente && { marcaDemo: { $ne: !aldeaExistente.marcaDemo } }), ...(creada && { createdAt: creada }) },
       { $set: { ...datos, aldeanos: asegurarAldeaVida(datos).aldeanos, ultimoGuardado: ausencia.ultimoGuardado } },
       { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
     );
@@ -154,6 +175,8 @@ async function guardarAldea(req, res) {
       console.error('Error de validación al guardar la aldea:', error.message);
       return res.status(400).json({ error: 'Datos de la aldea inválidos', detalle: error.message });
     }
+    // El filtro no encontró la aldea leída y el upsert chocó con el índice único de usuario.
+    if (error.code === 11000) return res.status(409).json({ error: ERROR_OTRA_ALDEA });
     console.error('Error al guardar la aldea:', error.message);
     return res.status(500).json({ error: 'Error al guardar la aldea', detalle: error.message });
   }
@@ -181,15 +204,16 @@ async function aplicarEscenario(req, res) {
   }
 
   try {
-    // Antes de reemplazarla, se guarda la aldea real. Si ya hay un respaldo, la aldea actual es otro
-    // escenario: se conserva el respaldo existente ($setOnInsert) para no perder la aldea original.
+    // Antes de reemplazarla, se guarda la aldea real. Una aldea con marca demo puede ser otro escenario: ahí se
+    // conserva el respaldo existente ($setOnInsert) para no perder la original. Sin la marca es la real, y un
+    // respaldo previo solo puede ser uno viejo de una carga que falló a la mitad: se reemplaza.
     const actual = await Aldea.findOne({ usuario: req.usuarioId })
       .select(`+poblacionRanking +sospechosa ${CAMPOS_ANCLA}`)
       .lean();
     if (actual) {
       await RespaldoAldea.updateOne(
         { usuario: req.usuarioId },
-        { $setOnInsert: { usuario: req.usuarioId, aldea: actual } },
+        { [actual.marcaDemo ? '$setOnInsert' : '$set']: { aldea: actual } },
         { upsert: true }
       );
     }
@@ -231,6 +255,7 @@ async function importarAldea(req, res) {
     ]) delete datos[campo];
     datos.libro = unirLibro([], datos.libro);
     datos.encargos = limpiarEncargos(datos.encargos);
+    limpiarCamposJugador(datos);
 
     const candidata = new Aldea({
       ...datos,
@@ -282,7 +307,9 @@ async function importarAldea(req, res) {
 async function restaurarAldea(req, res) {
   try {
     const respaldo = await RespaldoAldea.findOne({ usuario: req.usuarioId }).lean();
-    if (!respaldo) return res.status(404).json({ error: 'No hay una aldea guardada a la que volver.' });
+    // Sin la marca, la aldea actual ya es la real: ese respaldo es viejo y restaurarlo borraría su avance.
+    const enLaReal = await Aldea.exists({ usuario: req.usuarioId, marcaDemo: { $ne: true } });
+    if (!respaldo || enLaReal) return res.status(404).json({ error: 'No hay una aldea guardada a la que volver.' });
     const { _id, __v, createdAt, updatedAt, ...datos } = respaldo.aldea;
     const ahora = new Date();
     // El tiempo jugado en el escenario no cuenta como ausencia: la aldea sigue donde quedó.

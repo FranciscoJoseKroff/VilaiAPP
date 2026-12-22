@@ -16,6 +16,12 @@ const CAPACIDADES_BASE = {
   hierro: 100,
 };
 
+const PENSAMIENTOS_PREGON = {
+  lenador: 'Oí el pregón; voy al bosque.',
+  agricultor: 'Oí el pregón; voy a los surcos.',
+  minero: 'Oí el pregón; bajo a la mina.',
+};
+
 const RASGOS_BASE = {
   polivalente: { trabajo: null },
   maderero: { trabajo: 'lenador' },
@@ -120,6 +126,9 @@ export function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
       memoria: Number(aldeano.memoria?.[trabajo]) || 0,
       // Lo que la aldea recuerda de un desastre (recuerdoEn en cicloVida.js); solo si el oficio sirve, como la especialidad.
       recuerdo: necesidad > 0 || hayEspacio(trabajo) ? recuerdoEn(aldea.recuerdos, trabajo) : 0,
+      // El oficio que pide el jugador (aldea.pregon). Pesa menos que la especialidad y el carácter decide cuánto
+      // caso hace cada uno (multPregon): es una petición, no una orden. Sin pan los mineros no producen: no se piden.
+      pregon: aldea.pregon === trabajo && !(trabajo === 'minero' && sinPan) && (necesidad > 0 || hayEspacio(trabajo)) ? 0.25 * multiplicador('multPregon') : 0,
     };
     const puntaje = Object.values(factores).reduce((total, factor) => total + factor, 0);
     return { trabajo, estado, pensamiento, puntaje, factores };
@@ -191,6 +200,21 @@ export function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
   return opciones;
 }
 
+// Un factor es decisivo si, sin él, habría ganado otro oficio o ninguno habría llegado a 0,2.
+// `opciones` va de mejor a peor; `orden` desempata (sin él, gana la que ya iba primero).
+export function esFactorDecisivo(opciones, factor, orden = opciones.map((opcion) => opcion.trabajo)) {
+  const mejor = opciones[0];
+  if (!mejor?.factores?.[factor]) return false;
+  const puntajeSin = (opcion) => opcion.puntaje - opcion.factores[factor];
+  const mejorSin = [...opciones].sort((primera, segunda) => {
+    const diferencia = puntajeSin(segunda) - puntajeSin(primera);
+    return Math.abs(diferencia) > 0.0001
+      ? diferencia
+      : orden.indexOf(primera.trabajo) - orden.indexOf(segunda.trabajo);
+  })[0];
+  return mejorSin.trabajo !== mejor.trabajo || (puntajeSin(mejorSin) < 0.2 && mejor.puntaje >= 0.2);
+}
+
 export function decidir(aldea, aldeano, indice = 0, catalogo = {}) {
   const opciones = evaluarOpciones(aldea, aldeano, indice, catalogo);
   const mejor = opciones[0];
@@ -200,19 +224,10 @@ export function decidir(aldea, aldeano, indice = 0, catalogo = {}) {
   const orden = (indice + (ciclo.dia || 1)) % 2 === 0
     ? ['agricultor', 'lenador', 'minero', 'guardia']
     : ['lenador', 'agricultor', 'minero', 'guardia'];
-  const mejorSinContexto = [...opciones].sort((primera, segunda) => {
-    const puntajePrimero = primera.puntaje - primera.factores.contexto;
-    const puntajeSegundo = segunda.puntaje - segunda.factores.contexto;
-    const diferencia = puntajeSegundo - puntajePrimero;
-    return Math.abs(diferencia) > 0.0001
-      ? diferencia
-      : orden.indexOf(primera.trabajo) - orden.indexOf(segunda.trabajo);
-  })[0];
-  const contextoDecisivo = mejor && mejor.factores.contexto !== 0
-    && (mejorSinContexto.trabajo !== mejor.trabajo
-      || (mejorSinContexto.puntaje - mejorSinContexto.factores.contexto < 0.2 && mejor.puntaje >= 0.2));
   let pensamiento = mejor?.pensamiento;
-  if (contextoDecisivo) {
+  if (esFactorDecisivo(opciones, 'pregon', orden)) {
+    pensamiento = PENSAMIENTOS_PREGON[mejor.trabajo];
+  } else if (esFactorDecisivo(opciones, 'contexto', orden)) {
     if (mejor.trabajo === 'agricultor' && (aldea.edad?.id === 'hielo' || aldea.edad?.id === 'abundancia')) {
       pensamiento = `Es la ${catalogo.edades?.[aldea.edad.id]?.nombre || 'nueva edad'}; aseguro la cosecha.`;
     } else if (mejor.trabajo === 'lenador' && aldea.edad?.id === 'ceniza') {

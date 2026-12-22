@@ -61,3 +61,15 @@ test('un aldeano sin edificio de trabajo pasea en vez de quedarse quieto, sin sa
   }
   assert.ok(maximo > 10, `apenas se movió (${maximo.toFixed(1)} px)`);
 });
+
+// Regresión: la animación de comer restaba la comida real de la aldea y el servidor no la descontaba.
+test('comer es solo animación: no gasta los recursos de la aldea', () => {
+  const aldeano = crearAldeanoVida({ id: 'h', nombre: 'Hambre', trabajo: 'libre' }, 0);
+  aldeano.necesidades = { hambre: 90, energia: 100, animo: 50 };
+  const store = crearStoreAldeanos([aldeano]);
+  const paso = { valor: 0 };
+  const recursos = Object.freeze({ comida: 100 });
+  simularAldeanos(store, { edificios: [], recursos, hora: 50, random: randomDe(paso) }, 0.1);
+  assert.equal(store.getState()[0].accion, 'comer');
+  assert.ok(store.getState()[0].necesidades.hambre < 90, 'comer quita el hambre');
+});

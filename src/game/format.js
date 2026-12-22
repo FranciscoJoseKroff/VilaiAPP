@@ -1,5 +1,6 @@
 import { efectosActivos } from './investigacion.js';
 import { bonoExperiencia } from './cicloVida.js';
+import { esFactorDecisivo } from './cerebro.js';
 
 const NOMBRES_RECURSOS = {
   madera: 'madera', comida: 'comida', oro: 'oro', trigo: 'trigo',
@@ -173,8 +174,11 @@ export function razonPrincipal(decision, catalogo = {}, recuerdos = []) {
   const opcion = (decision.opciones || []).find((item) => item.trabajo === decision.elegida);
   if (!opcion?.factores) return 'Aún no ha decidido nada';
 
+  // El pregón solo se nombra si cambió la decisión, aunque sea el factor más alto.
+  if (esFactorDecisivo(decision.opciones, 'pregon')) return 'Oyó el pregón';
+
   const dominante = Object.entries(opcion.factores)
-    .filter(([, valor]) => Number.isFinite(valor) && valor > 0)
+    .filter(([id, valor]) => id !== 'pregon' && Number.isFinite(valor) && valor > 0)
     .reduce((mejor, actual) => (
       !mejor || actual[1] > mejor[1] ? actual : mejor
     ), null)?.[0];

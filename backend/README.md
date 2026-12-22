@@ -102,7 +102,7 @@ esperan el header `Authorization: Bearer <token>`.
 | GET | `/api/auth/perfil` | Sí | Devuelve solo el apodo y la visibilidad del perfil |
 | PATCH | `/api/auth/perfil` | Sí | Actualiza el apodo y/o la visibilidad del ranking |
 | GET | `/api/aldea` | Sí | Trae la aldea del usuario (la crea si es la primera vez) y le aplica el progreso generado mientras la app estaba cerrada. Devuelve `{ aldea, progresoInactivo, resumenOffline }` |
-| PUT | `/api/aldea` | Sí | Guarda el estado del juego después de comprobar el avance de años y los límites de capacidad |
+| PUT | `/api/aldea` | Sí | Guarda el estado del juego después de comprobar el avance de años y los límites de capacidad. Responde 409 si `marcaDemo` no coincide con la guardada (otro teléfono cargó un escenario o volvió a la aldea real) |
 | POST | `/api/aldea/escenario` | Sí | `{ escenario }` → reemplaza la aldea con un escenario de demo permitido; máximo 5 peticiones por minuto y usuario |
 | POST | `/api/aldea/importar` | Sí | `{ aldea }` → valida y reemplaza la partida; la marca como demo para excluirla del ranking |
 | POST | `/api/aldea/marca-demo` | Sí | Marca la aldea como demo; el campo es de solo activación y no puede modificarse desde `PUT` |
