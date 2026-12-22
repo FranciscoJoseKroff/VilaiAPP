@@ -72,6 +72,8 @@ export function SonidoProvider({ children }) {
   }, []);
 
   const reproducir = useCallback((nombre) => {
+    // Con la pestaña oculta el juego sigue avanzando, pero en silencio.
+    if (Platform.OS === 'web' && document.hidden) return undefined;
     const alias = {
       reclamar: 'clic',
       'investigacion': 'investigacion completada',

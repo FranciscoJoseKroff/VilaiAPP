@@ -27,6 +27,13 @@ import { debeReintentarGuardado, esErrorCliente } from '../game/politicaGuardado
 // Si acreditar una ausencia tarda o falla, se devuelve el juego al jugador y se reintenta más tarde.
 const LIMITE_ACREDITAR_MS = 15000;
 const ESPERA_REINTENTO_ACREDITAR_MS = 60000;
+// Una carga más corta que esto no se muestra: la capa solo parpadeaba.
+const ESPERA_CARGA_VISIBLE_MS = 400;
+// Identifica esta ventana ante el servidor. Nace al cargar la página: duplicar una pestaña o recargarla da otro.
+// No usa crypto.randomUUID porque no existe en http por IP local ni en Android; no es parte de la simulación.
+const ID_VENTANA = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+// Con ?ventana el servidor le da el mando a esta ventana. Pedir '/aldea' a secas no lo cambia.
+const RUTA_TOMAR_MANDO = `/aldea?ventana=${ID_VENTANA}`;
 const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDemo = 1, modoDemo = false) {
@@ -36,6 +43,10 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
   const [cargandoAldea, setCargandoAldea] = useState(true);
   // true mientras el servidor acredita una ausencia: la carga va encima, sin sacar al jugador de su pestaña.
   const [acreditando, setAcreditando] = useState(false);
+  const [cargaVisible, setCargaVisible] = useState(false);
+  // true cuando otra ventana tiene el mando: esta no simula ni guarda hasta que el jugador elija «Jugar aquí».
+  const [otraVentana, setOtraVentana] = useState(false);
+  const otraVentanaRef = useRef(false);
   const [error, setError] = useState('');
   // Estado de conexión de las cargas iniciales (ver src/api/reintentos.js); la pantalla de carga lo muestra.
   const [conexionCatalogo, setConexionCatalogo] = useState(null);
@@ -107,15 +118,37 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     setError('');
   }, [aplicarAldeaDelServidor]);
 
+  const fijarOtraVentana = useCallback((valor) => {
+    otraVentanaRef.current = valor;
+    setOtraVentana(valor);
+    hayGuardadoPendiente.current = false;
+    setError('');
+  }, []);
+
+  // Todo lo que cambia la aldea en el servidor dice de qué ventana viene. Si otra tiene el mando, esta se pausa.
+  const enviarCambio = useCallback(async (ruta, { method = 'POST', token: tokenActual, body }) => {
+    try {
+      return await apiFetch(ruta, { method, token: tokenActual, body: { ...body, ventana: ID_VENTANA } });
+    } catch (e) {
+      if (e.codigo === 'otra-ventana' && tokenRef.current === tokenActual) fijarOtraVentana(true);
+      throw e;
+    }
+  }, [fijarOtraVentana]);
+
   // Vuelve a pedir la aldea; si había una ausencia pendiente, el servidor la acredita y el informe se actualiza.
-  const recargarAldea = useCallback(async (tokenActual, limite = new Promise(() => {})) => {
+  const recargarAldea = useCallback(async (tokenActual, limite = new Promise(() => {}), tomarMando = false) => {
     const pedidaEn = Date.now();
-    const datos = await Promise.race([apiFetch('/aldea', { token: tokenActual }), limite]);
+    const datos = await Promise.race([apiFetch(tomarMando ? RUTA_TOMAR_MANDO : '/aldea', { token: tokenActual }), limite]);
     if (tokenRef.current !== tokenActual) return; // Se cerró la sesión (o cambió) durante la espera.
-    aplicarAldeaDelServidor(datos.aldea);
-    // Otro teléfono pudo cargar un escenario o volver a la aldea real.
-    setTieneRespaldo(Boolean(datos.tieneRespaldo));
-    if (ausenciaRef.current.pendientes > 0) {
+    if (tomarMando) {
+      // Lo que hizo la otra ventana no se avisa uno por uno: se empieza como al abrir la app.
+      cambiarDeAldea(datos.aldea, Boolean(datos.tieneRespaldo));
+    } else {
+      aplicarAldeaDelServidor(datos.aldea);
+      // Otro teléfono pudo cargar un escenario o volver a la aldea real.
+      setTieneRespaldo(Boolean(datos.tieneRespaldo));
+    }
+    if (tomarMando || ausenciaRef.current.pendientes > 0) {
       setResumenTiempo(datos.resumenTiempo || null);
       setResumenOffline(datos.resumenOffline || null);
     }
@@ -124,25 +157,22 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       ...alVolver({ ...SIN_AUSENCIA, ocultoDesde: pedidaEn }, Date.now()),
       ocultoDesde: ausenciaRef.current.ocultoDesde,
     };
-  }, [aplicarAldeaDelServidor]);
+  }, [aplicarAldeaDelServidor, cambiarDeAldea]);
 
   useEffect(() => {
     if (!token) return;
     const iniciarCarga = () => setCargandoAldea(true);
     const temporizadorCarga = setTimeout(iniciarCarga, 0);
     let activo = true;
-    conReintentos(() => apiFetch('/aldea', { token }), { alEstado: (estado) => activo && setConexionAldea(estado), cancelado: () => !activo })
+    conReintentos(() => apiFetch(RUTA_TOMAR_MANDO, { token }), { alEstado: (estado) => activo && setConexionAldea(estado), cancelado: () => !activo })
       .then(({ aldea: aldeaCargada, progresoInactivo, resumenTiempo, resumenOffline, tieneRespaldo: respaldo }) => {
         if (!activo) return;
         aplicarAldeaDelServidor(aldeaCargada);
         setTieneRespaldo(Boolean(respaldo));
         setResumenTiempo(resumenTiempo || null);
         setResumenOffline(resumenOffline || null);
-        const ganancias = Object.entries(progresoInactivo || {});
-        if (ganancias.length) setProgresoInactivo(progresoInactivo);
-        // progresoInactivo también trae objetos (p. ej. resumenOffline): el mensaje solo lista recursos numéricos.
-        const recursosGanados = ganancias.filter(([, cantidad]) => typeof cantidad === 'number' && cantidad > 0);
-        if (recursosGanados.length) setMensaje(`Mientras no jugabas generaste: ${recursosGanados.map(([recurso, cantidad]) => `+${Math.round(cantidad * 10) / 10} ${recurso}`).join(', ')}`);
+        // Lo ganado lo cuenta GameFeedback (informe o aviso breve).
+        if (Object.keys(progresoInactivo || {}).length) setProgresoInactivo(progresoInactivo);
       })
       .catch((e) => {
         // Sin red o servidor despertando ya se reintentaron; aquí solo llegan errores definitivos.
@@ -161,12 +191,13 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       clearTimeout(temporizadorCarga);
       // Al salir de la sesión se suelta la aldea: si quedara en memoria, el autoguardado la escribiría
       // en la cuenta que entre después, mientras la suya todavía carga.
-      hayGuardadoPendiente.current = false;
+      fijarOtraVentana(false);
       fijarAldea(null);
     };
-  }, [token, cerrarSesion, setVerificandoSesion, aplicarAldeaDelServidor, fijarAldea]);
+  }, [token, cerrarSesion, setVerificandoSesion, aplicarAldeaDelServidor, fijarAldea, fijarOtraVentana]);
 
   const guardar = useCallback(async (aldeaActualizada, tokenActual, { automatico = false } = {}) => {
+    if (otraVentanaRef.current) return false;
     if (!automatico) guardadoRechazadoRef.current = false;
     if (automatico && guardadoRechazadoRef.current) return false;
     if (escenarioEnCursoRef.current) {
@@ -182,7 +213,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       const aldeaNormalizada = prepararAldeaParaGuardar(aldeaActualizada);
       for (let intento = 1; intento <= 3; intento += 1) {
         try {
-          await apiFetch('/aldea', { method: 'PUT', token: tokenActual, body: {
+          await enviarCambio('/aldea', { method: 'PUT', token: tokenActual, body: {
             ...aldeaNormalizada,
             segundosSinAcreditar: segundosSinAcreditar(ausenciaRef.current, Date.now()),
           } });
@@ -191,6 +222,8 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
           guardadoRechazadoRef.current = false;
           return true;
         } catch (e) {
+          // Ya está en pausa. No se vuelve a pedir la aldea: las dos ventanas se quitarían el mando sin parar.
+          if (e.codigo === 'otra-ventana') return false;
           if (esErrorCliente(e)) {
             guardadoRechazadoRef.current = true;
             hayGuardadoPendiente.current = false;
@@ -222,7 +255,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     } finally {
       guardadosEnCursoRef.current -= 1;
     }
-  }, [recargarAldea]);
+  }, [recargarAldea, enviarCambio]);
 
   // Hace `accion` sin guardados en curso ni autoguardado: uno a mitad de camino pisaría lo que ella cambia en
   // el servidor. Si ya hay otra acción así, espera su turno.
@@ -237,9 +270,25 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     }
   }, []);
 
+  // «Jugar aquí»: toma el mando y sigue con lo último que guardó la otra ventana. Si falla, sigue en pausa.
+  const retomarMando = useCallback(() => conGuardadoEnPausa(async () => {
+    let temporizador;
+    const limite = new Promise((_, rechazar) => {
+      temporizador = setTimeout(() => rechazar(new Error('El servidor tardó demasiado.')), LIMITE_ACREDITAR_MS);
+    });
+    try {
+      await recargarAldea(token, limite, true);
+      if (tokenRef.current === token) fijarOtraVentana(false);
+    } catch (e) {
+      if (e.status !== 401) throw e;
+      cerrarSesion(); // La sesión venció mientras estaba en pausa: reintentar no serviría.
+    } finally {
+      clearTimeout(temporizador);
+    }
+  }), [token, conGuardadoEnPausa, recargarAldea, fijarOtraVentana, cerrarSesion]);
+
   const importarPartida = useCallback(async (partida) => {
-    const { aldea: aldeaImportada } = await apiFetch('/aldea/importar', {
-      method: 'POST',
+    const { aldea: aldeaImportada } = await enviarCambio('/aldea/importar', {
       token,
       body: { aldea: partida },
     });
@@ -254,7 +303,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     setAldea(aldeaPreparada);
     setError('');
     return aldeaPreparada;
-  }, [token]);
+  }, [token, enviarCambio]);
 
   const simularPasos = useCallback((estadoInicial, cantidad) => {
     let estado = estadoInicial;
@@ -313,7 +362,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     if (aldeaRef.current.marcaDemo) return true;
     try {
       return await conGuardadoEnPausa(async () => {
-        await apiFetch('/aldea/marca-demo', { method: 'POST', token });
+        await enviarCambio('/aldea/marca-demo', { token });
         if (tokenRef.current !== token || !aldeaRef.current) return false;
         fijarAldea({ ...aldeaRef.current, marcaDemo: true });
         return true;
@@ -322,7 +371,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       setError(`No se pudo activar el modo demo: ${e.message}`);
       return false;
     }
-  }, [token, conGuardadoEnPausa, fijarAldea]);
+  }, [token, conGuardadoEnPausa, fijarAldea, enviarCambio]);
 
   // `accion` recibe la aldea ya marcada y devuelve { aldea, texto }. Si no se pudo marcar, no se aplica nada.
   const guardarAccionDemo = useCallback(async (accion) => {
@@ -368,9 +417,10 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
   }), [guardarAccionDemo]);
 
   const aldeaIniciada = Boolean(aldea);
+  const enMarcha = aldeaIniciada && !otraVentana;
 
   useEffect(() => {
-    if (!aldeaIniciada) return undefined;
+    if (!enMarcha) return undefined;
     const intervalo = setInterval(() => {
       const actual = aldeaRef.current;
       if (!actual) return;
@@ -389,10 +439,10 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       }, delta);
     }, 100);
     return () => clearInterval(intervalo);
-  }, [aldeaIniciada]);
+  }, [enMarcha]);
 
   const aldeanosPersistidos = (aldea?.aldeanos || [])
-    .map((aldeano) => `${aldeano.id || aldeano._id}:${aldeano.trabajo}`)
+    .map((aldeano) => `${aldeano.id || aldeano._id}:${aldeano.trabajo}:${aldeano.edadAnios}`)
     .join('|');
   useEffect(() => {
     if (!aldea) return;
@@ -406,7 +456,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
   }, [aldeaIniciada, aldeanosPersistidos]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!aldeaIniciada || !catalogo) return undefined;
+    if (!enMarcha || !catalogo) return undefined;
     const intervalo = setInterval(() => {
       const actual = aldeaRef.current;
       if (!actual) return;
@@ -417,7 +467,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       setAldea(actualizada);
     }, 1000);
     return () => clearInterval(intervalo);
-  }, [aldeaIniciada, catalogo, modoDemo, velocidadDemo, simularPasos]);
+  }, [enMarcha, catalogo, modoDemo, velocidadDemo, simularPasos]);
 
   const prepararGuardado = useCallback(() => {
     const runtime = new Map(aldeanosStoreRef.current.getState().map((aldeano) => [String(aldeano.id), aldeano]));
@@ -428,9 +478,6 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
         return vivo ? {
           ...aldeano,
           necesidades: vivo.necesidades,
-          edad: vivo.edad,
-          edadAnios: vivo.edadAnios ?? aldeano.edadAnios,
-          esperanza: vivo.esperanza ?? aldeano.esperanza,
           rasgos: vivo.rasgos,
           profesion: profesionDeTrabajo(aldeano.trabajo),
         } : aldeano;
@@ -447,8 +494,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       throw new Error('No se pudo guardar tu aldea. Inténtalo con conexión.');
     }
     return conGuardadoEnPausa(async () => {
-      const { aldea: aldeaEscenario, tieneRespaldo: respaldo } = await apiFetch('/aldea/escenario', {
-        method: 'POST',
+      const { aldea: aldeaEscenario, tieneRespaldo: respaldo } = await enviarCambio('/aldea/escenario', {
         token,
         body: { escenario },
       });
@@ -457,16 +503,16 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       hayGuardadoPendiente.current = false;
       return aldeaEscenario;
     });
-  }, [token, tieneRespaldo, guardar, prepararGuardado, conGuardadoEnPausa, cambiarDeAldea]);
+  }, [token, tieneRespaldo, guardar, prepararGuardado, conGuardadoEnPausa, cambiarDeAldea, enviarCambio]);
 
   // «Volver a mi aldea»: el servidor reemplaza el escenario por la aldea real guardada.
   const restaurarAldea = useCallback(() => conGuardadoEnPausa(async () => {
-    const { aldea: aldeaReal } = await apiFetch('/aldea/restaurar', { method: 'POST', token, body: {} });
+    const { aldea: aldeaReal } = await enviarCambio('/aldea/restaurar', { token });
     if (tokenRef.current !== token) return null;
     cambiarDeAldea(aldeaReal, false);
     hayGuardadoPendiente.current = false;
     return aldeaReal;
-  }), [token, conGuardadoEnPausa, cambiarDeAldea]);
+  }), [token, conGuardadoEnPausa, cambiarDeAldea, enviarCambio]);
 
   // Guarda lo último y pide la aldea con la ausencia acreditada. La pantalla de carga evita que el jugador
   // haga algo entre el guardado y la respuesta (se perdería) y, al cerrarse, muestra «Mientras no estabas».
@@ -479,6 +525,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     });
     ausenciaRef.current = { ...ausenciaRef.current, reintentarDesde: Date.now() + ESPERA_REINTENTO_ACREDITAR_MS };
     setAcreditando(true);
+    const temporizadorCarga = setTimeout(() => setCargaVisible(true), ESPERA_CARGA_VISIBLE_MS);
     try {
       const guardado = await Promise.race([guardar(prepararGuardado(), token, { automatico: true }), limite]);
       if (!guardado || escenarioEnCursoRef.current) return;
@@ -490,13 +537,15 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       // La ausencia sigue pendiente: los guardados la declaran y se reintenta pasada la espera.
     } finally {
       clearTimeout(temporizador);
+      clearTimeout(temporizadorCarga);
+      setCargaVisible(false);
       if (bloqueado) escenarioEnCursoRef.current = false;
       setAcreditando(false);
     }
   }, [token, guardar, prepararGuardado, recargarAldea]);
 
   const autoguardar = useCallback(async () => {
-    if (!hayGuardadoPendiente.current || !aldeaRef.current || guardadoRechazadoRef.current) return;
+    if (otraVentanaRef.current || !hayGuardadoPendiente.current || !aldeaRef.current || guardadoRechazadoRef.current) return;
     hayGuardadoPendiente.current = false;
     const guardado = await guardar(prepararGuardado(), token, { automatico: true });
     // Solo tras un guardado correcto: así se sabe que hay red y que el servidor está despierto.
@@ -532,7 +581,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
 
   return {
     aldea, setAldea: fijarAldea, aldeaRef, catalogo, setCatalogo, catalogoRef, costosMejora, setCostosMejora,
-    cargandoAldea, acreditando, conexion: conexionAldea || conexionCatalogo, hayGuardadoPendiente, error, setError, mensaje, setMensaje, progresoInactivo,
+    cargandoAldea, acreditando, cargaVisible, otraVentana, retomarMando, conexion: conexionAldea || conexionCatalogo, hayGuardadoPendiente, error, setError, mensaje, setMensaje, progresoInactivo,
     setProgresoInactivo, resumenTiempo, setResumenTiempo, resumenOffline, setResumenOffline, guardar,
     aplicarEscenario, restaurarAldea, tieneRespaldo,
     sesionAldea: `${cambiosDeAldea}:${tieneRespaldo ? 'demo' : 'real'}`,

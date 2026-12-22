@@ -3,76 +3,74 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { theme } from '../../theme';
 import { AppIcon } from './icons';
 import { FilaRecursos } from './FilaRecursos';
-import { estilosEncabezado } from './EncabezadoPestana';
-import PixelBar from './pixel/PixelBar';
+import { ANCHO_BLOQUE, Franja } from './EncabezadoPestana';
 import { useDiagnostico } from '../diagnostico/useDiagnostico';
+import { useAcostado } from '../hooks/useAcostado';
+import { useEscritorio } from '../hooks/useEscritorio';
 import { cantidad } from '../game/format';
+import { globo } from '../utils/globo';
 import { useLibro } from './CronicaSheet';
 
 // Barra fija de la pantalla Aldea: estación y año, accesos rápidos y recursos siempre visibles.
-// paddingRight deja libre el engranaje de ajustes, que (tabs)/_layout dibuja en posición absoluta.
+// Dos filas en celular; una sola en computador y con el celular acostado, para dejarle el alto a la aldea.
 export const HudAldea = memo(function HudAldea({ estacion, onCronica, onEstadisticas, onLogros, onChat }) {
-  const angosto = useWindowDimensions().width < 400;
+  const { width } = useWindowDimensions();
+  const escritorio = useEscritorio();
+  const acostado = useAcostado();
+  const unaFila = escritorio || acostado;
+  const bloque = (
+    <Estacion
+      estacion={estacion}
+      ancho={width}
+      conNombre={escritorio || (width >= 600 && !acostado)}
+      style={escritorio ? styles.estacionEscritorio : acostado ? styles.estacionAcostada : styles.estacionCelular}
+    />
+  );
+  const botones = (
+    <View style={styles.botones}>
+      <BotonCronica onPress={onCronica} />
+      <BotonHud icono="chart-line" etiqueta="Ver estadísticas de la aldea" onPress={onEstadisticas} />
+      <BotonHud icono="trophy" etiqueta="Ver logros de la aldea" onPress={onLogros} />
+      {onChat ? <BotonHud icono="chat-processing" etiqueta="Abrir el chat con otras aldeas" onPress={onChat} /> : null}
+    </View>
+  );
 
   return (
-    <View style={styles.hud}>
-      <View style={styles.filaSuperior}>
-        <View
-          style={[styles.estacion, estacion.advertencia && styles.estacionAviso]}
-          accessible
-          accessibilityLabel={`${estacion.titulo}, año ${estacion.anio}. ${estacion.restante === 1 ? 'Queda' : 'Quedan'} ${cantidad(estacion.restante, 'segundo', 'segundos')}${estacion.advertencia ? '. Se acerca el invierno' : ''}`}
-        >
-          {/* En teléfonos angostos (<400 px) el recuadro mide ~70 px: no caben ícono, nombre y año («I…», «AÑ…»).
-              Ahí va el año arriba y la barra con la nube de guardado abajo; la escena ya se tiñe según la
-              estación y su nombre sigue en la etiqueta accesible. */}
-          {angosto ? null : <AppIcon name={estacion.icono} size={20} color={estacion.advertencia ? theme.colors.aviso : theme.colors.acento} />}
-          {angosto ? (
-            <View style={styles.estacionTexto}>
-              {/* Sin numberOfLines: a 320 px «AÑO 25» no cabe en una línea y pasa a dos en vez de cortarse. */}
-              <Text style={styles.estacionAnio}>AÑO {estacion.anio}</Text>
-              <View style={styles.estacionFila}>
-                <View style={styles.flex}><PixelBar value={estacion.progreso} segments={8} continuous color={estacion.advertencia ? 'aviso' : 'acento'} height={10} /></View>
-                <EstadoGuardado />
-              </View>
-            </View>
-          ) : (
-            <View style={styles.estacionTexto}>
-              <View style={styles.estacionFila}>
-                <Text style={[styles.estacionTitulo, styles.flex]} numberOfLines={1}>{estacion.titulo}</Text>
-                <EstadoGuardado />
-              </View>
-              <View style={styles.estacionFila}>
-                <Text style={styles.estacionAnio} numberOfLines={1}>AÑO {estacion.anio}</Text>
-                <View style={styles.flex}><PixelBar value={estacion.progreso} segments={8} continuous color={estacion.advertencia ? 'aviso' : 'acento'} height={10} /></View>
-              </View>
-            </View>
-          )}
-        </View>
-        <BotonCronica onPress={onCronica} />
-        <BotonHud icono="chart-line" etiqueta="Ver estadísticas de la aldea" onPress={onEstadisticas} />
-        <BotonHud icono="trophy" etiqueta="Ver logros de la aldea" onPress={onLogros} />
-        {onChat ? <BotonHud icono="chat-processing" etiqueta="Abrir el chat con otras aldeas" onPress={onChat} /> : null}
-      </View>
-
-      <FilaRecursos />
-    </View>
+    <Franja>
+      {unaFila ? null : <View style={styles.filaSuperior}>{bloque}{botones}</View>}
+      <FilaRecursos antes={unaFila ? bloque : null} despues={unaFila ? botones : null} />
+    </Franja>
   );
 });
 
-// Estado del sistema (heurística 1 de Nielsen): el guardado automático era invisible.
-// Lee el registro de diagnóstico, que ya se actualiza con cada guardado y cada fallo de red,
-// así que solo este ícono se vuelve a dibujar, no el HUD entero.
-function EstadoGuardado() {
-  const { conexion, ultimoGuardado } = useDiagnostico();
-  const hora = ultimoGuardado ? new Date(ultimoGuardado).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : null;
-  const [icono, color, etiqueta] = conexion === 'Sin conexión'
-    ? ['cloud-off-outline', theme.colors.aviso, 'Sin conexión: el progreso se guardará al reconectar']
-    : hora
-      ? ['cloud-check-outline', theme.colors.exito, `Partida guardada a las ${hora}`]
-      : ['cloud-outline', theme.colors.textoSecundario, 'Conectando con el servidor'];
+// Bajo 340 px el número va sin la palabra «Año», y bajo 320 (letra agrandada) también sin ícono.
+function Estacion({ estacion, ancho, conNombre, style }) {
+  const color = estacion.advertencia ? theme.colors.aviso : theme.colors.acento;
   return (
-    <View accessible accessibilityRole="text" accessibilityLabel={etiqueta}>
-      <AppIcon name={icono} size={16} color={color} />
+    <View
+      style={[styles.estacion, style]}
+      accessible
+      accessibilityLabel={`${estacion.titulo}, año ${estacion.anio}. ${estacion.restante === 1 ? 'Queda' : 'Quedan'} ${cantidad(estacion.restante, 'segundo', 'segundos')}${estacion.advertencia ? '. Se acerca el invierno' : ''}`}
+    >
+      <View style={styles.estacionFila}>
+        {ancho < 320 ? null : <IconoEstacion icono={estacion.icono} color={color} />}
+        {conNombre ? <Text style={[styles.estacionTexto, styles.estacionNombre]} numberOfLines={1}>{estacion.titulo}</Text> : null}
+        <Text style={[styles.estacionTexto, conNombre && styles.estacionAnio]} numberOfLines={1}>{ancho < 340 ? estacion.anio : `Año ${estacion.anio}`}</Text>
+      </View>
+      <View style={styles.barra}><View style={[styles.barraRelleno, { width: `${estacion.progreso * 100}%`, backgroundColor: color }]} /></View>
+    </View>
+  );
+}
+
+// El guardado solo se nota cuando falla: sin conexión, la nube ocupa el lugar del ícono de la estación
+// (la hora del último guardado está en Ajustes). Lee el registro de diagnóstico, que cambia con cada
+// guardado y cada fallo de red, así que solo este ícono se vuelve a dibujar, no el HUD entero.
+function IconoEstacion({ icono, color }) {
+  const { conexion } = useDiagnostico();
+  if (conexion !== 'Sin conexión') return <AppIcon name={icono} size={18} color={color} />;
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel="Sin conexión: el progreso se guardará al reconectar">
+      <AppIcon name="cloud-off-outline" size={18} color={theme.colors.aviso} />
     </View>
   );
 }
@@ -86,7 +84,7 @@ function BotonCronica({ onPress }) {
 
 function BotonHud({ icono, etiqueta, conPunto = false, onPress }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={etiqueta} style={({ pressed }) => [styles.boton, pressed && styles.presionado]} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={etiqueta} ref={globo(etiqueta)} style={({ pressed, hovered }) => [styles.boton, hovered && styles.encima, pressed && styles.presionado]} onPress={onPress}>
       <AppIcon name={icono} size={20} />
       {conPunto ? <View style={styles.punto} /> : null}
     </Pressable>
@@ -94,29 +92,20 @@ function BotonHud({ icono, etiqueta, conPunto = false, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  hud: estilosEncabezado.franja,
-  filaSuperior: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[4], paddingRight: 52 },
-  estacion: {
-    flex: 1,
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing[8],
-    paddingHorizontal: theme.spacing[8],
-    borderRadius: 4,
-    borderWidth: 2,
-    borderTopColor: theme.colors.borde,
-    borderLeftColor: theme.colors.borde,
-    borderBottomColor: theme.colors.troncoOscuro,
-    borderRightColor: theme.colors.troncoOscuro,
-    backgroundColor: theme.colors.fondo,
-  },
-  estacionAviso: { borderTopColor: theme.colors.aviso, borderLeftColor: theme.colors.aviso },
-  estacionTexto: { flex: 1, gap: 2, minWidth: 0 },
-  estacionTitulo: { ...theme.typography.cuerpoNegrita, color: theme.colors.textoPrimario, lineHeight: 20 },
-  estacionFila: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  estacionAnio: { fontFamily: theme.typography.cifra.fontFamily, fontSize: 8, lineHeight: 12, color: theme.colors.acento },
-  flex: { flex: 1 },
+  filaSuperior: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing[4] },
+  // paddingRight deja libre el engranaje de ajustes, que (tabs)/_layout dibuja en posición absoluta.
+  botones: { flexDirection: 'row', gap: theme.spacing[4], paddingRight: 48 },
+  estacion: { height: 44, justifyContent: 'center', gap: theme.spacing[4] },
+  estacionCelular: { flex: 1, minWidth: 0, maxWidth: ANCHO_BLOQUE },
+  estacionAcostada: { width: 112 },
+  estacionEscritorio: { width: ANCHO_BLOQUE },
+  // Separación de 2: «Año 1000» cabe justo a 360 px.
+  estacionFila: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  estacionNombre: { flex: 1, marginLeft: 2 },
+  estacionTexto: { ...theme.typography.cuerpoNegrita, lineHeight: 20, color: theme.colors.textoPrimario },
+  estacionAnio: { color: theme.colors.acento },
+  barra: { height: 6, backgroundColor: theme.colors.superficieAlta },
+  barraRelleno: { height: '100%' },
   boton: {
     width: 44,
     height: 44,
@@ -131,5 +120,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.superficieAlta,
   },
   punto: { position: 'absolute', top: 4, right: 4, width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: theme.colors.fondo, backgroundColor: theme.colors.acento },
+  // Puntero encima (solo web y con ratón).
+  encima: { borderTopColor: theme.colors.acento, borderLeftColor: theme.colors.acento, borderBottomColor: theme.colors.acento, borderRightColor: theme.colors.acento },
   presionado: { transform: [{ translateY: 1 }], opacity: 0.85 },
 });

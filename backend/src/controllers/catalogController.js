@@ -14,6 +14,7 @@ const {
   TOPE_OBJETIVO,
   UMBRAL_POBLACION_BASE,
   FACTOR_CRECIMIENTO_UMBRAL,
+  FACTOR_COSTO_MEJORA,
   ESTACIONES,
   EDADES,
   LOGROS,
@@ -51,6 +52,7 @@ function obtenerCatalogo(req, res) {
     topeObjetivo: TOPE_OBJETIVO,
     umbralPoblacionBase: UMBRAL_POBLACION_BASE,
     factorCrecimientoUmbral: FACTOR_CRECIMIENTO_UMBRAL,
+    factorCostoMejora: FACTOR_COSTO_MEJORA,
   });
 }
 

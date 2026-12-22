@@ -1,26 +1,35 @@
-import { memo, useMemo } from 'react';
-import { createPicture, Picture, Skia } from '@shopify/react-native-skia';
-import { AREA_PAISAJE, MAPA, rectangulosPaisaje } from './paisajeRects';
+import { memo, useEffect, useMemo } from 'react';
+import { FilterMode, Image, MipmapMode, Skia } from '@shopify/react-native-skia';
+import { ESCENA, PASTO } from '../../data/escena';
+import { MAPA, areaPaisaje, spritesPaisaje } from './paisajeSprites';
+import { PIXELADO } from './Sprite';
 
-export { AREA_PAISAJE, MAPA };
-export { ruido } from './paisajeRects';
+export { MAPA };
 
-// El paisaje tiene miles de rectángulos. Antes cada uno era un nodo <Rect> y Skia los recorría todos
-// cada vez que la escena se redibujaba (en cada tick de 1 s): ~100 ms bloqueados por segundo.
-// Ahora se graban una sola vez por estación (y aldea) en un Picture y la escena dibuja un único nodo.
-function grabarPaisaje(estacion, semilla, nivel) {
-  const rectangulos = rectangulosPaisaje(estacion, semilla, nivel);
-  const limites = Skia.XYWHRect(AREA_PAISAJE.x0, AREA_PAISAJE.y0, AREA_PAISAJE.x1 - AREA_PAISAJE.x0, AREA_PAISAJE.y1 - AREA_PAISAJE.y0);
-  return createPicture((canvas) => {
-    const pintura = Skia.Paint();
-    for (const [x, y, ancho, alto, color] of rectangulos) {
-      pintura.setColor(Skia.Color(color));
-      canvas.drawRect(Skia.XYWHRect(x, y, ancho, alto), pintura);
-    }
-  }, limites);
+// El paisaje son unos 5.000 sprites que no se mueven: se copian una sola vez por estación (y aldea) en una
+// imagen, y cada vez que la escena se redibuja solo se pinta esa imagen.
+function pintarPaisaje(atlas, estacion, semilla, nivel) {
+  const area = areaPaisaje(nivel);
+  const superficie = Skia.Surface.Make(area.ancho, area.alto);
+  if (!superficie) return null;
+  const lienzo = superficie.getCanvas();
+  lienzo.clear(Skia.Color(PASTO[estacion] || PASTO.primavera)); // el verano usa el pasto de primavera
+  lienzo.translate(-area.x, -area.y);
+  for (const [nombre, x, y] of spritesPaisaje(estacion, semilla, nivel)) {
+    const { x: ax, y: ay, ancho, alto, apoyo } = ESCENA[nombre];
+    lienzo.drawImageRectOptions(atlas, Skia.XYWHRect(ax, ay, ancho, alto), Skia.XYWHRect(x - apoyo[0], y - apoyo[1], ancho, alto), FilterMode.Nearest, MipmapMode.None);
+  }
+  superficie.flush();
+  const imagen = superficie.makeImageSnapshot();
+  superficie.dispose();
+  return imagen;
 }
 
-export const PaisajeAldea = memo(function PaisajeAldea({ estacion, semilla = 0, nivel = 0 }) {
-  const imagen = useMemo(() => grabarPaisaje(estacion, semilla, nivel), [estacion, semilla, nivel]);
-  return <Picture picture={imagen} />;
+export const PaisajeAldea = memo(function PaisajeAldea({ atlas, estacion, semilla = 0, nivel = 0 }) {
+  const imagen = useMemo(() => (atlas ? pintarPaisaje(atlas, estacion, semilla, nivel) : null), [atlas, estacion, semilla, nivel]);
+  // Son ~9 MB por estación y en la web nadie los libera solo. Se espera un segundo porque un cuadro ya en
+  // camino todavía puede usar la imagen anterior.
+  useEffect(() => () => { if (imagen) setTimeout(() => imagen.dispose(), 1000); }, [imagen]);
+  const area = areaPaisaje(nivel);
+  return imagen ? <Image image={imagen} x={area.x} y={area.y} width={area.ancho} height={area.alto} fit="fill" sampling={PIXELADO} /> : null;
 });

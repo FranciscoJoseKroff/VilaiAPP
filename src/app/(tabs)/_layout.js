@@ -9,6 +9,11 @@ import { LoginScreen } from '../../screens/LoginScreen';
 import { GameFeedback } from '../../components/GameFeedback';
 import { Recorrido, recorrido, useRecorrido } from '../../components/Recorrido';
 import { useMetas } from '../../hooks/useMetas';
+import { useAcostado } from '../../hooks/useAcostado';
+import { useEscritorio } from '../../hooks/useEscritorio';
+import { useTeclasPestanas } from '../../hooks/useEscapeWeb';
+import { PESTANAS } from '../../game/teclas';
+import { globo } from '../../utils/globo';
 import { PanelMetas } from '../../components/PanelMetas';
 import { hayConstruccionDisponible } from '../../game/construccion';
 import { elegirMetaDestacada, esperaDeMeta } from '../../game/metasLogica';
@@ -58,11 +63,22 @@ export default function TabsLayout() {
   const game = useGame();
   const pathname = usePathname();
   // Con 4 pestañas en menos de 400 px, «Investigación» se cortaba («Investiga…»).
-  const etiquetaInvestigacion = useWindowDimensions().width < 400 ? 'Investigar' : 'Investigación';
+  const { width } = useWindowDimensions();
+  const escritorio = useEscritorio();
+  const acostado = useAcostado();
+  const etiquetaInvestigacion = width < 400 || escritorio ? 'Investigar' : 'Investigación';
   const [mostrarMetas, setMostrarMetas] = useState(false);
+  // Al cambiar de ruta (por ejemplo, con Atrás) el panel de metas no queda abierto sobre otra pantalla.
+  const [rutaVista, setRutaVista] = useState(pathname);
+  if (rutaVista !== pathname) {
+    setRutaVista(pathname);
+    setMostrarMetas(false);
+  }
 
   const sistemaMetas = useMetas(game);
   const visitante = useRecorrido();
+  // Solo con las pestañas a la vista: chat, ranking y demás se abren encima y no las muestran.
+  useTeclasPestanas(Boolean(game.token && game.aldea && !game.acreditando) && (PESTANAS.includes(pathname) || pathname === '/ajustes'));
 
   // Sin sesión no hay recorrido: la siguiente cuenta (o el autor al volver) entra a su aldea de siempre.
   const sinSesion = !game.verificandoSesion && !game.token;
@@ -113,29 +129,31 @@ export default function TabsLayout() {
         accessibilityLabel={visitante.activo ? 'Abrir el menú del recorrido' : 'Abrir ajustes'}
         accessibilityHint={visitante.activo ? undefined : 'Abre los ajustes de la aldea'}
         accessibilityRole="button"
-        hitSlop={8}
-        style={styles.gear}
+        ref={globo(visitante.activo ? 'Menú del recorrido' : 'Ajustes')}
+        style={({ hovered }) => [styles.botonEncabezado, escritorio && styles.botonEscritorio, hovered && styles.encima]}
         onPress={() => (visitante.activo ? recorrido.abrir('menu') : router.push('/ajustes'))}
       >
         <AppIcon name="cog" size={20} />
       </Pressable>
       {game.modoDemo && !visitante.activo ? (
-        <View pointerEvents="none" style={styles.demoBadgeContainer}>
+        <View pointerEvents="none" style={[styles.demoBadgeContainer, escritorio && styles.demoBadgeEscritorio]}>
           <Text style={styles.demoBadge}>MODO DEMO</Text>
         </View>
       ) : null}
       {/* Se monta de nuevo tras acreditar una ausencia (muestra el informe y no avisa uno por uno de lo que ya
           cuenta) y con cada cambio de aldea (sin avisos ni eventos de la anterior). */}
-      {conAvisos ? <GameFeedback key={game.sesionAldea} enPausa={visitante.vista !== null} /> : null}
+      {conAvisos ? <GameFeedback key={game.sesionAldea} enPausa={visitante.vista !== null} porReclamar={sistemaMetas.porReclamar} /> : null}
       <Recorrido />
-      {pathname === '/' || visitante.activo ? null : (
+      {/* En Aldea las metas se abren con la cinta, y en Ajustes no hacen falta. */}
+      {pathname === '/' || !PESTANAS.includes(pathname) || visitante.activo ? null : (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Metas de la aldea${sistemaMetas.porReclamar ? `, ${sistemaMetas.porReclamar} por reclamar` : ''}`}
-          style={styles.goalsButton}
+          ref={globo('Metas de la aldea')}
+          style={({ hovered }) => [styles.botonEncabezado, styles.goalsButton, escritorio && styles.botonEscritorio, hovered && styles.encima]}
           onPress={() => setMostrarMetas(true)}
         >
-          <AppIcon name="flag-checkered" size={22} color={theme.colors.superficie} />
+          <AppIcon name="flag-checkered" size={20} color={theme.colors.acento} />
           {sistemaMetas.porReclamar > 0 ? (
             <View style={styles.goalsBadge}><Text style={styles.goalsBadgeText}>{sistemaMetas.porReclamar}</Text></View>
           ) : null}
@@ -154,7 +172,27 @@ export default function TabsLayout() {
       />
       <MetaDestacadaContext.Provider value={metaDestacadaValor}>
       {/* sceneStyle: mientras una pestaña se arma se veía el fondo claro por defecto (QA #9, Ajustes en blanco). */}
-      <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: theme.colors.fondo }, tabBarStyle: styles.tabBar, tabBarActiveTintColor: theme.colors.acento, tabBarInactiveTintColor: theme.colors.textoSecundario, tabBarLabelStyle: styles.tabLabel }}>
+      {/* backBehavior: Atrás vuelve a la pestaña anterior y no siempre a Aldea. */}
+      <Tabs
+        backBehavior="history"
+        screenOptions={({ route }) => ({
+          headerShown: false,
+          sceneStyle: { backgroundColor: theme.colors.fondo },
+          tabBarActiveTintColor: theme.colors.acento,
+          tabBarInactiveTintColor: theme.colors.textoSecundario,
+          tabBarLabelStyle: styles.tabLabel,
+          ...(escritorio ? {
+            tabBarPosition: 'left',
+            tabBarVariant: 'material',
+            tabBarLabelPosition: 'below-icon',
+            tabBarStyle: styles.riel,
+            tabBarActiveBackgroundColor: 'transparent', // el fondo va en rielActiva, a todo el ancho
+            tabBarItemStyle: [styles.rielPestana, pathname === `/${route.name === 'index' ? '' : route.name}` && styles.rielActiva],
+          } : {
+            tabBarStyle: [styles.tabBar, acostado && styles.tabBarAcostada],
+          }),
+        })}
+      >
         <Tabs.Screen name="index" options={{ title: 'Aldea', tabBarIcon: ({ color }) => <AppIcon name="home-variant" size={20} color={color} /> }} />
         <Tabs.Screen name="aldeanos" options={{ title: 'Aldeanos', tabBarIcon: ({ color }) => <AppIcon name="account-group" size={20} color={color} /> }} />
         <Tabs.Screen name="construir" options={{ title: 'Construir', tabBarBadge: puedeConstruir ? '!' : undefined, tabBarBadgeStyle: styles.tabBadge, tabBarAccessibilityLabel: puedeConstruir ? 'Construir, hay edificios que puedes pagar' : 'Construir', tabBarIcon: ({ color }) => <AppIcon name="hammer-wrench" size={20} color={color} /> }} />
@@ -165,26 +203,34 @@ export default function TabsLayout() {
         <Tabs.Screen name="ajustes" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, title: 'Ajustes' }} />
       </Tabs>
       </MetaDestacadaContext.Provider>
-      {game.acreditando ? <View accessibilityViewIsModal style={styles.capaCarga}><LoadingVilai message="Poniendo tu aldea al día…" /></View> : null}
+      {game.acreditando ? <View accessibilityViewIsModal style={[styles.capaCarga, !game.cargaVisible && styles.invisible]}><LoadingVilai message="Poniendo tu aldea al día…" /></View> : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.fondo },
+  // Sigue bloqueando los clics, pero no se ve si la carga dura menos de 400 ms.
+  invisible: { opacity: 0 },
   capaCarga: { ...StyleSheet.absoluteFillObject, zIndex: 100, elevation: 100 },
   login: { flex: 1, backgroundColor: theme.colors.fondo },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.fondo },
   brandMark: { alignItems: 'center', gap: theme.spacing[16] }, brandText: { color: theme.colors.acento, fontSize: theme.typography.sizes.hero, fontWeight: theme.typography.weights.heavy, letterSpacing: 6 }, loadingMessage: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, textAlign: 'center', maxWidth: 320 },
-  gear: { position: 'absolute', top: 8, right: 12, zIndex: 30, width: 44, height: 44, borderRadius: theme.radius[16], alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.superficieAlta, borderWidth: 1, borderColor: theme.colors.borde },
-  gearText: { color: theme.colors.textoPrimario, fontSize: 20 },
+  // Ajustes y metas: misma forma que los botones del HUD y centrados en la primera fila del encabezado.
+  botonEncabezado: { position: 'absolute', top: 6, right: 12, zIndex: 30, width: 44, height: 44, borderRadius: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.superficieAlta, borderWidth: 2, borderTopColor: theme.colors.borde, borderLeftColor: theme.colors.borde, borderBottomColor: theme.colors.troncoOscuro, borderRightColor: theme.colors.troncoOscuro },
+  botonEscritorio: { top: 9 },
+  encima: { borderTopColor: theme.colors.acento, borderLeftColor: theme.colors.acento, borderBottomColor: theme.colors.acento, borderRightColor: theme.colors.acento },
   // Abajo a la izquierda, sobre la cinta de metas: arriba tapaba la estación y el año del HUD en teléfonos.
-  demoBadgeContainer: { position: 'absolute', left: 12, bottom: 140, zIndex: 30 },
+  demoBadgeContainer: { position: 'absolute', left: 12, bottom: 132, zIndex: 30 },
+  demoBadgeEscritorio: { left: 100, bottom: 72 },
   demoBadge: { overflow: 'hidden', borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.acento, backgroundColor: theme.colors.superficie, color: theme.colors.acento, fontSize: theme.typography.sizes.small, fontWeight: theme.typography.weights.bold, paddingHorizontal: theme.spacing[12], paddingVertical: theme.spacing[8] },
-  tabBar: { backgroundColor: theme.colors.superficie, borderTopColor: theme.colors.borde, height: 72, paddingTop: 6, paddingBottom: 8 },
-  tabLabel: { fontSize: 14, fontWeight: theme.typography.weights.semibold },
-  tabIcon: { color: theme.colors.textoPrimario, fontSize: 18 },
-  goalsButton: { position: 'absolute', right: 12, bottom: 82, width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26, zIndex: 20, elevation: 20, backgroundColor: theme.colors.acento, borderWidth: 2, borderColor: theme.colors.superficie },
+  tabBar: { backgroundColor: theme.colors.superficie, borderColor: theme.colors.borde, height: 60, paddingTop: 2, paddingBottom: 2 },
+  tabBarAcostada: { height: 52 },
+  riel: { width: 88, paddingStart: 0, paddingEnd: 0, backgroundColor: theme.colors.superficie, borderColor: theme.colors.borde },
+  rielPestana: { marginVertical: 4, borderRadius: 0, borderLeftWidth: 4, borderLeftColor: 'transparent' },
+  rielActiva: { borderLeftColor: theme.colors.acento, backgroundColor: theme.colors.fondo },
+  tabLabel: { fontSize: 14, lineHeight: 18, fontWeight: theme.typography.weights.semibold },
+  goalsButton: { right: 64 },
   goalsBadge: { position: 'absolute', top: -5, right: -5, minWidth: 22, height: 22, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: theme.colors.peligro },
   goalsBadgeText: { color: theme.colors.fondo, fontSize: 12, fontWeight: theme.typography.weights.bold },
   tabBadge: { backgroundColor: theme.colors.acento, color: theme.colors.fondo, fontWeight: theme.typography.weights.bold },

@@ -1,55 +1,50 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../../theme';
 import { useGame } from '../../context/GameContext';
 import { puedePagar } from '../../game/simulation';
-import { datosConstruccion, seccionesConstruccion } from '../../game/construccion';
+import { datosConstruccion, idsPorSeccion, seccionesConstruccion } from '../../game/construccion';
 import { tiempoHasta, vozEspera } from '../../game/estimacion';
-import { antesYDespues } from '../../game/antesYDespues';
-import { BuildingCard, LineaEspera } from '../../components/BuildingCard';
+import { LineaEspera, TarjetaConstruccion } from '../../components/BuildingCard';
 import { CostChips } from '../../components/CostChips';
 import PixelPanel from '../../components/pixel/PixelPanel';
 import PixelBar from '../../components/pixel/PixelBar';
 import PixelButton from '../../components/pixel/PixelButton';
+import { Rejilla } from '../../components/Rejilla';
+import { ANCHO_REJILLA, useColumnas } from '../../hooks/useColumnas';
 import { EncabezadoPestana } from '../../components/EncabezadoPestana';
 import { AppIcon } from '../../components/icons';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
+// Al comprar, el orden de las tarjetas queda fijo hasta que se deja de tocar un momento: si se movían
+// bajo el dedo, un toque repetido pagaba otro edificio.
+const ORDEN_FIJO_MS = 1500;
+
 export default function ConstruirTab() {
   const game = useGame();
   const recursos = game.aldea?.recursos || {};
+  const columnas = useColumnas(300);
   const [verBloqueados, setVerBloqueados] = useState(false);
-  const { disponibles, casi, cargando, sinPrecio, bloqueados, maximos } = seccionesConstruccion(datosConstruccion(game.aldea, game.catalogo, game.costosMejora));
+  const [orden, setOrden] = useState(null);
+  const soltarOrden = useRef(null);
+  const secciones = seccionesConstruccion(datosConstruccion(game.aldea, game.catalogo, game.costosMejora), orden);
+  const { disponibles, casi, cargando, sinPrecio, bloqueados, maximos } = secciones;
+  const alargarOrden = () => {
+    clearTimeout(soltarOrden.current);
+    soltarOrden.current = setTimeout(() => setOrden(null), ORDEN_FIJO_MS);
+  };
+  const fijarOrden = () => { setOrden(idsPorSeccion(secciones)); alargarOrden(); };
   const esperaDe = (costo) => tiempoHasta(costo, game.aldea, game.produccion, game.capacidades, game.catalogo.factorCrecimientoUmbral);
   const edificados = game.aldea.edificios || [];
 
-  const renderCard = (item) => {
-    const efecto = antesYDespues(item.info, item.existente, game.aldea, game.capacidades);
-    return <BuildingCard
-      key={item.id}
-      buildingId={item.id}
-      info={item.info}
-      existente={item.existente}
-      cost={item.costo}
-      available={recursos}
-      costLoading={item.loading}
-      blocked={item.bloqueado}
-      blockedReason={item.bloqueo}
-      maxLevelReached={item.maximo}
-      canPay={item.puede}
-      espera={esperaDe(item.costo)}
-      effect={efecto.texto}
-      effectLabel={efecto.voz}
-      onAction={() => game.tocarEdificio(item.id)}
-    />;
-  };
+  const renderCard = (item) => <TarjetaConstruccion key={item.id} item={item} alComprar={fijarOrden} />;
 
   const damaged = edificados.filter((e) => (e.integridad ?? 100) < 100);
 
   return (
-    <View style={styles.pantalla}>
+    <View style={styles.pantalla} onStartShouldSetResponderCapture={() => { if (orden) alargarOrden(); return false; }}>
     <EncabezadoPestana titulo="Construir" />
-    <ScrollView contentContainerStyle={[styles.container, { maxWidth: 960, width: '100%', alignSelf: 'center' }]}>
+    <ScrollView contentContainerStyle={[styles.container, { maxWidth: ANCHO_REJILLA, width: '100%', alignSelf: 'center' }]}>
       {!edificados.length ? (
         <PixelPanel variant="normal" style={styles.empty}>
           <Text style={styles.emptyTitle}>Empieza por el Aserradero</Text>
@@ -57,10 +52,10 @@ export default function ConstruirTab() {
         </PixelPanel>
       ) : null}
 
-      {disponibles.length ? <><Text style={styles.section}>Disponibles ahora</Text>{disponibles.map(renderCard)}</> : null}
-      {casi.length ? <><Text style={styles.section}>Casi disponibles</Text>{casi.map(renderCard)}</> : null}
-      {cargando.length ? <><Text style={styles.section}>Calculando mejoras</Text>{cargando.map(renderCard)}</> : null}
-      {sinPrecio.length ? <><Text style={styles.section}>Sin precio</Text>{sinPrecio.map(renderCard)}</> : null}
+      {disponibles.length ? <><Text style={styles.section}>Disponibles ahora</Text><Rejilla columnas={columnas}>{disponibles.map(renderCard)}</Rejilla></> : null}
+      {casi.length ? <><Text style={styles.section}>Casi disponibles</Text><Rejilla columnas={columnas}>{casi.map(renderCard)}</Rejilla></> : null}
+      {cargando.length ? <><Text style={styles.section}>Calculando mejoras</Text><Rejilla columnas={columnas}>{cargando.map(renderCard)}</Rejilla></> : null}
+      {sinPrecio.length ? <><Text style={styles.section}>Sin precio</Text><Rejilla columnas={columnas}>{sinPrecio.map(renderCard)}</Rejilla></> : null}
       {bloqueados.length ? (
         <>
           <Pressable
@@ -73,15 +68,15 @@ export default function ConstruirTab() {
             <Text style={styles.section}>Bloqueados ({bloqueados.length})</Text>
             <AppIcon name={verBloqueados ? 'chevron-up' : 'chevron-down'} size={22} color={theme.colors.acento} />
           </Pressable>
-          {verBloqueados ? bloqueados.map(renderCard) : null}
+          {verBloqueados ? <Rejilla columnas={columnas}>{bloqueados.map(renderCard)}</Rejilla> : null}
         </>
       ) : null}
 
-      {maximos.length ? <><Text style={styles.section}>Nivel máximo</Text>{maximos.map(renderCard)}</> : null}
+      {maximos.length ? <><Text style={styles.section}>Nivel máximo</Text><Rejilla columnas={columnas}>{maximos.map(renderCard)}</Rejilla></> : null}
 
       {damaged.length ? <>
         <Text style={styles.section}>Reparaciones</Text>
-        {damaged.map((edificio) => {
+        <Rejilla columnas={columnas}>{damaged.map((edificio) => {
           const info = game.catalogo.tiposEdificio[edificio.tipoId];
           const integridad = edificio.integridad ?? 100;
           const costo = { madera: Math.ceil((100 - integridad) / 20) * 8 };
@@ -97,7 +92,7 @@ export default function ConstruirTab() {
               <PixelButton accessibilityLabel={puedeReparar ? accion : `${accion}. ${vozEspera(espera)}`} disabled={!puedeReparar} style={styles.repairButton} onPress={() => game.repararEdificio(edificio.tipoId)}>Reparar</PixelButton>
             </PixelPanel>
           );
-        })}
+        })}</Rejilla>
       </> : null}
 
     </ScrollView>
@@ -113,7 +108,7 @@ const styles = StyleSheet.create({
   empty: { backgroundColor: theme.colors.superficie, borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[16], padding: theme.spacing[16], marginBottom: theme.spacing[8] },
   emptyTitle: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.title, fontWeight: theme.typography.weights.bold },
   emptyText: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, marginTop: theme.spacing[8] },
-  repair: { backgroundColor: theme.colors.superficie, borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[16], padding: theme.spacing[16], marginBottom: theme.spacing[12] },
+  repair: { flexGrow: 1, backgroundColor: theme.colors.superficie, borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[16], padding: theme.spacing[16], marginBottom: theme.spacing[12] },
   repairHeader: { flexDirection: 'row', justifyContent: 'space-between' }, repairName: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold }, repairValue: { color: theme.colors.textoSecundario, fontSize: 14 },
   integrityTrack: { height: 6, borderRadius: theme.radius[6], overflow: 'hidden', backgroundColor: theme.colors.superficieAlta, marginTop: theme.spacing[8] }, integrityFill: { height: '100%', backgroundColor: theme.colors.aviso },
   repairWait: { flexDirection: 'row', marginTop: theme.spacing[8] },

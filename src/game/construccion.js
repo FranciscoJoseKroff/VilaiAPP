@@ -4,6 +4,13 @@ import { nivelTope } from './antesYDespues.js';
 const NOMBRES_TECNOLOGIAS = { planosAntiguos: 'Planos antiguos', metalurgia: 'Metalurgia' };
 const NOMBRES_EDIFICIOS = { centroInvestigacion: 'Centro de Investigación' };
 
+// Precio de pasar de `nivel` al siguiente, igual que costoSiguienteNivel del servidor (lo vigila construccion.test.js).
+// Sin el factor (servidor anterior) devuelve null y el precio se pide por red.
+export function costoMejora(info, nivel, factor) {
+  if (!factor) return null;
+  return Object.fromEntries(Object.entries(info.costoBase).map(([recurso, valor]) => [recurso, Math.ceil(valor * factor ** nivel - 1e-9)]));
+}
+
 // Estado de cada edificio del catálogo para la aldea actual. Lo usan la pestaña Construir
 // y la insignia de la barra de pestañas, para que ambas digan lo mismo.
 export function datosConstruccion(aldea, catalogo, costosMejora = {}) {
@@ -34,7 +41,9 @@ export function datosConstruccion(aldea, catalogo, costosMejora = {}) {
 }
 
 // Reparte los edificios en las secciones de Construir. Cada uno cae en una sola: ninguno desaparece de la lista.
-export function seccionesConstruccion(items) {
+// `orden` (idsPorSeccion de un reparto anterior) deja cada tarjeta donde estaba, aunque ya no alcance para pagarla.
+export function seccionesConstruccion(items, orden = null) {
+  if (orden) return Object.fromEntries(Object.entries(orden).map(([seccion, ids]) => [seccion, ids.map((id) => items.find((item) => item.id === id))]));
   const secciones = { disponibles: [], casi: [], cargando: [], sinPrecio: [], bloqueados: [], maximos: [] };
   for (const item of items) {
     if (item.bloqueado) secciones.bloqueados.push(item);
@@ -47,6 +56,10 @@ export function seccionesConstruccion(items) {
   secciones.disponibles.sort((a, b) => a.info.nombre.localeCompare(b.info.nombre));
   secciones.casi.sort((a, b) => a.faltante - b.faltante);
   return secciones;
+}
+
+export function idsPorSeccion(secciones) {
+  return Object.fromEntries(Object.entries(secciones).map(([seccion, items]) => [seccion, items.map(({ id }) => id)]));
 }
 
 export function hayConstruccionDisponible(aldea, catalogo, costosMejora) {

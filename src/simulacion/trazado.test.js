@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  CAMINO, ESTANQUE_FILAS, MAPA, cajaEdificio, cajaVivienda, caminoDe, generarTrazado, mapaDe, nivelExpansion, posicionEnLote, viviendasDe,
+  CAMINO, MAPA, cajaEdificio, cajaSprite, cajaVivienda, caminoDe, generarTrazado, mapaDe, nivelExpansion, nombreEdificio, posicionEnLote, viviendasDe,
 } from './trazado.js';
 import { posicionEdificio } from './mundo.js';
 import { semillaDe } from '../game/tiempo.js';
@@ -11,11 +11,8 @@ import { semillaDe } from '../game/tiempo.js';
 const TIPOS = ['casa', 'aserradero', 'granja', 'centroInvestigacion', 'granero', 'almacen', 'molino', 'horno', 'mina', 'observatorio', 'taberna', 'biblioteca', 'torreVigilancia'];
 const choca = (a, b) => a.x < b.x + b.ancho && b.x < a.x + a.ancho && a.y < b.y + b.alto && b.y < a.y + a.alto;
 const dentro = (c) => c.x >= 0 && c.y >= 0 && c.x + c.ancho <= MAPA.ancho && c.y + c.alto <= MAPA.alto;
-const cajaEstanque = ({ x, y }) => {
-  const ancho = Math.max(...ESTANQUE_FILAS) + 6;
-  const alto = ESTANQUE_FILAS.length * 6 + 6;
-  return { x: x - ancho / 2, y: y - alto / 2 - 3, ancho, alto };
-};
+const cajaEstanque = ({ x, y }) => cajaSprite('estanque_primavera', x, y);
+const NIVELES = [1, 3, 6]; // uno por dibujo
 const SEMILLAS = Array.from({ length: 200 }, (_, i) => semillaDe(`aldea-${i}`));
 
 test('barrido de 200 semillas: edificios dentro del mapa, sin choques, fuera del camino y del estanque', () => {
@@ -25,12 +22,12 @@ test('barrido de 200 semillas: edificios dentro del mapa, sin choques, fuera del
     const trazado = generarTrazado(semilla);
     const estanque = cajaEstanque(trazado.estanque);
     const prohibidas = [estanque, CAMINO.horizontal, CAMINO.vertical];
-    // Peor caso: cada lote probado con el edificio más ancho (nivel máximo visual) y con la torre (la más alta).
+    // Cualquier tipo puede caer en cualquier lote (depende del orden de construcción), en sus tres dibujos.
     const cajas = [];
     for (let indice = 0; indice < TIPOS.length; indice += 1) {
-      for (const tipo of ['casa', 'torreVigilancia']) {
+      for (const tipo of TIPOS) {
         const { x, y } = posicionEnLote(tipo, indice, semilla);
-        cajas.push({ indice, ...cajaEdificio(tipo, x, y) });
+        for (const nivel of NIVELES) cajas.push({ indice, tipo, nivel, ...cajaEdificio(tipo, x, y, nivel) });
       }
     }
     for (const caja of cajas) {
@@ -40,7 +37,8 @@ test('barrido de 200 semillas: edificios dentro del mapa, sin choques, fuera del
     }
     if (!dentro(estanque)) fallas.push([semilla, 'estanque fuera', estanque]);
     for (const arbol of trazado.arboles) {
-      const copa = { x: arbol.x - 2, y: arbol.y - 3, ancho: 22, alto: 27 };
+      const copa = cajaSprite('arbol_alto_primavera', arbol.x, arbol.y);
+      if (choca(copa, CAMINO.horizontal) || choca(copa, CAMINO.vertical)) fallas.push([semilla, 'árbol en el camino', arbol]);
       if (cajas.some((caja) => choca(copa, caja)) || choca(copa, estanque)) fallas.push([semilla, 'árbol encima', arbol]);
     }
     assert.deepEqual(generarTrazado(semilla), trazado);
@@ -49,6 +47,11 @@ test('barrido de 200 semillas: edificios dentro del mapa, sin choques, fuera del
   assert.deepEqual(fallas.slice(0, 5), []);
   // Casi todas las aldeas tienen un pueblo distinto (si la semilla no llegara al generador, habría 1).
   assert.ok(firmas.size > 190, `solo ${firmas.size} trazados distintos`);
+});
+
+test('el dibujo cambia con el nivel (1-2, 3-5, 6 o más) y un tipo desconocido se ve como casa', () => {
+  assert.deepEqual([1, 2, 3, 5, 6, 40].map((nivel) => nombreEdificio('molino', nivel)), ['molino_1', 'molino_1', 'molino_2', 'molino_2', 'molino_3', 'molino_3']);
+  assert.equal(nombreEdificio('algo-nuevo', undefined), 'casa_1');
 });
 
 test('el 13.º edificio también se ve: ya no se usa x = cantidad × 120', () => {

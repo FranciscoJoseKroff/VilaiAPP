@@ -10,9 +10,40 @@ export const ZOOM_MAXIMO = 2.5;
 export const DURACION_CAMARA_MS = 350;
 export const DURACION_ZOOM_MS = 200;
 
-export function acotarZoom(zoom) {
+// Escala ideal con zoom 1 (la vista inicial): la aldea llena el marco con 50 unidades de aire por lado, y
+// nunca baja de la mínima de cada pantalla: en computador, el doble del dibujo, para que casas y personas se lean. Se redondea para que cada píxel del dibujo mida un número entero de píxeles de la pantalla
+// (escala × densidad): si no, unos salen más anchos que otros. De los dos enteros vecinos se toma el que
+// menos cambia el tamaño (en proporción). `densidad`: píxeles reales por unidad (devicePixelRatio).
+export const ESCALA_MINIMA = 1.15;
+export const ESCALA_MINIMA_ESCRITORIO = 2;
+export function escalaBase(marco, mapa, densidad = 1, escritorio = false) {
+  const ideal = Math.max(escritorio ? ESCALA_MINIMA_ESCRITORIO : ESCALA_MINIMA, Math.min(marco.ancho / (mapa.ancho + 100), marco.alto / (mapa.alto + 100))) * densidad;
+  const menor = Math.max(1, Math.floor(ideal));
+  return (ideal * ideal > menor * (menor + 1) ? menor + 1 : menor) / densidad;
+}
+
+// Hasta dónde se puede alejar. En computador, hasta el mayor paso entero en que cabe el mapa entero; en
+// celular la vista inicial ya es la más lejana (con el mapa entero no se distinguiría a nadie).
+export function zoomMinimo(marco, mapa, base, densidad = 1, escritorio = false) {
+  if (!escritorio) return ZOOM_MINIMO;
+  const entero = Math.max(1, Math.floor(Math.min(marco.ancho / mapa.ancho, marco.alto / mapa.alto) * densidad));
+  return Math.min(ZOOM_MINIMO, entero / (base * densidad));
+}
+
+// Paso de zoom: el que deja base × zoom × densidad en un entero. Durante el gesto el zoom es continuo y al
+// soltar se asienta aquí. `sentido` (+1 acercando, −1 alejando) lo lleva al paso siguiente en esa dirección,
+// para que un gesto corto no se deshaga solo; con 0 toma el más cercano.
+export function zoomAsentado(zoom, base, densidad = 1, sentido = 0, minimo = ZOOM_MINIMO) {
+  const enBase = Math.round(base * densidad);
+  const pasos = zoom * enBase;
+  // 0,05: un temblor del dedo no cuenta como cambio de paso.
+  const paso = sentido > 0 ? Math.ceil(pasos - 0.05) : sentido < 0 ? Math.floor(pasos + 0.05) : Math.round(pasos);
+  return Math.max(Math.round(minimo * enBase), Math.min(Math.round(ZOOM_MAXIMO * enBase), paso)) / enBase;
+}
+
+export function acotarZoom(zoom, maximo = ZOOM_MAXIMO, minimo = ZOOM_MINIMO) {
   'worklet';
-  return Math.max(ZOOM_MINIMO, Math.min(ZOOM_MAXIMO, zoom));
+  return Math.max(minimo, Math.min(maximo, zoom));
 }
 
 // Cuánto se puede mover la cámara sin mostrar lo que hay fuera del mapa. Se acota la VISTA, no el

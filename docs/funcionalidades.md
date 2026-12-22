@@ -1,6 +1,6 @@
 # Vilai · Funcionalidades
 
-Inventario de todo lo que hace el juego, armado leyendo el código (actualizado el 22 de diciembre de 2026, rama `equipo-ideas`). Para cada funcionalidad se indica dónde vive, para poder mostrarla y explicarla en la defensa. **Se actualiza cada vez que se agrega o cambia una funcionalidad.**
+Inventario de todo lo que hace el juego, armado leyendo el código (actualizado el 22 de diciembre de 2026, rama `equipo-web`). Para cada funcionalidad se indica dónde vive, para poder mostrarla y explicarla en la defensa. **Se actualiza cada vez que se agrega o cambia una funcionalidad.**
 
 ---
 
@@ -28,8 +28,10 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - **Población:** el máximo es 3 más los cupos de las casas; llegan aldeanos automáticamente.
 - Las recompensas nunca pasan la capacidad del almacén; se avisa lo que no cupo (`src/game/recompensas.js`).
 - Si un evento daña el granero o el almacén, lo que ya no cabe se pierde antes de guardar (`recortarACapacidad` en `simulation.js`).
-- **Detalle de un recurso:** al tocar un recurso de la barra superior se ven su capacidad, su tasa y el efecto de la estación (`FilaRecursos.js`, `ResourceChip.js`); un recurso lleno se marca en rojo **y con «MÁX»**, para que se entienda sin depender del color; los cambios grandes aparecen como texto flotante (`TextoFlotante.js`).
-- **Detalle de un edificio:** al tocarlo en la escena se abre una hoja con su nivel, integridad, efecto y mejora en curso (`scene/EdificioBottomSheet.js`).
+- **Detalle de un recurso:** al tocar un recurso de la barra superior se abre una franja con su cantidad, capacidad, tasa y el efecto de la estación (`FilaRecursos.js`, `ResourceChip.js`). Lleno, se marca en rojo **y dice «MÁX»** en vez de la cifra, para que se entienda sin depender del color.
+- **Mejorar desde la escena:** al tocar un edificio se abre su ficha, con la misma tarjeta de Construir, y se mejora ahí (`scene/EdificioBottomSheet.js`, `BuildingCard.js`).
+- **Un toque, una mejora:** entre compras pasan 600 ms y, al comprar en Construir, las tarjetas no cambian de lugar hasta 1,5 s después del último toque, para que los toques repetidos no paguen otro edificio (`GameContext.js`, `construir.js`).
+- **Precio de las mejoras:** la app lo calcula con `factorCostoMejora` del catálogo (`costoMejora` en `src/game/construccion.js`), así que no espera a la red y se puede mejorar sin conexión. Una prueba compara todos los precios con los del servidor. Si el servidor no envía el factor, los pide como antes.
 
 ## 3. Aldeanos
 
@@ -67,20 +69,25 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - Inspirado en cómo la gente se encariña con sus personajes en WorldBox; solo la mecánica, sin sus nombres, textos ni arte.
 
 ### Ficha del aldeano
-- Dos fichas: la de la **escena** (al tocar un aldeano en el mapa: «Ahora mismo», hambre, energía y ánimo, oficio, bendecir por 10 de oro, biografía, familia y últimas acciones) y la de la **pestaña Aldeanos** («Por qué lo hizo», carácter, historia, familia y asignar oficio). Las dos tienen botón ✕ y se cierran con Escape en la web (`VillagerBottomSheet.js`, `src/app/(tabs)/aldeanos.js`).
+- Dos fichas: la de la **escena** (al tocar un aldeano en el mapa: «Ahora mismo», hambre, energía y ánimo, oficio, bendecir por 10 de oro, biografía, familia y últimas acciones) y la de la **pestaña Aldeanos** («Por qué lo hizo», carácter, historia, familia y asignar oficio). Las dos tienen botón ✕ y se cierran con Escape en la web. En computador salen a la derecha (420 px), sin tapar la aldea, y también se cierran con un clic fuera (`PanelLateral.js`, `VillagerBottomSheet.js`, `src/app/(tabs)/aldeanos.js`).
 
 ### Escena de la aldea
-- Escena pixel art con Skia: paisaje por estación, edificios y aldeanos, con avatares de DiceBear (`PixelVillage.js`).
-- **Clima visual** (`src/game/clima.js`): cada estación de cada año tiene su clima, elegido con la semilla de la aldea y pesos por estación (lluvia en primavera, niebla en otoño, nevada en invierno; el verano casi siempre despejado). Lluvia y nevada son partículas (respetan «reducir animaciones», el ahorro de batería y la calidad gráfica); la niebla son franjas translúcidas quietas. El encabezado lo anuncia («Otoño · niebla»). Si la aldea tiene ubicación, la latitud ajusta los pesos (sin nieve en el trópico, más nieve hacia los polos). Es solo visual: no cambia la producción.
+- **Escena con sprites** en Skia (`PixelVillage.js`, `scene/Sprite.js`): suelo, senda, estanque, árboles, edificios, viviendas y personas salen de un solo atlas, `assets/escena/aldea.png` (512×950, unos 52 KB). Lo arma `node scripts/generar-escena.mjs` a partir de tres paquetes de Kenney (Tiny Town, Tiny Farm y Tiny Dungeon, CC0; las hojas originales están en `scripts/fuentes/`), que también escribe dónde está cada dibujo y su punto de apoyo en `src/data/escena.js`. El mismo guion hace el dibujo del inicio de sesión (`portada.png`).
+  - Edificios, viviendas y personas se dibujan de atrás hacia delante según dónde se apoyan: quien pasa por detrás de una casa queda tapado.
+  - Las fichas y listas siguen usando los avatares de DiceBear.
+- **Clima visual** (`src/game/clima.js`): cada estación de cada año tiene su clima, elegido con la semilla de la aldea y pesos por estación (lluvia en primavera, niebla en otoño, nevada en invierno; el verano casi siempre despejado). Lluvia y nevada son partículas (respetan «reducir animaciones», el ahorro de batería y la calidad gráfica); la niebla es un velo parejo y quieto. El encabezado lo anuncia («Otoño · niebla»). Si la aldea tiene ubicación, la latitud ajusta los pesos (sin nieve en el trópico, más nieve hacia los polos). Es solo visual: no cambia la producción.
 - **Aldea procedural** (skill *procedural-gen*; `src/simulacion/trazado.js`, con un barrido de 200 semillas en `trazado.test.js`): cada aldea tiene su propio pueblo, generado de forma determinista con la semilla de su `_id`.
   - El mapa se divide en lotes que no tocan el camino. La semilla elige el lote del estanque y el orden en que se ocupan los demás: primero los cercanos al camino, así la aldea crece desde el cruce hacia afuera. En los lotes que sobran crecen árboles sueltos.
-  - La posición de cada edificio sale de su lote (no de los `x`/`y` guardados, que dejaban fuera del mapa a los edificios desde el 7.º). Para caber en su lote, el edificio crece con el nivel solo hasta el nivel 7.
-  - El paisaje también usa la semilla: estanque, árboles, flores y borde del bosque cambian por aldea, y el suelo usa ruido suave (*value noise*, 2 octavas) para formar praderas y zonas húmedas con forma.
+  - La posición de cada edificio sale de su lote (no de los `x`/`y` guardados, que dejaban fuera del mapa a los edificios desde el 7.º). Se apoya siempre dentro de su lote (`cajaEdificio` da el recuadro real del dibujo, que también es la zona táctil).
+  - El paisaje también usa la semilla: estanque, arboledas, flores y borde del bosque cambian por aldea y por estación (`scene/paisajeSprites.js`, con pruebas).
   - **El mapa crece con la población:** a los 12 y a los 20 aldeanos se abre una zona de 250 px al este. El bosque de esa zona se tala (quedan tocones), el camino se alarga y en los lotes nuevos aparecen **viviendas** decorativas (1 cada 4 aldeanos sobre 8; primero las junto al camino). Crecer no mueve las viviendas que ya estaban. La cámara y el paseo de los aldeanos usan el mapa ampliado, y un aviso anuncia «La aldea crece hacia el este». Es solo visual: no cambia la capacidad ni la producción.
-- **Edificios con variación** (`src/game/variacionEdificio.js`, con pruebas): la semilla de la aldea y el tipo de edificio (o el lote, en las viviendas) eligen el color del tejado (de la paleta de `theme.js`), su forma (plano, a dos aguas o escalonado), si tiene chimenea, cuántas ventanas y dónde va la puerta. Antes casa, granero, almacén y otros se veían idénticos.
+- **Edificios por nivel:** cada tipo tiene tres dibujos, para los niveles 1-2, 3-5 y 6 o más (`nombreEdificio` en `trazado.js`), con nieve en invierno. En obra se ve un andamio y, con daño, grietas y tablas encima. Las viviendas usan tres modelos.
+- **Personas** (`src/game/spritePersona.js`, con pruebas): el `linajeId` elige el dibujo, así cada quien se ve igual toda su vida adulta; hay dibujos aparte para la niñez y la vejez (con las edades de `cicloVida.js`). Quien trabaja lleva la herramienta de su oficio y el sombrero de campo es solo de agricultores. Al caminar miran hacia donde van y se balancean 1 px.
 - **Cámara de la escena** (skill *camera-systems*; matemática en `src/game/camara.js`, con pruebas):
   - arrastrar con un dedo (con inercia al soltar), **pellizcar** con dos dedos y, en la web, la **rueda del mouse** o el touchpad; los botones + y − también la mueven;
-  - el zoom (×1 a ×2,5) queda anclado: lo que está entre los dedos, bajo el puntero o en el centro (con los botones) no se corre;
+  - el zoom (×1 a cerca de ×2,5) queda anclado: lo que está entre los dedos, bajo el puntero o en el centro (con los botones) no se corre;
+  - **píxeles parejos:** en reposo, cada píxel del dibujo mide un número entero de píxeles de la pantalla. Durante el gesto el zoom es continuo y al soltar se asienta en el paso siguiente; los botones van de paso en paso (`escalaBase` y `zoomAsentado`);
+  - **vista inicial en computador:** se abre al doble del dibujo como mínimo, y se puede alejar (botón − o rueda) hasta ver el mapa entero o, si no cabe, hasta el dibujo a tamaño real. En celular la vista inicial ya es la más lejana (`escalaBase` y `zoomMinimo`);
   - la vista nunca muestra lo que hay fuera del mapa;
   - la cámara sigue el centro de los edificios (antes seguía el promedio de los aldeanos y temblaba sola); al tocar un aldeano va hacia él con una transición de 0,35 s que no depende de los FPS; **doble toque** vuelve a la vista inicial;
   - corre en el hilo de UI (Reanimated y Gesture Handler): mover la vista no vuelve a dibujar la pantalla; con «Reducir animaciones» los cambios son cortes directos, sin transición ni inercia.
@@ -89,12 +96,12 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
   - **Destello dorado** al reclamar una meta (sale al cerrar el panel, para que se vea sobre la aldea) o al desbloquear un logro, en el centro de lo que se ve.
   - **Mariposas** en primavera y verano: una junto a la granja y otra junto al estanque.
   - No aparecen con «Reducir animaciones»; las mariposas tampoco con el ahorro de batería ni sin partículas.
-- **Simulación visual** (no se guarda ni afecta la producción): los trabajadores caminan a su edificio y se paran en puestos distintos frente a la puerta; los que no tienen trabajo pasean; descansan en la «noche» corta (los últimos 15 s del año) y se ven trabajando al llegar a su puesto (`src/simulacion/`).
+- **Simulación visual** (no se guarda ni afecta la producción): los trabajadores caminan a su edificio y se paran en puestos distintos frente a la puerta; los que no tienen trabajo pasean; descansan en la «noche» corta (los últimos 15 s del año) y se ven trabajando al llegar a su puesto. Nadie se para en el estanque: quien pisaría el agua queda en la orilla (`fueraDelAgua`) (`src/simulacion/`).
 - **Sensación de juego** (skill *game-feel*), por niveles y con «Reducir animaciones» respetado (`src/game/sensacion.js`):
   - pequeño: los botones se encogen al presionarlos y vuelven con rebote; el anillo del aldeano seleccionado «salta»;
   - medio: un edificio nuevo o mejorado aparece con *squash and stretch* y polvo; un aldeano que llega entra con un «pop»; la ficha de un recurso late cuando sube de golpe;
   - grande: aceptar un evento que hace daño sacude la escena (pico ~4–6 px, 0,5 s, solo visual) y el edificio dañado da un destello rojo tenue; el cambio de edad suma una sacudida suave.
-- **Rendimiento:** el paisaje (~7.000 rectángulos) se graba una vez por estación y aldea en un `Picture` de Skia, así la escena no bloquea la app en cada tick (`scene/PaisajeAldea.js`, `scene/paisajeRects.js`).
+- **Rendimiento:** suelo, senda, estanque y árboles se pintan una vez por estación en una sola imagen (`scene/PaisajeAldea.js`), y cada edificio o persona solo se redibuja si cambió algo suyo.
 
 ## 4. Tiempo, edades y eventos
 
@@ -131,15 +138,26 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - Informe **«Mientras no estabas»:** años y edades que pasaron, evento pendiente, nacimientos, muertes, recursos y logros (`informeAusencia.js`). Dice qué fue de los aldeanos que conocías y quiénes son sus herederos, porque en 8 h pasan 160 años (`src/game/herederos.js`).
 - **Avisos locales (Android):** al salir se programan notificaciones para cuando se llene el almacén, llegue el evento del año o se cumplan las 8 h; se cancelan al volver (`pronostico.js`, `notificaciones.js`).
 - **Guardado automático** en la nube con política de guardado y reintentos ante fallos de red (`politicaGuardado.js`, `src/api/reintentos.js`).
-- **Estado del guardado visible:** un ícono de nube en el HUD indica «guardada a las HH:MM», «sin conexión» o «conectando» (heurística 1 de Nielsen) (`HudAldea.js`).
-- Los modales se muestran en orden: «Mientras no estabas» → evento del año (`GameFeedback.js`).
+- **Estado del guardado visible:** la nube del encabezado aparece solo cuando no hay conexión; la hora del último guardado está en Ajustes, en Diagnóstico (`HudAldea.js`, `DiagnosticoPanel.js`).
+- Los modales se muestran en orden: «Mientras no estabas» → evento del año (`GameFeedback.js`). Si la ausencia fue de menos de 10 minutos, un aviso breve reemplaza al informe. El evento ignora los toques de los primeros 600 ms y espera si se está en el chat (`EventoModal.js`).
+- **Una sola ventana manda (`aldea.ventanaActiva`):** cada carga de la página crea un id al azar y `GET /aldea?ventana=id` la anota como dueña. Todo guardado lleva ese id y la escritura exige que siga siendo la dueña; si no, responde 409 `otra-ventana` y la app se pausa con «Tu aldea está abierta en otra ventana» y «Jugar aquí». Antes, dos ventanas se pisaban y se perdían mejoras. Un cliente anterior, sin id, puede seguir guardando (`villageController.js`, `useAldea.js`, `OtraVentana.js`).
+- **Título de la pestaña del navegador:** «(!) Evento · Vilai» si hay un evento por decidir o «(3) Vilai» según las metas por cobrar (`GameFeedback.js`).
 
 ## 8. Social
 
 - **Chat global en tiempo real:** Socket.IO solo avisa; enviar, reportar y moderar pasan por la API. En la web, Enter envía y Shift+Enter hace un salto de línea. Límite de 1 mensaje cada 3 s, filtro de groserías, reportes, y moderadores que pueden ocultar, restaurar y silenciar. Nunca se muestra el correo (`chatController.js`, `tiempoReal.js`, `src/app/chat.js`).
 - **Ranking** por años, reliquias o población. Solo aparecen quienes lo activaron; excluye aldeas de demostración y sospechosas; caché de 30 s (`rankingController.js`, `src/app/ranking.js`).
 
-## 9. Ajustes y accesibilidad
+## 9. Pantallas: computador y celular
+
+- **Vilai es un juego web** para computador y para el navegador del celular. Desde 1024 px de ancho rige el diseño de computador (`useEscritorio.js`): pestañas a la izquierda, encabezado de una fila, fichas a la derecha y una escena que crece con la pantalla.
+- **Celular:** los 7 recursos se ven a la vez desde 360 px. Acostado, todo el encabezado va en una fila (`useAcostado.js`).
+- **Metas:** su botón está en el encabezado, para que no tape otros; en Aldea se usa la cinta.
+- **Listas en rejilla** desde 700 px en Construir, Aldeanos y Créditos (`useColumnas.js`, `Rejilla.js`).
+- **Teclado:** 1 a 4 cambian de pestaña (nunca al escribir ni con una ventana abierta) y Escape cierra lo que esté encima. El botón Atrás recorre las pestañas visitadas. Tras recargar o entrar por un enlace directo, «Volver» lleva a la aldea, y una dirección que no existe también (`src/utils/volver.js`, `+not-found.js`) (`src/game/teclas.js`, `useEscapeWeb.js`).
+- **Carga:** solo la escena espera al motor gráfico (Skia); el ingreso y las demás pestañas se usan antes (`cargarSkiaWeb.web.js`, `public/index.html`).
+
+## 10. Ajustes y accesibilidad
 
 - Sonido (8 efectos sintetizados, igualados por volumen promedio; el clic, la construcción y la mejora cambian un poco de tono cada vez) con **barra de volumen** de 0 a 100 % con curva cuadrática, que reparte el cambio por todo el recorrido (tocar, arrastrar o botones − y +; ajustable con lector de pantalla), vibración (háptica), avisos, **reducir animaciones** y **calidad gráfica** (alta, media, baja o automática, con medición de FPS durante 5 s) (`BarraVolumen.js`, `src/servicios/sonidos.js`).
 - Áreas táctiles de 44 pt, texto de 16 sp, contraste AA y zonas seguras (`src/utils/accessibility.js`, `theme.js`).
@@ -150,7 +168,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - **Ubicación de la aldea (GPS, funcionalidad nativa):** en Ajustes, «Fundar aquí» pide permiso de ubicación *solo mientras se usa* (`expo-location`), lee la posición una vez y la guarda en `aldea.ubicacion` con **latitud y longitud redondeadas a 2 decimales** (~1 km), el nombre del lugar (geocodificación inversa, no existe en web) y la fecha. Se puede actualizar u **olvidar** (borra el campo). Si el permiso se negó para siempre, ofrece abrir los ajustes del teléfono. La crónica muestra «Aldea fundada en …» y la **latitud cambia el clima visual**: cerca del ecuador no nieva y hacia los polos hay más nevadas y niebla (`pesosPorLatitud` en `clima.js`). Nunca aparece en el ranking ni en el chat (`UbicacionAldea.js`, `src/servicios/ubicacion.js`).
 - Servidor: `PUT /api/aldea/ubicacion` valida tipos y rangos (latitud −90..90, longitud −180..180, lugar ≤ 80 caracteres; 400 si no) y redondea; `DELETE /api/aldea/ubicacion` la borra. El guardado completo (`PUT /api/aldea`) y la importación de partidas **no la tocan** (`villageController.js`, `Village.js`).
 
-## 10. Herramientas para presentar y depurar
+## 11. Herramientas para presentar y depurar
 
 - **Recorrido de visitante** (Ajustes → «Para presentaciones» → «Iniciar recorrido»): cada persona juega un año, desde la misma aldea, en unos 3 minutos: bienvenida, tres pasos guiados, el evento de invierno y un cierre con lo que hizo. «Siguiente visitante» reinicia todo. Bloquea Ajustes, el chat y el ranking; el autor sale con el engranaje, 5 toques en la versión y «Terminar», y vuelve su aldea real. Con el evento de invierno abierto hay que resolverlo antes de usar el engranaje. Los 5 toques son una barrera, no seguridad (`src/game/recorrido.js`, `Recorrido.js`, escenario `recorrido`).
 - **Escenarios de demostración** (Ajustes → «Para presentaciones», visible solo con el modo demo o mientras hay un escenario cargado): *aldea viva*, *invierno con helada* y *cambio de edad*. Antes de cargar el primero, el servidor guarda la aldea real (colección `respaldos`); **«Volver a mi aldea»** la restaura tal como estaba (`POST /api/aldea/restaurar`). Las aldeas de escenario se marcan como demo y no entran al ranking (`backend/src/utils/escenarios.js`, `models/RespaldoAldea.js`).
@@ -159,7 +177,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - **Panel de diagnóstico:** últimos errores, respuestas de la API, fallos de red y último guardado, copiable como texto (`src/diagnostico/`, `DiagnosticoPanel.js`).
 - **Errores por pantalla:** si una pantalla falla, solo esa muestra «Algo no salió como esperábamos» con «Reintentar»; las pestañas siguen funcionando. Queda una captura global como última red (`ErrorBoundaryGlobal.js`, `export { ErrorPantalla as ErrorBoundary }` en cada ruta).
 
-## 11. Servidor y seguridad
+## 12. Servidor y seguridad
 
 - API REST con Express y Mongoose; esquema estricto y migraciones idempotentes para aldeas antiguas (`backend/src/utils/migracion*.js`).
 - **Antitrampas:** el servidor compara el guardado nuevo con el anterior (recursos, capacidad, años, logros y reliquias posibles); rechaza lo imposible o marca la aldea como sospechosa (`antiTrampas.js`).
@@ -167,11 +185,11 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - `helmet`, CORS por lista, límites de peticiones (aldea por usuario, rutas públicas, chat, perfil y escenarios) y cuerpo JSON de hasta 1 MB. Los intentos fallidos de acceso se limitan por correo e IP (20 cada 15 min) y por IP (100), para que compañeros en la misma red no se bloqueen entre sí.
 - Secretos solo en variables de entorno; el servidor no arranca sin ellos.
 
-## 12. Calidad y despliegue
+## 13. Calidad y despliegue
 
 - Pruebas: `npm test` (app), `cd backend && npm test` (servidor), paridad front/back con `node scripts/verificar-paridad.mjs` y pruebas de extremo a extremo con Playwright (`e2e/`).
 - Simulación **determinista** (sin `Math.random()`), con la misma lógica en front y servidor.
-- Web en Vercel, API en Render y APK con EAS Build (perfil `preview`).
+- Web en Vercel y API en Render.
 - Avance de base de datos NoSQL en `database/` (esquema `$jsonSchema`, seed, índices y 15 consultas).
 
 ## Pendiente
@@ -183,5 +201,7 @@ Inventario de todo lo que hace el juego, armado leyendo el código (actualizado 
 - Probar en un teléfono real la vuelta de segundo plano y el recorrido de visitante.
 - Si al volver el servidor tarda más de 15 s en responder, el tiempo se acredita igual, pero puede no salir el informe «Mientras no estabas».
 - En la web, abrir sin red una pestaña que aún no se ha visitado muestra un error y deja de guardar hasta pulsar «Reintentar».
-- El APK con EAS Build.
+- El APK quedó fuera: Vilai sigue solo como juego web. El código de Android no se borró.
+- Al cambiar de ventana se pueden perder hasta unos 5 s de avance sin guardar; una pestaña con una versión anterior a la ventana única puede pisar datos hasta recargarla.
+- Cerrar el navegador justo después de una mejora, con red muy lenta, puede perderla.
 - Seguimiento del QA: `docs/QA_VERCEL_2026-12-02.md` (versión publicada) y `docs/QA_LOCAL_2026-12-02.md` (pulido).

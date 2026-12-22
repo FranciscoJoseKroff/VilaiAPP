@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { volver } from '../utils/volver';
 import { theme } from '../../theme';
 import { useGame } from '../context/GameContext';
 import { resumenLibro, tituloAldea } from '../game/libro';
@@ -72,7 +72,7 @@ export default function LibroScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.container}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Volver a la aldea" style={styles.volver} onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Volver a la aldea" style={styles.volver} onPress={() => volver()}>
           <AppIcon name="arrow-left" size={20} color={theme.colors.acento} />
           <Text style={styles.volverTexto}>Aldea</Text>
         </Pressable>

@@ -57,7 +57,8 @@ export async function apiFetch(path, { method = 'GET', token, body } = {}) {
     });
   } catch (error) {
     registrarFalloRed(error?.message || 'No se pudo completar la conexión con la API.');
-    throw error;
+    // El mensaje del navegador viene en inglés («Failed to fetch»). Sin status: así se reconoce un fallo de red.
+    throw new Error('No hay conexión con Vilai. Revisa tu internet e inténtalo de nuevo.');
   }
   const datos = await respuesta.json().catch(() => ({}));
   const detalle = [datos.error, datos.detalle].filter(Boolean).join(': ');
@@ -66,6 +67,7 @@ export async function apiFetch(path, { method = 'GET', token, body } = {}) {
     const error = new Error(`${datos.error || 'Error'} (${respuesta.status})`);
     error.status = respuesta.status;
     error.detalle = datos.detalle;
+    error.codigo = datos.codigo;
     throw error;
   }
   if ((method === 'PUT' && path === '/aldea') || (method === 'POST' && path === '/aldea/importar')) {

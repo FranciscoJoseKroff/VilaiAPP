@@ -19,7 +19,7 @@ export function CintaMeta({ style }) {
     // Sin metas por cumplir, la cinta resume el pregón y los encargos: en Aldea es el único acceso al panel.
     const texto = textoCinta(pregon, datos.encargosPendientes);
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={`${texto}. Abre las metas`} style={({ pressed }) => [styles.cinta, pressed && styles.presionada, style]} onPress={datos.abrir}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${texto}. Abre las metas`} style={({ pressed, hovered }) => [styles.cinta, hovered && styles.encima, pressed && styles.presionada, style]} onPress={datos.abrir}>
         <AppIcon name={datos.encargosPendientes && !pregon ? 'hand-coin' : 'bullhorn'} size={22} color={theme.colors.acento} />
         <Text style={[styles.titulo, styles.texto]} numberOfLines={2}>{texto}</Text>
       </Pressable>
@@ -31,7 +31,7 @@ export function CintaMeta({ style }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={lista ? `Meta lista para reclamar: ${meta.titulo}. Abre las metas` : `Meta: ${meta.titulo}, ${progreso.actual} de ${progreso.objetivo}. Abre las metas`}
-      style={({ pressed }) => [styles.cinta, lista && styles.lista, pressed && styles.presionada, style]}
+      style={({ pressed, hovered }) => [styles.cinta, hovered && styles.encima, lista && styles.lista, lista && hovered && styles.listaEncima, pressed && styles.presionada, style]}
       onPress={abrir}
     >
       <AppIcon name={lista ? 'gift' : 'flag-checkered'} size={22} color={lista ? theme.colors.fondo : theme.colors.acento} />
@@ -46,12 +46,12 @@ export function CintaMeta({ style }) {
 
 const styles = StyleSheet.create({
   cinta: {
-    minHeight: 52,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing[12],
     paddingHorizontal: theme.spacing[12],
-    paddingVertical: theme.spacing[8],
+    paddingVertical: 6,
     borderRadius: 4,
     borderWidth: 2,
     borderTopColor: theme.colors.acento,
@@ -61,6 +61,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.superficie,
   },
   lista: { backgroundColor: theme.colors.acento, borderTopColor: theme.colors.oro, borderLeftColor: theme.colors.oro, borderBottomColor: theme.colors.cobre, borderRightColor: theme.colors.cobre },
+  encima: { backgroundColor: theme.colors.superficieAlta },
+  listaEncima: { backgroundColor: theme.colors.oro },
   presionada: { transform: [{ translateY: 2 }] },
   texto: { flex: 1, gap: 6, minWidth: 0 },
   titulo: { ...theme.typography.cuerpoNegrita, color: theme.colors.textoPrimario, lineHeight: 20 },

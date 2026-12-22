@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
+import { volver } from '../utils/volver';
 import { io } from 'socket.io-client';
 import { theme } from '../../theme';
 import { useGame } from '../context/GameContext';
@@ -11,6 +12,7 @@ import { FueraDelRecorrido } from '../components/Recorrido';
 import { API_URL, apiFetch } from '../api/client';
 import { AppIcon } from '../components/icons';
 import PixelButton from '../components/pixel/PixelButton';
+import { globo } from '../utils/globo';
 export { ErrorPantalla as ErrorBoundary } from '../components/ErrorBoundaryGlobal';
 
 const MAX_CARACTERES = 100;
@@ -157,8 +159,8 @@ function Chat() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.encabezado}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Volver a la aldea" style={styles.volver} onPress={() => router.back()}>
+        <View style={[styles.columna, styles.encabezado]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Volver a la aldea" ref={globo('Volver a la aldea')} style={styles.volver} onPress={() => volver()}>
             <AppIcon name="arrow-left" size={20} color={theme.colors.acento} />
           </Pressable>
           <View style={styles.flex}>
@@ -173,7 +175,7 @@ function Chat() {
 
         <FlatList
           style={styles.flex}
-          contentContainerStyle={styles.lista}
+          contentContainerStyle={[styles.columna, styles.lista]}
           // Invertida: los mensajes nuevos quedan abajo, junto al campo de texto.
           inverted
           data={[...mensajes].reverse()}
@@ -191,16 +193,16 @@ function Chat() {
           ListEmptyComponent={<Text style={styles.vacio}>{cargando ? 'Cargando mensajes…' : 'Todavía no hay mensajes. ¡Saluda a las otras aldeas!'}</Text>}
         />
 
-        {aviso ? <Text accessibilityRole="alert" style={styles.aviso}>{aviso}</Text> : null}
+        {aviso ? <Text accessibilityRole="alert" style={[styles.columna, styles.aviso]}>{aviso}</Text> : null}
         {impedimento ? (
-          <View style={styles.bloqueo}>
+          <View style={[styles.columna, styles.bloqueo]}>
             <Text style={styles.bloqueoTexto}>{impedimento.error}</Text>
             {impedimento.motivo !== 'silenciado' ? (
               <PixelButton variant="secundario" onPress={() => router.push('/ajustes')}>Ir a Ajustes</PixelButton>
             ) : null}
           </View>
         ) : (
-          <View style={styles.redactor}>
+          <View style={[styles.columna, styles.redactor]}>
             <View style={styles.flex}>
               <TextInput
                 style={styles.input}
@@ -233,6 +235,8 @@ function Chat() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: theme.colors.fondo },
   flex: { flex: 1 },
+  // En cada parte y no en el conjunto: así la rueda desplaza los mensajes también desde los márgenes.
+  columna: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   encabezado: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8], paddingHorizontal: theme.spacing[12], paddingVertical: theme.spacing[8], borderBottomWidth: 1, borderBottomColor: theme.colors.borde },
   volver: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   titulo: { ...theme.typography.titulo, fontSize: 16, lineHeight: 24, color: theme.colors.acento },

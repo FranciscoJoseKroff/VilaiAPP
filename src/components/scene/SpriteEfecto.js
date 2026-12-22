@@ -1,18 +1,17 @@
 // Efecto pixel art de pixelfx (sprite sheet generado por scripts/generar-efectos.mjs) dentro de la
 // escena de Skia. La hoja es una sola imagen: se recorta al cuadro que toca y se desplaza para
 // mostrarlo. El cuadro sale de un SharedValue de Reanimated, así la animación no re-renderiza React.
-import { FilterMode, Group, Image, MipmapMode, useImage } from '@shopify/react-native-skia';
+import { Group, Image, useImage } from '@shopify/react-native-skia';
 import { useDerivedValue } from 'react-native-reanimated';
 import { EFECTOS } from '../../data/efectos';
 import { cuadroDeEfecto, origenDeCuadro } from '../../game/efectosSprite';
+import { PIXELADO } from './Sprite';
 
 const FUENTES = {
   polvo: require('../../../assets/efectos/polvo.png'),
   destello: require('../../../assets/efectos/destello.png'),
   mariposa: require('../../../assets/efectos/mariposa.png'),
 };
-// Pixel art: sin suavizado al escalar (si no, los bordes se ven borrosos al hacer zoom).
-const PIXELADO = { filter: FilterMode.Nearest, mipmap: MipmapMode.None };
 
 // Carga las tres hojas una sola vez para toda la escena (no una por edificio).
 export function useHojasEfectos() {
