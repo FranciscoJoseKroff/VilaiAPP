@@ -69,3 +69,6 @@ yarn-error.*
 # Salida de Playwright (se genera al correr las pruebas e2e)
 test-results/
 playwright-report/
+
+# Registros de sesiones de la plantilla de estudio (no son del juego)
+/production/
