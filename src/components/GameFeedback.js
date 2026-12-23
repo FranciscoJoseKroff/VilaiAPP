@@ -435,7 +435,7 @@ function OfflineModal({ visible, informe, catalogo, onCerrar }) {
           ) : null}
 
           {informe.hechos ? (
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: expandido }} style={styles.informeEnlace} onPress={() => setExpandido((valor) => !valor)}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: expandido }} aria-expanded={expandido} style={styles.informeEnlace} onPress={() => setExpandido((valor) => !valor)}>
               <Text style={styles.informeEnlaceTexto}>Todo lo que pasó ({informe.hechos})</Text>
               <AppIcon name={expandido ? 'chevron-up' : 'chevron-down'} size={22} color={theme.colors.acento} />
             </Pressable>

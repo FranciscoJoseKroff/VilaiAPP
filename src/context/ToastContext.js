@@ -65,7 +65,7 @@ function ToastHost({ toasts, onDismiss }) {
   if (escritorio) abajo = 64;
   else if (acostado) abajo = 116;
   return (
-    <View pointerEvents="box-none" style={[styles.host, escritorio && styles.hostEscritorio, { bottom: insets.bottom + abajo }]}>
+    <View aria-live="polite" pointerEvents="box-none" style={[styles.host, escritorio && styles.hostEscritorio, { bottom: insets.bottom + abajo }]}>
       {toasts.map((toast) => <Toast key={toast.id} {...toast} onDismiss={() => onDismiss(toast.id)} />)}
     </View>
   );

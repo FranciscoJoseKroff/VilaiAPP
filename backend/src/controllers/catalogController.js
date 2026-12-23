@@ -63,7 +63,7 @@ function obtenerCostoMejora(req, res) {
   const { tipoId, nivelActual } = req.params;
   const nivel = parseInt(nivelActual, 10);
 
-  if (!TIPOS_EDIFICIO[tipoId]) {
+  if (!Object.hasOwn(TIPOS_EDIFICIO, tipoId)) {
     return res.status(404).json({ error: `Tipo de edificio desconocido: ${tipoId}` });
   }
   if (!Number.isSafeInteger(nivel) || nivel < 1) {

@@ -3,6 +3,7 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const Usuario = require('../models/User');
+const { sesionRevocada } = require('../middleware/auth');
 
 let io = null;
 
@@ -19,10 +20,10 @@ function iniciarTiempoReal(servidorHttp, esOrigenPermitido) {
   // Mismo JWT que la API: sin token válido no hay conexión.
   io.use(async (socket, siguiente) => {
     try {
-      const { id } = jwt.verify(String(socket.handshake.auth?.token || ''), process.env.JWT_SECRET);
-      const usuario = await Usuario.findById(id).select('email').lean();
-      if (!usuario) return siguiente(new Error('No autorizado'));
-      socket.data.usuarioId = String(id);
+      const payload = jwt.verify(String(socket.handshake.auth?.token || ''), process.env.JWT_SECRET);
+      const usuario = await Usuario.findById(payload.id).select('email sesionesDesde').lean();
+      if (!usuario || sesionRevocada(usuario, payload)) return siguiente(new Error('No autorizado'));
+      socket.data.usuarioId = String(payload.id);
       socket.data.moderador = esModerador(usuario.email);
       return siguiente();
     } catch {

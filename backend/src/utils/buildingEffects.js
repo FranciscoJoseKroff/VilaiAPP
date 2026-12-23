@@ -18,4 +18,10 @@ function calcularEfectosEdificios(aldea, tiposEdificio) {
   return efectos;
 }
 
-module.exports = { calcularEfectosEdificios };
+// Lo que cabe gracias a un almacén de ese nivel. Cada nivel rinde un poco más que el anterior: si no, los
+// precios (×1,15 por nivel) terminaban superando lo que cabe. Sin factor en el catálogo (servidor anterior), 1.
+function capacidadDeNivel(info, porNivel, nivel) {
+  return Math.round(porNivel * nivel * (info.factorCapacidad ?? 1) ** (nivel - 1));
+}
+
+module.exports = { calcularEfectosEdificios, capacidadDeNivel };

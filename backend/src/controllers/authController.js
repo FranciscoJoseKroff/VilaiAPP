@@ -20,15 +20,33 @@ const datosPublicos = (usuario) => ({
   emailVerificado: Boolean(usuario.emailVerificado),
 });
 
+const MAX_NOMBRE = 60;
+const MAX_CORREO = 254;
+
+// Correo y contraseña como textos (un objeto llegaría hasta la consulta), o null si falta alguno.
+function leerCredenciales({ email, password } = {}) {
+  if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) return null;
+  return { email: email.trim().toLowerCase(), password };
+}
+
 function generarToken(usuarioId) {
   return jwt.sign({ id: usuarioId }, process.env.JWT_SECRET, { expiresIn: '30d' });
 }
 
 async function registrar(req, res) {
   try {
-    const { email, password, nombre, apodo } = req.body;
-    if (!email || !password) {
+    const { nombre, apodo } = req.body;
+    const credenciales = leerCredenciales(req.body);
+    if (!credenciales) {
       return res.status(400).json({ error: 'Email y contraseña son obligatorios' });
+    }
+    const { email, password } = credenciales;
+    // El largo va primero: con un texto enorme la expresión bloquearía el servidor varios segundos.
+    if (email.length > MAX_CORREO || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Escribe un correo válido, como nombre@ejemplo.cl' });
+    }
+    if (nombre != null && (typeof nombre !== 'string' || nombre.trim().length > MAX_NOMBRE)) {
+      return res.status(400).json({ error: `El nombre puede tener hasta ${MAX_NOMBRE} caracteres` });
     }
     if (password.length < 6) {
       return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' });
@@ -41,7 +59,7 @@ async function registrar(req, res) {
       apodoLimpio = resultadoApodo.apodo;
     }
 
-    const existente = await Usuario.findOne({ email: email.toLowerCase() });
+    const existente = await Usuario.findOne({ email });
     if (existente) {
       return res.status(409).json({ error: 'Ya existe una cuenta con ese email' });
     }
@@ -80,12 +98,13 @@ async function registrar(req, res) {
 
 async function iniciarSesion(req, res) {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) {
+    const credenciales = leerCredenciales(req.body);
+    if (!credenciales) {
       return res.status(400).json({ error: 'Email y contraseña son obligatorios' });
     }
+    const { email, password } = credenciales;
 
-    const usuario = await Usuario.findOne({ email: email.toLowerCase() });
+    const usuario = await Usuario.findOne({ email });
     if (!usuario) {
       return res.status(401).json({ error: 'Credenciales inválidas' });
     }
@@ -238,8 +257,10 @@ async function verificarCorreo(req, res) {
     const usuario = await Usuario.findOne({ $or: [{ verificacionTokenHash: hash }, { 'verificacionTokensAnteriores.hash': hash }] })
       .select('+verificacionTokenHash +verificacionExpira +verificacionTokensAnteriores');
     if (!usuario) {
-      return res.status(400).type('html').send(paginaResultado(false, 'El enlace no es válido o ya se usó. Pide uno nuevo desde Ajustes.'));
+      return res.status(400).type('html').send(paginaResultado(false, 'El enlace no es válido. Pide uno nuevo desde Ajustes.'));
     }
+    // Un antivirus de correo puede abrir el enlace antes que la persona: si ya está confirmado, ve el éxito.
+    if (usuario.emailVerificado) return res.type('html').send(paginaResultado(true, 'Ya puedes volver a tu aldea.'));
     const expira = usuario.verificacionTokenHash === hash
       ? usuario.verificacionExpira
       : usuario.verificacionTokensAnteriores.find((anterior) => anterior.hash === hash)?.expira;
@@ -247,9 +268,6 @@ async function verificarCorreo(req, res) {
       return res.status(400).type('html').send(paginaResultado(false, 'El enlace venció. Pide uno nuevo desde Ajustes en la app.'));
     }
     usuario.emailVerificado = true;
-    usuario.verificacionTokenHash = undefined;
-    usuario.verificacionExpira = undefined;
-    usuario.verificacionTokensAnteriores = undefined;
     await usuario.save();
     return res.type('html').send(paginaResultado(true, 'Ya puedes volver a tu aldea.'));
   } catch (error) {
@@ -317,7 +335,13 @@ async function iniciarSesionGoogle(req, res) {
       return res.status(409).json({ error: 'Ese correo ya está vinculado a otra cuenta de Google.' });
     } else if (!usuario.googleId || !usuario.emailVerificado) {
       // Google ya comprobó el correo: vale como verificación.
-      Object.assign(usuario, { googleId: datos.sub, emailVerificado: true, verificacionTokenHash: undefined, verificacionExpira: undefined, verificacionTokensAnteriores: undefined });
+      // Si nadie había confirmado el correo, la contraseña pudo ponerla otra persona: deja de servir.
+      // Tampoco sirven las sesiones que esa persona tenga abiertas (el JWT cuenta en segundos enteros).
+      if (!usuario.emailVerificado) {
+        usuario.passwordHash = undefined;
+        usuario.sesionesDesde = new Date(Math.floor(Date.now() / 1000) * 1000);
+      }
+      Object.assign(usuario, { googleId: datos.sub, emailVerificado: true });
       await usuario.save();
     }
     return res.status(creada ? 201 : 200).json({ token: generarToken(usuario._id), usuario: datosPublicos(usuario) });

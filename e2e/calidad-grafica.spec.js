@@ -24,7 +24,6 @@ test('mide FPS en la escena web para cada calidad gráfica', async ({ page }) =>
   page.on('pageerror', (error) => erroresPagina.push(error.message));
   await page.goto('/');
   await page.getByRole('tab', { name: 'Crear cuenta nueva' }).click();
-  await page.getByLabel('Nombre', { exact: true }).fill('Prueba calidad');
   await page.getByLabel('Correo electrónico').fill(correo);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('prueba-calidad-123');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();

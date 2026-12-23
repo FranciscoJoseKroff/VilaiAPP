@@ -9,7 +9,9 @@ test('clasifica sin red, servidor despertando y errores definitivos', () => {
   assert.equal(clasificarError(conStatus(503)), 'despertando');
   assert.equal(clasificarError(conStatus(502)), 'despertando');
   assert.equal(clasificarError(conStatus(401)), 'definitivo');
-  assert.equal(clasificarError(conStatus(500)), 'definitivo');
+  assert.equal(clasificarError(conStatus(400)), 'definitivo');
+  assert.equal(clasificarError(conStatus(500)), 'despertando');
+  assert.equal(clasificarError(conStatus(429)), 'despertando');
 });
 
 test('las esperas crecen 2, 4, 8 y se quedan en 15 s', () => {

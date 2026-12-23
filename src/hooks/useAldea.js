@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { apiFetch } from '../api/client';
 import { conReintentos } from '../api/reintentos';
 import {
@@ -8,7 +8,7 @@ import {
   pasosPorTickDemo,
   simularPasoActivo,
 } from '../game/simulation';
-import { SIN_AUSENCIA, alVolver, debeAcreditar, segundosSinAcreditar } from '../game/ausencia';
+import { SIN_AUSENCIA, alOcultar, alVolver, debeAcreditar, latir, segundosSinAcreditar } from '../game/ausencia';
 import { migrarInvestigacion } from '../game/migracionInvestigacion';
 import { anotarLibro } from '../game/libro';
 import { incrementarContador } from '../game/estadisticas.js';
@@ -34,6 +34,7 @@ const ESPERA_CARGA_VISIBLE_MS = 400;
 const ID_VENTANA = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 // Con ?ventana el servidor le da el mando a esta ventana. Pedir '/aldea' a secas no lo cambia.
 const RUTA_TOMAR_MANDO = `/aldea?ventana=${ID_VENTANA}`;
+const SESION_EXPIRADA = 'Tu sesión expiró. Inicia sesión de nuevo.';
 const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDemo = 1, modoDemo = false) {
@@ -125,15 +126,20 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     setError('');
   }, []);
 
-  // Todo lo que cambia la aldea en el servidor dice de qué ventana viene. Si otra tiene el mando, esta se pausa.
+  // Todo lo que cambia la aldea en el servidor dice de qué ventana viene. Si otra tiene el mando, esta se pausa;
+  // si la sesión venció, se vuelve al ingreso: seguir jugando sin guardar perdería todo lo hecho desde aquí.
   const enviarCambio = useCallback(async (ruta, { method = 'POST', token: tokenActual, body }) => {
     try {
       return await apiFetch(ruta, { method, token: tokenActual, body: { ...body, ventana: ID_VENTANA } });
     } catch (e) {
-      if (e.codigo === 'otra-ventana' && tokenRef.current === tokenActual) fijarOtraVentana(true);
+      // Una respuesta atrasada de la cuenta anterior no debe tocar a la actual.
+      if (tokenRef.current === tokenActual) {
+        if (e.codigo === 'otra-ventana') fijarOtraVentana(true);
+        else if (e.status === 401) cerrarSesion(SESION_EXPIRADA);
+      }
       throw e;
     }
-  }, [fijarOtraVentana]);
+  }, [fijarOtraVentana, cerrarSesion]);
 
   // Vuelve a pedir la aldea; si había una ausencia pendiente, el servidor la acredita y el informe se actualiza.
   const recargarAldea = useCallback(async (tokenActual, limite = new Promise(() => {}), tomarMando = false) => {
@@ -177,9 +183,8 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       .catch((e) => {
         // Sin red o servidor despertando ya se reintentaron; aquí solo llegan errores definitivos.
         if (!activo) return;
-        const mensaje = String(e.message || '').toLowerCase();
-        setError(mensaje.includes('401') || mensaje.includes('token') || mensaje.includes('autoriz') ? 'Tu sesión expiró. Inicia sesión de nuevo.' : e.message);
-        if (mensaje.includes('401') || mensaje.includes('token') || mensaje.includes('autoriz')) cerrarSesion();
+        if (e.status === 401) cerrarSesion(SESION_EXPIRADA);
+        else setError(e.message);
       })
       .finally(() => {
         if (!activo) return;
@@ -215,6 +220,7 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
         try {
           await enviarCambio('/aldea', { method: 'PUT', token: tokenActual, body: {
             ...aldeaNormalizada,
+            breve: true, // La respuesta no se usa: que no traiga la aldea de vuelta.
             segundosSinAcreditar: segundosSinAcreditar(ausenciaRef.current, Date.now()),
           } });
           setError('');
@@ -223,7 +229,8 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
           return true;
         } catch (e) {
           // Ya está en pausa. No se vuelve a pedir la aldea: las dos ventanas se quitarían el mando sin parar.
-          if (e.codigo === 'otra-ventana') return false;
+          // Con 401 tampoco, ni se apaga el autoguardado: quedaría apagado para quien entre después.
+          if (e.codigo === 'otra-ventana' || e.status === 401) return false;
           if (esErrorCliente(e)) {
             guardadoRechazadoRef.current = true;
             hayGuardadoPendiente.current = false;
@@ -233,20 +240,17 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
             // Antes el autoguardado quedaba apagado para siempre mientras el juego seguía avanzando, y al
             // recargar se perdía todo ese tiempo. Ahora se vuelve al último estado válido del servidor
             // (se pierden como mucho los ~5 s de este guardado) y el autoguardado continúa.
-            // 401 queda fuera: lo resuelve el flujo de sesión.
-            if (e.status !== 401) {
-              try {
-                await recargarAldea(tokenActual);
-                setMensaje('La aldea se resincronizó con el servidor.');
-              } catch {
-                // Sin conexión: el próximo autoguardado lo volverá a intentar.
-              } finally {
-                guardadoRechazadoRef.current = false;
-              }
+            try {
+              await recargarAldea(tokenActual);
+              setMensaje('La aldea se resincronizó con el servidor.');
+            } catch {
+              // Sin conexión: el próximo autoguardado lo volverá a intentar.
+            } finally {
+              guardadoRechazadoRef.current = false;
             }
             return false;
           }
-          setError(`Sin conexión, reintentando...`);
+          setError('Sin conexión: no cierres esta pestaña');
           if (debeReintentarGuardado(e, intento)) await new Promise((resolve) => setTimeout(resolve, 1500));
         }
       }
@@ -281,29 +285,11 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
       if (tokenRef.current === token) fijarOtraVentana(false);
     } catch (e) {
       if (e.status !== 401) throw e;
-      cerrarSesion(); // La sesión venció mientras estaba en pausa: reintentar no serviría.
+      if (tokenRef.current === token) cerrarSesion(SESION_EXPIRADA); // Venció en pausa: reintentar no serviría.
     } finally {
       clearTimeout(temporizador);
     }
   }), [token, conGuardadoEnPausa, recargarAldea, fijarOtraVentana, cerrarSesion]);
-
-  const importarPartida = useCallback(async (partida) => {
-    const { aldea: aldeaImportada } = await enviarCambio('/aldea/importar', {
-      token,
-      body: { aldea: partida },
-    });
-    const aldeaPreparada = migrarInvestigacion({
-      ...aldeaImportada,
-      aldeanos: (aldeaImportada.aldeanos || []).map((aldeano, indice) => (
-        crearAldeanoVida(aldeano, indice, aldeaImportada)
-      )),
-    });
-    aldeaRef.current = aldeaPreparada;
-    aldeanosStoreRef.current.setState(aldeaPreparada.aldeanos || []);
-    setAldea(aldeaPreparada);
-    setError('');
-    return aldeaPreparada;
-  }, [token, enviarCambio]);
 
   const simularPasos = useCallback((estadoInicial, cantidad) => {
     let estado = estadoInicial;
@@ -416,6 +402,17 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     return { aldea: aldeaNueva, texto: `Evento del año: ${nombresEvento[aldeaNueva.eventoNocturno.tipo]}` };
   }), [guardarAccionDemo]);
 
+  // Lo jugado sin red solo está en esta pestaña: el navegador pregunta antes de cerrarla o recargarla.
+  const sinGuardar = error.startsWith('Sin conexión');
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !sinGuardar) return undefined;
+    const preguntar = (evento) => { evento.preventDefault(); evento.returnValue = true; };
+    window.addEventListener('beforeunload', preguntar);
+    return () => window.removeEventListener('beforeunload', preguntar);
+  }, [sinGuardar]);
+
+  // Con el modo demostración abierto pero sin marcar, la aldea sigue siendo la real y su ausencia cuenta.
+  const enDemostracion = tieneRespaldo || (modoDemo && Boolean(aldea?.marcaDemo));
   const aldeaIniciada = Boolean(aldea);
   const enMarcha = aldeaIniciada && !otraVentana;
 
@@ -460,14 +457,19 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     const intervalo = setInterval(() => {
       const actual = aldeaRef.current;
       if (!actual) return;
+      if (!enDemostracion) ausenciaRef.current = latir(ausenciaRef.current, Date.now());
       const pasos = pasosPorTickDemo(modoDemo, velocidadDemo);
       const actualizada = anotarLibro(simularPasos(actual, pasos), catalogoRef.current);
       aldeaRef.current = actualizada;
       hayGuardadoPendiente.current = true;
       setAldea(actualizada);
     }, 1000);
-    return () => clearInterval(intervalo);
-  }, [enMarcha, catalogo, modoDemo, velocidadDemo, simularPasos]);
+    return () => {
+      clearInterval(intervalo);
+      // En pausa no hay ticks: ese rato no es una ausencia.
+      ausenciaRef.current = { ...ausenciaRef.current, latido: null };
+    };
+  }, [enMarcha, catalogo, modoDemo, velocidadDemo, enDemostracion, simularPasos]);
 
   const prepararGuardado = useCallback(() => {
     const runtime = new Map(aldeanosStoreRef.current.getState().map((aldeano) => [String(aldeano.id), aldeano]));
@@ -560,13 +562,11 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
 
   // En la web, «segundo plano» es la pestaña oculta: el navegador frena los temporizadores (hasta un tick por
   // minuto) pero no los detiene. El servidor descuenta lo que la aldea avanzó, así que no se cobra dos veces.
-  // Con el modo demostración abierto pero sin marcar, la aldea sigue siendo la real y su ausencia cuenta.
-  const enDemostracion = tieneRespaldo || (modoDemo && Boolean(aldea?.marcaDemo));
   useEffect(() => {
     if (!token || enDemostracion) return undefined;
     const suscripcion = AppState.addEventListener('change', (estado) => {
       if (estado === 'background') {
-        ausenciaRef.current = { ...ausenciaRef.current, ocultoDesde: Date.now() };
+        ausenciaRef.current = alOcultar(ausenciaRef.current, Date.now());
       } else if (estado === 'active') {
         ausenciaRef.current = alVolver(ausenciaRef.current, Date.now());
       } else return;
@@ -585,6 +585,6 @@ export function useAldea(token, setVerificandoSesion, cerrarSesion, velocidadDem
     setProgresoInactivo, resumenTiempo, setResumenTiempo, resumenOffline, setResumenOffline, guardar,
     aplicarEscenario, restaurarAldea, tieneRespaldo,
     sesionAldea: `${cambiosDeAldea}:${tieneRespaldo ? 'demo' : 'real'}`,
-    importarPartida, marcarDemo, aplicarUbicacion, siguienteEstacion, forzarCambioEdad, dispararEventoAnual,
+    marcarDemo, aplicarUbicacion, siguienteEstacion, forzarCambioEdad, dispararEventoAnual,
   };
 }

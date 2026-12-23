@@ -7,6 +7,8 @@ const usuarioSchema = new mongoose.Schema(
     // Las cuentas creadas con Google no tienen contraseña.
     passwordHash: { type: String, required() { return !this.googleId; } },
     googleId: { type: String },
+    // Las sesiones iniciadas antes de esta fecha ya no sirven.
+    sesionesDesde: { type: Date },
     nombre: { type: String, trim: true },
     apodo: {
       type: String,

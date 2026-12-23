@@ -47,7 +47,7 @@ function Ranking() {
         });
       })
       .catch((fallo) => {
-        if (activo) setResultado({ tipo, filas: [], tuPosicion: null, error: fallo.message || 'No se pudo cargar el ranking.' });
+        if (activo) setResultado({ tipo, filas: [], tuPosicion: null, error: (fallo.message || 'No se pudo cargar el ranking.').replace(/ \(\d+\)$/, '').replace(/^Error$/, 'No se pudo cargar el ranking.') });
       });
     cargarRanking();
     const intervalo = setInterval(cargarRanking, 30_000);
@@ -78,6 +78,7 @@ function Ranking() {
             key={opcion.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: tipo === opcion.id }}
+            aria-selected={tipo === opcion.id}
             onPress={() => setTipo(opcion.id)}
             style={[styles.tab, tipo === opcion.id && styles.tabActive]}
           >
@@ -86,7 +87,7 @@ function Ranking() {
         ))}
       </View>
 
-      <View style={styles.card}>
+      {error ? null : <View style={styles.card}>
         <Text style={styles.sectionTitle}>Tu posición</Text>
         {cargando ? (
           <ActivityIndicator color={theme.colors.acento} />
@@ -103,7 +104,7 @@ function Ranking() {
               : 'Aún no apareces. Activa «Aparecer en el ranking» en Ajustes; si no tienes apodo, guárdalo primero.'}
           </Text>
         )}
-      </View>
+      </View>}
 
       <Text accessibilityRole="header" style={styles.sectionTitle}>Las 20 mejores aldeas</Text>
       {cargando ? <ActivityIndicator color={theme.colors.acento} style={styles.loading} /> : null}

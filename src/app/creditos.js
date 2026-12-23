@@ -32,11 +32,11 @@ export default function CreditosScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Pressable accessibilityRole="button" accessibilityLabel="Volver a ajustes" onPress={() => volver('/ajustes')}>
-        <Text style={styles.back}>← Ajustes</Text>
+        <Text style={styles.back}>← Volver</Text>
       </Pressable>
       <Text accessibilityRole="header" style={styles.title}>Créditos</Text>
       <Text style={styles.intro}>Vilai agradece a las personas y proyectos que hacen posible su arte, diseño y tecnología.</Text>
-      <Text style={styles.attribution}>Iconos de game-icons.net, licencia CC BY 3.0. Autores: {CREDITOS.iconos.map((icono) => icono.autor).join(', ')}.</Text>
+      <Text style={styles.attribution}>Iconos de game-icons.net, licencia CC BY 3.0. Autores: {[...new Set(CREDITOS.iconos.map((icono) => icono.autor))].join(', ')}.</Text>
       <CreditosCategoria titulo="Iconos" elementos={CREDITOS.iconos} />
       <CreditosCategoria titulo="Fuentes" elementos={CREDITOS.fuentes} />
       <CreditosCategoria titulo="Bibliotecas" elementos={CREDITOS.bibliotecas} />

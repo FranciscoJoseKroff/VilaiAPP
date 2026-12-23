@@ -4,13 +4,12 @@ import { expect, test } from '@playwright/test';
 test('la segunda ventana pausa a la primera y «Jugar aquí» devuelve el mando', async ({ context, page }) => {
   await page.goto('/');
   await page.getByRole('tab', { name: 'Crear cuenta nueva' }).click();
-  await page.getByLabel('Nombre', { exact: true }).fill('Prueba ventanas');
   await page.getByLabel('Correo electrónico').fill(`ventanas-${Date.now()}@vilai.test`);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('prueba-e2e-123');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.locator('canvas').first()).toBeVisible();
   await page.getByRole('tab', { name: /Construir/ }).click();
-  await page.getByRole('button', { name: /metas/i }).first().click();
+  await page.getByRole('button', { name: /^Metas de la aldea/ }).first().click();
   await expect(page.getByRole('dialog').first()).toBeVisible();
 
   const segunda = await context.newPage();

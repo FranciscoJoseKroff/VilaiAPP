@@ -55,6 +55,15 @@ simularSegundo(conTaberna, 1, () => {});
 assert.equal(base.recursos.madera, 11);
 assert.equal(conTaberna.recursos.madera, 11.1);
 
+// Una mejora chica también suma: con el redondeo a 0,1 la Taberna de nivel 1 no daba nada.
+const conMejoraChica = [[], [{ tipoId: 'taberna', nivel: 1, integridad: 100 }]].map((edificios) => {
+  const estado = aldeaDeProduccion(edificios);
+  estado.tasasGeneracion.madera = 0.4;
+  for (let paso = 0; paso < 10; paso += 1) simularSegundo(estado, 1, () => {});
+  return estado.recursos.madera;
+});
+assert.deepEqual(conMejoraChica, [14, 14.08]);
+
 const torreEstado = aldeaDeProduccion([{ tipoId: 'torreVigilancia', nivel: 1, integridad: 100 }]);
 torreEstado.ciclo.segundos = 109;
 simularSegundo(torreEstado, 1, () => {});

@@ -695,6 +695,7 @@ function PixelVillageComponent({ aldea, catalogo, estacion = 'primavera', ahorro
         // Centro del sprite (16×17, apoyado en los pies); el área táctil mide 44×44 pt o lo que mida el sprite.
         // shortcut: mientras la cámara se mueve (≤0,35 s o la inercia) estas áreas siguen en la posición
         // anterior; se ponen al día al terminar. Si molesta, ocultarlas mientras la cámara se mueve.
+        // zIndex = altura en el mapa, como el orden del dibujo (conPie): en un grupo se elige a quien se ve delante.
         const punto = aPantallaCamara({ x, y: y - 8 }, camaraVista, marco, mapa, escalaVista);
         if (punto.x < 0 || punto.y < 0 || punto.x > marco.ancho || punto.y > marco.alto) return null;
         return (
@@ -703,7 +704,7 @@ function PixelVillageComponent({ aldea, catalogo, estacion = 'primavera', ahorro
             accessibilityRole="button"
             accessibilityLabel={`Seleccionar a ${aldeano.nombre || 'aldeano'}${esSeguido(aldeano) ? ', la persona que sigues' : ''}`}
             onPress={() => { if (!huboArrastre.get()) onSeleccionarAldeano?.(aldeano); }}
-            style={[styles.tactil, { left: punto.x - anchoAldeano / 2, top: punto.y - altoAldeano / 2, width: anchoAldeano, height: altoAldeano }]}
+            style={[styles.tactil, { left: punto.x - anchoAldeano / 2, top: punto.y - altoAldeano / 2, width: anchoAldeano, height: altoAldeano, zIndex: Math.round(y) }]}
           />
         );
       }) : null}

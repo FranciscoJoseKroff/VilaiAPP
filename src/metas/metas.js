@@ -1,5 +1,5 @@
 /**
- * @typedef {"principal"|"secundaria"|"periodica"} CategoriaMeta
+ * @typedef {"principal"|"secundaria"} CategoriaMeta
  * @typedef {"activa"|"lista"|"reclamada"} EstadoMeta
  * @typedef {{
  *   tipo: "recurso"|"nivelEdificio"|"cantidadEdificio"|"aldeanos"|"investigacion"|"cadenaPan",
@@ -10,8 +10,6 @@
  * }} CondicionMeta
  * @typedef {{
  *   recursos?: Record<string, number>,
- *   aldeanos?: number,
- *   desbloqueo?: string,
  *   puntosInvestigacion?: number
  * }} RecompensaMeta
  * @typedef {{
@@ -129,7 +127,7 @@ export const catalogoMetas = [
   },
   {
     id: 'reserva-hierro-30',
-    categoria: 'periodica',
+    categoria: 'secundaria',
     titulo: 'Acero para la aldea',
     descripcion: 'Acumula 30 de hierro.',
     condicion: { tipo: 'recurso', recurso: 'hierro', objetivo: 30 },

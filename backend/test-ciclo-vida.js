@@ -148,6 +148,28 @@ const llegadasRegistradas = aldeaOfflineConNacimiento.cronica.filter((entrada) =
 assert.strictEqual(resumenNacimientoOffline.resumenOffline.aldeanosLlegados, llegadasRegistradas);
 assert(aldeaOfflineConNacimiento.estadisticas.contadores.aldeanosLlegados >= llegadasRegistradas);
 assert.ifError(new Aldea(aldeaOfflineConNacimiento).validateSync());
+// La ausencia normaliza a la gente solo al empezar cada año (es lo más caro): debe dar lo mismo que hacerlo cada segundo.
+const gente = [20, 24, 30, 3, 60, 66].map((edadAnios, indice) => ({
+  _id: `g${indice}`, nombre: `Gente ${indice}`, x: 0, y: 0, edadAnios, trabajo: 'libre', modoTrabajo: edadAnios === 3 ? 'manual' : 'automatico', rasgo: 'polivalente',
+}));
+// Ya revisada, como la deja el GET antes de calcular la ausencia.
+const partida = asegurarAldeaVida(JSON.parse(JSON.stringify({
+  ...crearAldeaPorDefecto('semilla-normalizar'), _id: 'semilla-normalizar', poblacionMaxima: 12,
+  edificios: [{ tipoId: 'granja', nivel: 3, integridad: 100, completo: true, contribucionPoblacion: 9 }], aldeanos: gente,
+})));
+partida.tasasGeneracion.comida = 5;
+const sinIdTemporal = ({ id, ...persona }) => persona;
+// 600 s: el niño en manual acaba de crecer. 30 años: también hay muertes y nacimientos.
+for (const duracion of [600, 30 * 180]) {
+  const ausente = { ...structuredClone(partida), ultimoGuardado: new Date(Date.now() - duracion * 1000) };
+  const segundoASegundo = structuredClone(partida);
+  aplicarProgresoInactivo(ausente);
+  for (let segundo = 0; segundo < duracion; segundo += 1) simularSegundo(segundoASegundo);
+  if (duracion > 600) assert(ausente.difuntos.length > 0 && ausente.aldeanos.some((persona) => persona.padres.length === 2), 'hubo muertes y nacimientos');
+  assert.deepStrictEqual(ausente.aldeanos.map(sinIdTemporal), segundoASegundo.aldeanos.map(sinIdTemporal));
+  for (const campo of ['recursos', 'difuntos', 'cronica', 'ciclo', 'legado']) assert.deepStrictEqual(ausente[campo], segundoASegundo[campo], campo);
+}
+
 // Linaje: el progreso offline conserva a los difuntos y los padres de los recién nacidos.
 assert(aldeaOffline.difuntos.length > 0, 'el offline guarda a los fallecidos');
 assert.strictEqual(aldeaOffline.difuntos.length, aldeaOffline.legado.generaciones, 'cada muerte queda en difuntos');

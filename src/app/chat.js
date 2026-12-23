@@ -100,6 +100,8 @@ function Chat() {
 
   // Conectado solo mientras la pantalla está visible; al reconectar se recupera lo que llegó entretanto.
   useFocusEffect(useCallback(() => {
+    // Sin esperar al tiempo real: si la red lo bloquea, los mensajes igual se leen.
+    cargar();
     const socket = io(API_URL.replace(/\/api\/?$/, ''), { path: '/api/socket', auth: { token } });
     socket.on('connect', () => { setConectado(true); setSeCayo(false); cargar(); });
     // Socket.IO reconecta solo; aquí solo se informa.
@@ -109,8 +111,8 @@ function Chat() {
     socket.on('connect_error', (error) => {
       if (error.message === 'No autorizado') {
         socket.disconnect();
-        // El login vive en el layout de las pestañas: el chat está apilado encima, así que se vuelve a la raíz.
-        cerrarSesion().then(() => router.replace('/'));
+        // Sin sesión, la guardia de src/app/_layout.js vuelve al ingreso.
+        cerrarSesion('Tu sesión expiró. Inicia sesión de nuevo.');
         return;
       }
       setSeCayo(true);

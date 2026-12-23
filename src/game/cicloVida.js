@@ -10,6 +10,8 @@ export const CICLO_VIDA = Object.freeze({
   esperanza: Object.freeze([62, 82]),
 });
 export const COMIDA_POR_NINO_ANUAL = 1;
+// Sin este tope, agrandar el granero exigiría cada vez más comida para nacer.
+const COMIDA_MAXIMA_PARA_NACER = 1000;
 export const PROBABILIDAD_NACIMIENTO_ANUAL = 0.25;
 export const RASGOS_NACIMIENTO = Object.freeze([
   'polivalente',
@@ -133,13 +135,20 @@ function normalizarMemoria(memoria) {
   return resultado;
 }
 
+// El oficio al que se le cuenta el año. El año cierra en invierno, cuando casi todos hacen guardia: ese turno
+// solo cuenta si es su vocación, si lo puso el jugador o si no tuvo otro oficio.
+function oficioDelAnio({ trabajo, ultimoOficio, rasgo, modoTrabajo } = {}) {
+  const deTurno = trabajo === 'guardia' && rasgo !== 'guardian' && modoTrabajo !== 'manual';
+  if (OFICIOS_EXPERIENCIA.includes(trabajo) && !deTurno) return trabajo;
+  return OFICIOS_EXPERIENCIA.includes(ultimoOficio) ? ultimoOficio : trabajo;
+}
+
 // Olvida un 30 % y aprende del año: si el almacén de su recurso terminó lleno, trabajó de más (baja);
-// si terminó escaso, hizo falta (sube). Sin capacidad conocida solo olvida. Si al cierre está libre,
-// aprende del último oficio que tuvo ese año (ultimoOficio, lo anota la IA).
+// si terminó escaso, hizo falta (sube). Sin capacidad conocida solo olvida.
 export function memoriaTrasAnio(aldeano, recursos = {}, capacidades = {}) {
   const memoria = normalizarMemoria(aldeano?.memoria);
   for (const oficio of OFICIOS_EXPERIENCIA) memoria[oficio] *= MEMORIA_OFICIO.olvido;
-  const oficio = OFICIOS_EXPERIENCIA.includes(aldeano?.trabajo) ? aldeano.trabajo : aldeano?.ultimoOficio;
+  const oficio = oficioDelAnio(aldeano);
   const recurso = RECURSO_OFICIO[oficio];
   const capacidad = Number(capacidades?.[recurso]);
   if (recurso && Number.isFinite(capacidad) && capacidad > 0) {
@@ -273,18 +282,19 @@ export function avanzarAnioVida(aldea, opciones = {}) {
         cronica.push(entrada);
       }
     }
-    // Un año más en el oficio que tenía durante el año que termina (los niños no tienen oficio).
+    // Un año más en el oficio principal del año que termina (los niños no tienen oficio).
     let experiencia = aldeano.experiencia;
-    if (etapaAnterior !== 'nino' && OFICIOS_EXPERIENCIA.includes(aldeano.trabajo)) {
-      const anios = experienciaEn(aldeano) + 1;
-      experiencia = { ...aldeano.experiencia, [aldeano.trabajo]: anios };
+    const oficio = oficioDelAnio(aldeano);
+    if (etapaAnterior !== 'nino' && OFICIOS_EXPERIENCIA.includes(oficio)) {
+      const anios = experienciaEn(aldeano, oficio) + 1;
+      experiencia = { ...aldeano.experiencia, [oficio]: anios };
       // Solo el último nivel va a la crónica: guarda 50 entradas y cada subida taparía nacimientos y muertes.
       const nivel = nivelOficio(anios);
       if (nivel === NIVELES_OFICIO.length - 1 && nivel > nivelOficio(anios - 1)) {
         cronica.push({
           anio,
           tipo: 'oficio',
-          texto: `${aldeano.nombre || 'Un aldeano'} llegó a ${NIVELES_OFICIO[nivel].nombre.toLowerCase()} como ${NOMBRES_OFICIO[aldeano.trabajo]}.`,
+          texto: `${aldeano.nombre || 'Un aldeano'} llegó a ${NIVELES_OFICIO[nivel].nombre.toLowerCase()} como ${NOMBRES_OFICIO[oficio]}.`,
         });
       }
     }
@@ -302,10 +312,12 @@ export function avanzarAnioVida(aldea, opciones = {}) {
   });
   const fallecidos = envejecidos.filter((aldeano) => aldeano.edadAnios >= aldeano.esperanza);
   const familiasEnDuelo = new Set(fallecidos.map((aldeano) => aldeano.familiaId));
+  // La pareja puede ser de otra familia. Se busca antes de quitar a quien murió.
+  const viudos = new Set(fallecidos.map((aldeano) => parejaDe(envejecidos, aldeano)?.linajeId));
   const aldeanos = envejecidos
     .filter((aldeano) => aldeano.edadAnios < aldeano.esperanza)
     .map((aldeano) => (
-      familiasEnDuelo.has(aldeano.familiaId)
+      familiasEnDuelo.has(aldeano.familiaId) || viudos.has(aldeano.linajeId)
         ? { ...aldeano, dueloAniosRestantes: 1 }
         : aldeano
     ));
@@ -357,7 +369,7 @@ export function avanzarAnioVida(aldea, opciones = {}) {
   const tocaNacer =
     resultado.aldeanos.length < maximoPoblacion
     && adultos.length >= 2
-    && Number(recursos.comida || 0) > capacidadComida * 0.5
+    && Number(recursos.comida || 0) > Math.min(capacidadComida * 0.5, COMIDA_MAXIMA_PARA_NACER)
     && aleatorio(semilla, `nacimiento:probabilidad:${anio}`) < PROBABILIDAD_NACIMIENTO_ANUAL;
   const candidatos = tocaNacer
     ? resultado.aldeanos.filter((aldeano) => puedeTenerHijos(aldeano) && opcionesDePareja(resultado.aldeanos, aldeano).length)

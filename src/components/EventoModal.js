@@ -6,6 +6,7 @@ import { CostChips } from './CostChips';
 import PixelPanel from './pixel/PixelPanel';
 import PixelButton from './pixel/PixelButton';
 import GameIcon from './GameIcon';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 export const ICONOS_EVENTO = { bestias: 'paw', helada: 'snowflake', recaudador: 'cash', incendio: 'fire' };
 export const TITULOS_EVENTO = { bestias: 'Bestias en el lindero', helada: 'Helada invernal', recaudador: 'Recaudador del camino', incendio: 'Incendio' };
@@ -16,6 +17,7 @@ const ALTO_BAJO = 480;
 
 export function EventoModal({ evento, tipo, recursos, puedeDefender, onDefender, onAceptar, visible }) {
   const costo = evento?.costoDefensa || {};
+  const reducido = useReducedMotion();
   const [entrada] = useState(() => new Animated.Value(0));
 
   const { width, height } = useWindowDimensions();
@@ -34,13 +36,14 @@ export function EventoModal({ evento, tipo, recursos, puedeDefender, onDefender,
 
   useEffect(() => {
     if (!visible) return;
-    entrada.setValue(0);
+    entrada.setValue(reducido ? 1 : 0);
+    if (reducido) return;
     Animated.spring(entrada, { toValue: 1, tension: 80, friction: 10, useNativeDriver: true }).start();
-  }, [entrada, visible]);
+  }, [entrada, visible, reducido]);
 
   if (!evento) return null;
   const consecuenciaAceptar = tipo === 'incendio'
-    ? 'Daño en aserraderos, casas y graneros.'
+    ? 'Daño en aserraderos y graneros.'
     : tipo === 'helada'
     ? 'Daño en granjas y hornos.'
     : tipo === 'bestias'
@@ -48,7 +51,7 @@ export function EventoModal({ evento, tipo, recursos, puedeDefender, onDefender,
       : `Pérdida de hasta ${evento.perdidaMadera || 15} de madera.`;
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType={reducido ? 'none' : 'fade'}>
       <View style={styles.overlay}>
         <Animated.View style={{ width: '100%', maxWidth: bajo ? 640 : 440, maxHeight: '100%', transform: [{ translateY: entrada.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: entrada }] }}>
           <PixelPanel variant="elevada" style={[styles.modal, bajo && styles.modalBajo]}>
@@ -78,7 +81,7 @@ export function EventoModal({ evento, tipo, recursos, puedeDefender, onDefender,
 
             <View style={styles.botones}>
               <PixelButton disabled={!puedeDefender} variant="primario" style={styles.boton} onPress={alTocar(onDefender)}>Defender</PixelButton>
-              <PixelButton variant="secundario" style={styles.boton} onPress={alTocar(onAceptar)}>Aceptar</PixelButton>
+              <PixelButton variant="secundario" style={styles.boton} onPress={alTocar(onAceptar)}>No defender</PixelButton>
             </View>
           </PixelPanel>
         </Animated.View>

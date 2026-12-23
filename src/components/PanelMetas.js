@@ -7,6 +7,7 @@ import { AppIcon } from './icons';
 import { useHapticsFeedback } from '../context/HapticsContext';
 import { useSonido } from '../servicios/sonidos';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { celebrarEnEscena } from '../game/sensacion';
 import { elegirMetaDestacada } from '../game/metasLogica';
 import { LineaEspera } from './BuildingCard';
@@ -15,9 +16,7 @@ import { Pregon } from './Pregon';
 
 function textoRecompensa(recompensa) {
   const partes = Object.entries(recompensa.recursos || {}).map(([recurso, cantidad]) => `+${cantidad} ${recurso}`);
-  if (recompensa.aldeanos) partes.push(`+${recompensa.aldeanos} aldeano${recompensa.aldeanos === 1 ? '' : 's'}`);
   if (recompensa.puntosInvestigacion) partes.push(`+${recompensa.puntosInvestigacion} pts. investigación`);
-  if (recompensa.desbloqueo) partes.push(`Desbloqueo: ${recompensa.desbloqueo}`);
   return partes.join(' · ');
 }
 
@@ -35,6 +34,7 @@ export function PanelMetas({
   const insets = useSafeAreaInsets();
   const haptics = useHapticsFeedback();
   const sonido = useSonido();
+  const reducido = useReducedMotion();
   useEscapeWeb(visible, onClose);
   // El panel tapa la escena: el destello dorado (pixelfx) se guarda y sale al cerrarlo, sobre la aldea.
   const celebracionPendiente = useRef(false);
@@ -72,7 +72,7 @@ export function PanelMetas({
   const progresoPrincipal = principal ? progresoMeta(principal) : null;
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible transparent animationType={reducido ? 'none' : 'slide'} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable accessibilityRole="button" accessibilityLabel="Cerrar metas" style={styles.backdrop} onPress={onClose} />
         <View style={[styles.sheet, { paddingBottom: theme.spacing[16] + insets.bottom }]}>
@@ -121,7 +121,7 @@ export function PanelMetas({
 
             {restantes.length > 0 ? (
               <>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: expandida }} style={styles.toggle} onPress={() => setExpandida((valor) => !valor)}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: expandida }} aria-expanded={expandida} style={styles.toggle} onPress={() => setExpandida((valor) => !valor)}>
                   <Text style={styles.toggleText}>Otras metas ({restantes.length})</Text>
                   <AppIcon name={expandida ? 'chevron-up' : 'chevron-down'} size={22} color={theme.colors.acento} />
                 </Pressable>

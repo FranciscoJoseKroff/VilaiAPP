@@ -40,7 +40,8 @@ export class ErrorBoundaryGlobal extends React.Component {
     registrarError('Interfaz', error?.message || 'Error inesperado en la interfaz.');
   }
 
-  reintentar = () => this.setState({ error: null });
+  // En la web se recarga: tras un despliegue, los archivos de la versión anterior ya no existen y volver a dibujar falla igual.
+  reintentar = () => (globalThis.location?.reload ? window.location.reload() : this.setState({ error: null }));
 
   render() {
     if (!this.state.error) return this.props.children;

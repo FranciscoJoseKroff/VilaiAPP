@@ -18,13 +18,13 @@ const catalogo = {
 };
 
 test('memoria compartida: aprende solo de lo que faltó para defender', () => {
-  const incendio = d.EVENTOS_NOCTURNOS.incendio; // defensa: 30 de madera
+  const incendio = d.EVENTOS_NOCTURNOS.incendio; // defensa: 28 de madera
   assert.deepEqual(recuerdoDeEvento({ madera: 10 }, 'incendio', incendio, 12), {
     recuerdos: [{ evento: 'incendio', anio: 12, oficio: 'lenador', valor: 0.08 }],
     texto: 'la aldea recordará que faltó madera',
   });
   // Alcanzaba y se eligió no pagar: fue decisión del jugador, no un error de la aldea.
-  assert.deepEqual(recuerdoDeEvento({ madera: 30 }, 'incendio', incendio, 12), { recuerdos: [], texto: null });
+  assert.deepEqual(recuerdoDeEvento({ madera: 28 }, 'incendio', incendio, 12), { recuerdos: [], texto: null });
   const bestias = recuerdoDeEvento({ madera: 0, comida: 0 }, 'bestias', d.EVENTOS_NOCTURNOS.bestias, 3);
   assert.deepEqual(bestias.recuerdos.map((r) => r.oficio), ['lenador', 'agricultor']);
   assert.equal(bestias.texto, 'la aldea recordará que faltó madera y comida');

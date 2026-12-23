@@ -5,12 +5,14 @@ test('descarga una copia de la partida y ya no ofrece importarla', async ({ page
   page.on('pageerror', (error) => erroresPagina.push(error.message));
   await page.goto('/');
   await page.getByRole('tab', { name: 'Crear cuenta nueva' }).click();
-  await page.getByLabel('Nombre', { exact: true }).fill('Copia E2E');
   await page.getByLabel('Correo electrónico').fill(`copia-${Date.now()}@vilai.test`);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('copia-partida-123');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByText('Tu aldea despierta')).toBeVisible();
   await page.getByRole('button', { name: 'Abrir ajustes' }).click();
+  // Solo se ve en modo demo: 5 toques en la versión.
+  const version = page.getByRole('button', { name: /^Versión Vilai/ });
+  for (let toque = 0; toque < 5; toque += 1) await version.click();
 
   const descarga = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Descargar partida' }).click();

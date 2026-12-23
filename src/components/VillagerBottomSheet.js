@@ -14,11 +14,12 @@ import { OficioAldeano } from './OficioAldeano';
 import { SeguirFamilia } from './SeguirFamilia';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
 import { useEscritorio } from '../hooks/useEscritorio';
+import { etapaVida } from '../game/cicloVida';
 import { cantidad } from '../game/format';
 import { globo } from '../utils/globo';
 import { PanelLateral } from './PanelLateral';
 
-const NOMBRES_PROFESION = { lenador: 'Leñador', granjero: 'Granjero', agricultor: 'Agricultor', minero: 'Minero', guardia: 'Guardia', sin_oficio: 'Sin oficio' };
+const NOMBRES_OFICIO = { lenador: 'Leñador', agricultor: 'Agricultor', minero: 'Minero', guardia: 'Guardia' };
 
 // En computador el encabezado de la escena mide 64 px (HudAldea): la ficha empieza debajo.
 const ALTO_ENCABEZADO = 64;
@@ -43,9 +44,9 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
   if (!aldeano) return null;
   const necesidades = aldeano.necesidades || {};
   const especialidad = catalogo?.rasgosAldeano?.[aldeano.rasgo]?.nombre;
-  const profesion = aldeano.profesion || aldeano.trabajo || 'sin_oficio';
   const edad = Number(aldeano.edadAnios ?? aldeano.edad ?? 18);
-  const nombreProfesion = NOMBRES_PROFESION[profesion] || profesion;
+  const nombreOficio = NOMBRES_OFICIO[aldeano.trabajo] || 'Sin oficio';
+  const elegido = aldeano.modoTrabajo === 'automatico' ? 'automatico' : aldeano.trabajo;
   const bendicionDisponible = oro >= 10;
 
   const contenido = (
@@ -58,7 +59,7 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
           </Pressable>
         </View>
         {/* Etiqueta propia: sin ella el lector leía «19 años · · Sin oficio» (el ícono y la etapa quedaban fuera). */}
-        <Text style={styles.meta} accessibilityLabel={`${cantidad(edad, 'año', 'años')}, ${datosEtapaVida(aldeano).nombre}, ${nombreProfesion}`}>{cantidad(edad, 'año', 'años')} · <EtapaVidaIcon aldeano={aldeano} mostrarNombre /> · {nombreProfesion}</Text>
+        <Text style={styles.meta} accessibilityLabel={`${cantidad(edad, 'año', 'años')}, ${datosEtapaVida(aldeano).nombre}, ${nombreOficio}`}>{cantidad(edad, 'año', 'años')} · <EtapaVidaIcon aldeano={aldeano} mostrarNombre /> · {nombreOficio}</Text>
         <SeguirFamilia aldeano={aldeano} />
         {especialidad ? <Text style={styles.especialidad}>Especialidad: {especialidad}</Text> : null}
         <CaracterAldeano aldeano={aldeano} catalogo={catalogo} />
@@ -68,8 +69,11 @@ export const VillagerBottomSheet = forwardRef(function VillagerBottomSheet({ ald
         <Barra nombre="Hambre" valor={necesidades.hambre} color={theme.colors.aviso} />
         <Barra nombre="Energía" valor={necesidades.energia} color={theme.colors.estacionVeranoCielo} />
         <Barra nombre="Ánimo" valor={necesidades.animo} color={theme.colors.exito} />
-        <Text style={styles.section}>Profesión</Text>
-        <View style={styles.jobs}>{trabajosDisponibles.map((trabajo) => <PixelButton key={trabajo.id} style={escritorio && styles.jobMitad} disabled={trabajo.id === profesion} variant={trabajo.id === profesion ? 'secundario' : 'fantasma'} onPress={() => onAsignar(trabajo.id)}>{trabajo.nombre}</PixelButton>)}</View>
+        {/* «Asignar oficio», como en la pestaña Aldeanos: «Oficio» ya titula la experiencia, más arriba. */}
+        <Text style={styles.section}>Asignar oficio</Text>
+        {etapaVida(aldeano) === 'nino'
+          ? <Text style={styles.empty}>Todavía es niño y no puede trabajar.</Text>
+          : <View style={styles.jobs}>{trabajosDisponibles.map((trabajo) => <PixelButton key={trabajo.id} style={escritorio && styles.jobMitad} selected={trabajo.id === elegido} variant={trabajo.id === elegido ? 'primario' : 'fantasma'} onPress={() => onAsignar(trabajo)}>{trabajo.nombre}</PixelButton>)}</View>}
         <PixelButton disabled={!bendicionDisponible} style={styles.bless} onPress={onBendecir}>Bendecir · 10 oro</PixelButton>
         <BiografiaAldeano aldea={aldea} aldeano={aldeano} catalogo={catalogo} />
         <FamiliaAldeano aldea={aldea} aldeano={aldeano} onVerLinaje={() => (escritorio ? onClose() : sheet.current?.close())} />
@@ -110,16 +114,10 @@ const styles = StyleSheet.create({
   barLabel: { flexDirection: 'row', justifyContent: 'space-between' },
   barName: { color: theme.colors.textoSecundario },
   barValue: { color: theme.colors.textoPrimario },
-  track: { height: 8, marginTop: 4, overflow: 'hidden', borderRadius: 4, backgroundColor: theme.colors.borde },
-  fill: { height: '100%', borderRadius: 4 },
   section: { color: theme.colors.acento, fontWeight: theme.typography.weights.bold, marginTop: theme.spacing[24], marginBottom: 8 },
   jobs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   jobMitad: { width: '48%' },
-  jobActive: { borderColor: theme.colors.acento, backgroundColor: theme.colors.superficieAlta },
-  jobText: { color: theme.colors.textoPrimario },
   bless: { marginTop: theme.spacing[16] },
-  disabled: { opacity: 0.45 },
-  blessText: { color: theme.colors.superficie, fontWeight: theme.typography.weights.bold },
   history: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
   historyDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.colors.acento },
   historyText: { color: theme.colors.textoSecundario },

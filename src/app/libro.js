@@ -74,7 +74,7 @@ export default function LibroScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <Pressable accessibilityRole="button" accessibilityLabel="Volver a la aldea" style={styles.volver} onPress={() => volver()}>
           <AppIcon name="arrow-left" size={20} color={theme.colors.acento} />
-          <Text style={styles.volverTexto}>Aldea</Text>
+          <Text style={styles.volverTexto}>Volver</Text>
         </Pressable>
         <View style={styles.encabezado}>
           <Text accessibilityRole="header" style={[styles.titulo, styles.flex]}>Libro de la aldea</Text>

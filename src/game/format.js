@@ -1,5 +1,5 @@
 import { efectosActivos } from './investigacion.js';
-import { bonoExperiencia } from './cicloVida.js';
+import { bonoExperiencia, multiplicadorProduccion } from './cicloVida.js';
 import { esFactorDecisivo } from './cerebro.js';
 
 const NOMBRES_RECURSOS = {
@@ -122,7 +122,7 @@ export function describirEdificio(info) {
   if (info.efectoCapacidad) {
     return `Almacenamiento +${Object.entries(info.efectoCapacidad)
       .map(([recurso, cantidad]) => `${cantidad} ${nombres[recurso] || recurso}`)
-      .join(' · ')} por nivel`;
+      .join(' · ')} por nivel${info.factorCapacidad > 1 ? ', y más en cada mejora' : ''}`;
   }
   if (info.receta) {
     return `${nombres[info.receta.entrada]} → ${nombres[info.receta.salida]} · ${numeroBonito(info.receta.tasa)}/s por nivel`;
@@ -140,15 +140,15 @@ export function aportePorOficio(aldeano, aldea, catalogo, capacidades) {
   if (trabajo === 'guardia') return 'Reduce el daño de los eventos del invierno';
   const rasgo = catalogo.rasgosAldeano?.[aldeano.rasgo] || catalogo.rasgosAldeano?.polivalente;
   const bonoRasgo = rasgo && (!rasgo.trabajo || rasgo.trabajo === trabajo) ? rasgo.bono : 0;
-  // Mismo cálculo que simulation.js: especialidad × experiencia en el oficio.
-  const bono = (1 + bonoRasgo) * (1 + bonoExperiencia(aldeano, trabajo)) - 1;
+  // Mismo cálculo que simulation.js: especialidad × experiencia en el oficio × edad y luto.
+  const factor = (1 + bonoRasgo) * (1 + bonoExperiencia(aldeano, trabajo)) * multiplicadorProduccion(aldeano);
   const produccion = catalogo.produccionTrabajador ?? 0.2;
 
   if (trabajo === 'lenador') {
-    return `+${numeroBonito(produccion * (1 + bono))} madera/s`;
+    return `+${numeroBonito(produccion * factor)} madera/s`;
   }
   if (trabajo === 'agricultor') {
-    return `+${numeroBonito(produccion * (1 + bono))} comida/s`;
+    return `+${numeroBonito(produccion * factor)} comida/s`;
   }
   if (trabajo === 'minero') {
     const mina = aldea.edificios.find((edificio) => edificio.tipoId === 'mina');
@@ -157,14 +157,9 @@ export function aportePorOficio(aldeano, aldea, catalogo, capacidades) {
     if ((aldea.recursos.hierro || 0) >= capacidades.hierro) return 'Almacén de hierro lleno';
     const receta = catalogo.tiposEdificio.mina.produccionPorMinero;
     const metalurgia = efectosActivos(aldea, catalogo.arbol || []).multiplicadorRecurso.hierro || 1;
-    return `+${numeroBonito(receta.produccion * mina.nivel * (1 + bono) * metalurgia)} hierro/s`;
+    return `+${numeroBonito(receta.produccion * mina.nivel * factor * metalurgia)} hierro/s`;
   }
   return 'Sin producción directa';
-}
-
-export function textoTasa(tasa, estaLleno) {
-  if (estaLleno && tasa === 0) return 'Almacén lleno';
-  return `${tasa > 0 ? '+' : ''}${tasa.toFixed(1).replace('.', ',')}/s`;
 }
 
 export function razonPrincipal(decision, catalogo = {}, recuerdos = []) {

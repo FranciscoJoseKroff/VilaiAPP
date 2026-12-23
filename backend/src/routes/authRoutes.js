@@ -27,7 +27,18 @@ const limiteFallidosPorCuenta = rateLimit({
 });
 
 router.use(limiteFallidosPorIp, limiteFallidosPorCuenta);
-router.post('/registro', registrar);
+// Cuentas nuevas por red. Holgado porque una sala comparte IP; solo cuentan las creadas.
+const limiteAltasPorIp = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 100,
+  skipFailedRequests: true,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, res) => res.status(429).json({
+    error: 'Se crearon muchas cuentas desde esta red. Espera una hora e inténtalo nuevamente.',
+  }),
+});
+router.post('/registro', limiteAltasPorIp, registrar);
 router.post('/login', iniciarSesion);
 router.post('/google', iniciarSesionGoogle);
 router.get('/perfil', requiereAutenticacion, obtenerPerfil);

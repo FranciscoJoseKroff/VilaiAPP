@@ -1,8 +1,8 @@
 # Vilai: instrucciones para Copilot
 
-Vilai es un juego incremental de construcción de aldea para móviles (Expo, React Native,
-JavaScript). La aldea crece de forma semi-autónoma y debe sentirse simple pero adictiva.
-El backend (Node/Express/MongoDB) está en otro proyecto y no se toca desde aquí.
+Vilai es un juego idle web de construcción de aldea, para computador y para el navegador del
+celular (Expo, React Native Web, JavaScript). La aldea crece de forma semi-autónoma y debe sentirse simple pero adictiva.
+El backend (Node/Express/MongoDB) está en la carpeta backend/ de este mismo repositorio.
 
 ## Reglas
 - La lógica de juego no se toca, salvo la lógica de tiempo (ciclo, años, estaciones, edades)
@@ -18,7 +18,7 @@ El backend (Node/Express/MongoDB) está en otro proyecto y no se toca desde aqu�
 - Usa los tokens de theme.js; no agregues colores hex sueltos.
 - Textos de UI en español, archivos en UTF-8.
 - Mantén la identidad visual: fondo verde bosque (#0d1f1a), acento dorado (#e7b85c),
-  escena pixel art hecha con Views.
+  escena pixel art dibujada con Skia (PixelVillage.js).
 - Al terminar, indica cómo probar (`npx expo start --web` y en el teléfono) y qué debería verse. 
 - Los efectos de investigación (tecnologías y doctrinas) solo se calculan en investigacion.js
   (idéntico en front y back). Prohibido escribir bonos de tecnologías directamente en la

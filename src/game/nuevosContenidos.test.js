@@ -56,7 +56,7 @@ test('taberna aumenta la producción simulada', () => {
   assert.equal(recursos.madera, 11.1);
 });
 
-test('incendio solo selecciona aserraderos, casas y graneros para daño', () => {
+test('incendio solo selecciona aserraderos y graneros para daño', () => {
   const edificios = [
     { tipoId: 'aserradero', integridad: 100 },
     { tipoId: 'casa', integridad: 100 },
@@ -66,7 +66,7 @@ test('incendio solo selecciona aserraderos, casas y graneros para daño', () => 
     { tipoId: 'biblioteca', integridad: 100 },
   ];
   const afectados = seleccionarEdificiosAfectados(edificios, 'incendio', EVENTOS_NOCTURNOS.incendio);
-  assert.deepEqual(afectados.map(({ tipoId }) => tipoId), ['aserradero', 'casa', 'granero']);
+  assert.deepEqual(afectados.map(({ tipoId }) => tipoId), ['aserradero', 'granero']);
   afectados.forEach((edificio) => { edificio.integridad -= 28; });
   assert.deepEqual(edificios.slice(3).map(({ integridad }) => integridad), [100, 100, 100]);
 });
@@ -76,5 +76,7 @@ test('un evento solo daña los edificios que anuncia (sin objetivos, no daña na
   // Helada: «Daño en granjas y hornos». Antes, sin granjas, dañaba la casa.
   assert.deepEqual(seleccionarEdificiosAfectados(soloCasa, 'helada', {}), []);
   assert.deepEqual(seleccionarEdificiosAfectados([...soloCasa, { tipoId: 'granja', integridad: 100 }], 'helada', {}).map((e) => e.tipoId), ['granja']);
-  assert.deepEqual(seleccionarEdificiosAfectados(soloCasa, 'bestias', {}).map((e) => e.tipoId), ['casa']);
+  // La casa no es objetivo de ningún evento: su integridad no cambia nada y repararla era madera perdida.
+  for (const [tipo, evento] of Object.entries(EVENTOS_NOCTURNOS)) assert.deepEqual(seleccionarEdificiosAfectados(soloCasa, tipo, evento), [], tipo);
+  assert.deepEqual(seleccionarEdificiosAfectados([...soloCasa, { tipoId: 'mina' }], 'bestias', {}).map((e) => e.tipoId), ['mina']);
 });

@@ -1,5 +1,6 @@
 // Qué cambia al construir o mejorar un edificio: «Madera: +0,4 → +0,8 por segundo».
 // Es lógica pura, sin interfaz, para poder probarla con node --test.
+import { capacidadDeNivel } from './cerebro.js';
 import { describirEdificio } from './format.js';
 
 const NOMBRES = { madera: 'Madera', comida: 'Comida', oro: 'Oro', trigo: 'Trigo', harina: 'Harina', pan: 'Pan', hierro: 'Hierro' };
@@ -22,9 +23,10 @@ function frase(info, edificio, aldea, capacidades, paso) {
   if (info.efectoCapacidad) {
     const [principal, ...otros] = Object.entries(info.efectoCapacidad);
     const eficiencia = (edificio?.integridad ?? 100) / 100; // un almacén dañado guarda menos
-    const espacio = paso((n) => entero((capacidades[principal[0]] || 0) + principal[1] * (n - nivel) * eficiencia));
-    // En la lista van juntos los recursos que suman lo mismo; hoy todos suman 500.
-    return `Espacio de ${principal[0]}: ${espacio} (y +${entero(principal[1] * eficiencia)} de ${enLista(otros.map(([recurso]) => recurso))})`;
+    const suma = (n) => (capacidadDeNivel(info, principal[1], n) - capacidadDeNivel(info, principal[1], nivel)) * eficiencia;
+    const espacio = paso((n) => entero((capacidades[principal[0]] || 0) + suma(n)));
+    // En la lista van juntos los recursos que suman lo mismo; hoy todos suman igual que el principal.
+    return `Espacio de ${principal[0]}: ${espacio} (y +${entero(suma(nivel + 1))} de ${enLista(otros.map(([recurso]) => recurso))})`;
   }
   if (info.efectoPoblacion) {
     const sinCasa = Number(aldea?.poblacionMaxima || 0) - (edificio?.contribucionPoblacion ?? info.efectoPoblacion * nivel);

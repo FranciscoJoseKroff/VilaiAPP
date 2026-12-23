@@ -68,7 +68,7 @@ export default function LogrosScreen() {
           onPress={() => volver()}
         >
           <AppIcon name="arrow-left" size={20} color={theme.colors.acento} />
-          <Text style={styles.backText}>Aldea</Text>
+          <Text style={styles.backText}>Volver</Text>
         </Pressable>
         <View style={styles.heading}>
           <View style={styles.headingCopy}>

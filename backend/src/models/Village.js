@@ -29,6 +29,15 @@ const factoresDecisionSchema = new mongoose.Schema({
   pregon: { type: Number, default: 0 },
 }, { _id: false });
 
+// Topes holgados para una partida real: solo frenan un guardado inflado a mano.
+const MAX_NOMBRE = 60;
+const MAX_PERSONAS = 300;
+const listaAcotada = (esquema) => ({
+  type: [esquema],
+  default: [],
+  validate: { validator: (lista) => lista.length <= MAX_PERSONAS, message: `La lista no puede superar ${MAX_PERSONAS} personas.` },
+});
+
 // Años trabajados en cada oficio (ver nivelOficio en utils/cicloVida.js).
 const aniosOficio = { type: Number, default: 0, min: 0, validate: Number.isInteger };
 const experienciaSchema = new mongoose.Schema({
@@ -113,7 +122,7 @@ const paginaLibroSchema = new mongoose.Schema({
 // Aldeano que ya murió: se guarda aparte porque la crónica se recorta a 50 entradas.
 const difuntoSchema = new mongoose.Schema({
   linajeId: { type: String, required: true },
-  nombre: { type: String, required: true },
+  nombre: { type: String, required: true, maxlength: MAX_NOMBRE },
   rasgo: { type: String },
   // Carácter al morir (ver caracter.js); vacío en los difuntos anteriores a la fase A1.
   rasgos: { type: [String], default: [] },
@@ -133,7 +142,7 @@ const ubicacionSchema = new mongoose.Schema({
 }, { _id: false });
 
 const aldeanoSchema = new mongoose.Schema({
-  nombre: { type: String, required: true },
+  nombre: { type: String, required: true, maxlength: MAX_NOMBRE },
   x: { type: Number, required: true },
   y: { type: Number, required: true },
   edad: { type: Number, min: 0 },
@@ -176,7 +185,7 @@ const aldeanoSchema = new mongoose.Schema({
     ],
     default: 'buscando_arbol',
   },
-  pensamientoActual: { type: String, default: '' },
+  pensamientoActual: { type: String, default: '', maxlength: 300 },
   decision: { type: decisionSchema, default: undefined },
   objetivoEdificioId: { type: mongoose.Schema.Types.ObjectId, default: null },
 });
@@ -243,8 +252,8 @@ const aldeaSchema = new mongoose.Schema(
     },
     poblacionMaxima: { type: Number, default: 1 },
     umbralPoblacion: { type: Number, default: 30 },
-    aldeanos: [aldeanoSchema],
-    difuntos: { type: [difuntoSchema], default: [] },
+    aldeanos: listaAcotada(aldeanoSchema),
+    difuntos: listaAcotada(difuntoSchema),
     edificios: [edificioSchema],
     investigaciones: {
       herramientas: { type: Boolean, default: false },

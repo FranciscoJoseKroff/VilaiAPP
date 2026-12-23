@@ -37,6 +37,12 @@ export function objetivosDeRecursos(capacidades, fracciones = OBJETIVOS_IA_BASE,
   }));
 }
 
+// Lo que cabe gracias a un almacén de ese nivel. Cada nivel rinde un poco más que el anterior: si no, los
+// precios (×1,15 por nivel) terminaban superando lo que cabe. Sin factor en el catálogo (servidor anterior), 1.
+export function capacidadDeNivel(info, porNivel, nivel) {
+  return Math.round(porNivel * nivel * (info.factorCapacidad ?? 1) ** (nivel - 1));
+}
+
 function calcularCapacidades(aldea, catalogo) {
   const capacidades = { ...CAPACIDADES_BASE, ...(catalogo.capacidadesBase || {}) };
   const efectos = efectosActivos(aldea, catalogo.arbol || []);
@@ -46,11 +52,11 @@ function calcularCapacidades(aldea, catalogo) {
     capacidades[recurso] = (capacidades[recurso] + plana) * (1 + porcentaje);
   }
   for (const edificio of aldea.edificios || []) {
-    const efectos = catalogo.tiposEdificio?.[edificio.tipoId]?.efectoCapacidad || {};
+    const info = catalogo.tiposEdificio?.[edificio.tipoId] || {};
     const eficiencia = Math.max(0, Math.min(1, (edificio.integridad ?? 100) / 100));
-    for (const [recurso, capacidadPorNivel] of Object.entries(efectos)) {
+    for (const [recurso, capacidadPorNivel] of Object.entries(info.efectoCapacidad || {})) {
       capacidades[recurso] = (capacidades[recurso] || 0)
-        + capacidadPorNivel * (edificio.nivel || 1) * eficiencia;
+        + capacidadDeNivel(info, capacidadPorNivel, edificio.nivel || 1) * eficiencia;
     }
   }
   return capacidades;
@@ -99,6 +105,9 @@ export function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
   const clamp = (valor) => Math.max(0, Math.min(1, valor));
   const RECURSO_DE = { lenador: 'madera', agricultor: 'comida', minero: 'hierro' };
   const hayEspacio = (trabajo) => RECURSO_DE[trabajo] != null && (recursos[RECURSO_DE[trabajo]] || 0) < capacidades[RECURSO_DE[trabajo]];
+  // Con hierro de sobra, ser buen minero no basta para bajar: gastaban todo el pan y nada se construía.
+  // El pregón y el recuerdo sí cuentan mientras quepa: son peticiones, no costumbre.
+  const sirveSuOficio = (trabajo, necesidad) => necesidad > 0 || (trabajo !== 'minero' && hayEspacio(trabajo));
   const crearOpcion = (trabajo, estado, pensamiento, necesidad, saturacionK) => {
     const denominador = 1 + conteos[trabajo] * saturacionK;
     const contextoEdad = pesosEdad[trabajo] || 0;
@@ -114,17 +123,17 @@ export function evaluarOpciones(aldea, aldeano, indice = 0, catalogo = {}) {
       // La investigación (iaBonoRasgo) suma al peso de la especialidad; se calcula solo en investigacion.js.
       // Cuenta si hace falta el recurso o si aún cabe en el almacén: antes un hortelano cultivaba con el granero lleno.
       // (Solo con necesidad > 0 la aldea se estancaba: producción −26 %, población 6,2 → 4,4 en simular-poblacion.)
-      rasgo: trabajoPreferido === trabajo && (necesidad > 0 || hayEspacio(trabajo)) ? 0.28 + efectos.iaBonoRasgo : 0,
+      rasgo: trabajoPreferido === trabajo && sirveSuOficio(trabajo, necesidad) ? 0.28 + efectos.iaBonoRasgo : 0,
       inercia: aldeano.trabajo === trabajo && aldeano.trabajo !== 'libre' ? 0.10 * multInercia : 0,
       variedad: (aleatorio(semillaVariedad, trabajo) - 0.5) * 0.1 * multVariedad,
       contexto: contextoEdad + contextoEstacion,
       caracter: bonoCaracter,
       // Años en el oficio: 0,03 por nivel (máximo 0,12, menos que la especialidad). Inclina a seguir en lo
       // que domina sin congelarlo, y solo si el trabajo sirve (misma condición que la especialidad).
-      experiencia: necesidad > 0 || hayEspacio(trabajo) ? 0.03 * nivelOficio(experienciaEn(aldeano, trabajo)) : 0,
+      experiencia: sirveSuOficio(trabajo, necesidad) ? 0.03 * nivelOficio(experienciaEn(aldeano, trabajo)) : 0,
       // Lo que aprendió en años anteriores (memoriaTrasAnio en cicloVida.js); puede ser negativo.
       memoria: Number(aldeano.memoria?.[trabajo]) || 0,
-      // Lo que la aldea recuerda de un desastre (recuerdoEn en cicloVida.js); solo si el oficio sirve, como la especialidad.
+      // Lo que la aldea recuerda de un desastre (recuerdoEn en cicloVida.js); solo si falta el recurso o aún cabe.
       recuerdo: necesidad > 0 || hayEspacio(trabajo) ? recuerdoEn(aldea.recuerdos, trabajo) : 0,
       // El oficio que pide el jugador (aldea.pregon). Pesa menos que la especialidad y el carácter decide cuánto
       // caso hace cada uno (multPregon): es una petición, no una orden. Sin pan los mineros no producen: no se piden.

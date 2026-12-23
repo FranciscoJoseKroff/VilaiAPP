@@ -195,7 +195,7 @@ async function main() {
   assert.equal(catalogo.tiposEdificio.biblioteca.efectoVelocidadInvestigacion, 0.05);
   assert.equal(catalogo.tiposEdificio.torreVigilancia.avisoEventoSegundos, 10);
   assert.equal(catalogo.eventosNocturnos.incendio.dano, 28);
-  assert.deepStrictEqual(catalogo.eventosNocturnos.incendio.edificiosObjetivo, ['aserradero', 'casa', 'granero']);
+  assert.deepStrictEqual(catalogo.eventosNocturnos.incendio.edificiosObjetivo, ['aserradero', 'granero']);
   console.log('OK: /api/catalogo devuelve tipos de edificio, balance de reliquias y configuración IA aditivos');
 
   // 8. Costo de mejora

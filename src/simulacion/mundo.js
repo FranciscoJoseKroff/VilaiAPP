@@ -1,8 +1,7 @@
 import { ESTADOS_ALDEANO, TRABAJOS_ALDEANO } from './aldeanoEnums.js';
 import { asegurarAldeaVida } from '../game/cicloVida.js';
+import { aleatorio, semillaDe } from '../game/tiempo.js';
 import { MAPA, posicionEnLote } from './trazado.js';
-
-export const PROFESIONES = ['lenador', 'granjero', 'minero', 'sin_oficio'];
 
 // Tamaño del mapa de la escena (coordenadas con y hacia arriba). PaisajeAldea lo reexporta.
 export { MAPA };
@@ -38,6 +37,12 @@ export function normalizarNecesidades(necesidades = {}) {
   };
 }
 
+// Dónde aparece cada quien al abrir la escena: repartidos por el centro del mapa y siempre en el mismo punto.
+function posicionInicial(id) {
+  const semilla = semillaDe(id);
+  return { x: 140 + Math.round(aleatorio(semilla, 'inicio-x') * 480), y: 60 + Math.round(aleatorio(semilla, 'inicio-y') * 240) };
+}
+
 export function crearAldeanoVida(aldeano, indice = 0, contextoAldea = {}) {
   const persona = asegurarAldeaVida({ ...contextoAldea, aldeanos: [aldeano] }).aldeanos[0];
   const necesidad = `aldeano-${String(persona._id || persona.id || persona.nombre || indice)}`;
@@ -48,15 +53,16 @@ export function crearAldeanoVida(aldeano, indice = 0, contextoAldea = {}) {
   const profesion = profesionDeTrabajo(trabajo);
   // El carácter ya viene completo de asegurarAldeaVida (antes aquí se copiaba la especialidad por error).
   const rasgos = persona.rasgos;
+  const id = String(persona._id || persona.id || necesidad);
 
   return {
     ...persona,
-    id: String(persona._id || persona.id || necesidad),
+    id,
     nombre: persona.nombre || `Aldeano ${indice + 1}`,
     edad: persona.edadAnios,
     edadAnios: persona.edadAnios,
     esperanza: persona.esperanza,
-    posicion: persona.posicion || { x: 240 + (indice % 5) * 18, y: 300 },
+    posicion: persona.posicion || posicionInicial(id),
     destino: null,
     estadoVida: persona.estadoVida || 'vagar',
     estado: ESTADOS_ALDEANO.includes(persona.estado) ? persona.estado : 'buscando_arbol',
@@ -67,22 +73,6 @@ export function crearAldeanoVida(aldeano, indice = 0, contextoAldea = {}) {
     carga: Number(persona.carga || 0),
     emote: null,
     historial: Array.isArray(persona.historial) ? persona.historial.slice(0, 5) : [],
-  };
-}
-
-export function resumirAldeano(aldeano) {
-  return {
-    id: aldeano.id,
-    nombre: aldeano.nombre,
-    edad: aldeano.edad,
-    edadAnios: aldeano.edadAnios,
-    esperanza: aldeano.esperanza,
-    rasgos: (aldeano.rasgos || []).slice(0, 2),
-    profesion: aldeano.profesion,
-    necesidades: { ...normalizarNecesidades(aldeano.necesidades) },
-    trabajo: TRABAJOS_ALDEANO.includes(aldeano.trabajo) ? aldeano.trabajo : 'libre',
-    estado: ESTADOS_ALDEANO.includes(aldeano.estado) ? aldeano.estado : 'buscando_arbol',
-    modoTrabajo: aldeano.modoTrabajo,
   };
 }
 

@@ -73,9 +73,13 @@ function aplicarProgresoInactivo(aldea) {
 
   if (segundosAplicados > 0) {
     let restante = segundosAplicados;
+    // Normalizar a la gente cada segundo era casi la mitad del cálculo, y solo cambia al empezar un año.
+    let anioNormalizado = null;
     while (restante > 0) {
       const duracion = Math.min(1, restante);
-      simularSegundo(estado, duracion);
+      const anio = estado.ciclo.dia;
+      simularSegundo(estado, duracion, undefined, anio !== anioNormalizado);
+      anioNormalizado = anio;
       restante -= duracion;
     }
   }

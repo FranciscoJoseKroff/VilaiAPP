@@ -77,6 +77,7 @@ function PildoraRecurso({ recurso, activa, onPress }) {
       accessibilityRole="button"
       accessibilityLabel={`${nombre}: ${Math.floor(cantidad)}${capacidad > 0 ? ` de ${Math.floor(capacidad)}` : ''}${lleno ? ', lleno' : ''}. Toca para ver el detalle`}
       accessibilityState={{ expanded: activa }}
+      aria-expanded={activa}
       onPress={onPress}
       style={({ pressed, hovered }) => [styles.pildora, lleno && styles.pildoraLlena, (activa || hovered) && styles.pildoraActiva, pressed && styles.presionado]}
     >

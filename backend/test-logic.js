@@ -192,7 +192,7 @@ async function correrTests() {
       const eficiencia = Math.max(0, Math.min(1, (edificio.integridad ?? 100) / 100));
       for (const [recurso, porNivel] of Object.entries(efectosEdificio)) {
         capacidadesLegadas[recurso] = (capacidadesLegadas[recurso] || 0)
-          + porNivel * (edificio.nivel || 1) * eficiencia;
+          + Math.round(porNivel * (edificio.nivel || 1) * 1.08 ** ((edificio.nivel || 1) - 1)) * eficiencia;
       }
     }
     const capacidadesActuales = calcularCapacidades(estadoGolden);
@@ -215,8 +215,11 @@ async function correrTests() {
   const capacidadesAmpliadas = calcularCapacidades({
     edificios: [{ tipoId: 'granero', nivel: 2 }, { tipoId: 'almacen', nivel: 3 }],
   });
-  assert.strictEqual(capacidadesAmpliadas.comida, 1250);
-  assert.strictEqual(capacidadesAmpliadas.madera, 1750);
+  assert.strictEqual(capacidadesAmpliadas.comida, 250 + 1080); // 500 × 2 × 1,08
+  assert.strictEqual(capacidadesAmpliadas.madera, 250 + 1750); // 500 × 3 × 1,08², redondeado
+  for (let nivel = 1; nivel <= 120; nivel += 1) {
+    assert(calcularCapacidades({ edificios: [{ tipoId: 'almacen', nivel }] }).madera >= 250 + 500 * nivel, `nivel ${nivel}: nunca cabe menos que antes`);
+  }
   console.log('OK: granero y almacén amplían su capacidad sin nivel máximo');
 
   const estadoProduccion = {
@@ -305,7 +308,7 @@ async function correrTests() {
     edificios: [],
   };
   simularSegundo(estadoRasgo);
-  assert.strictEqual(estadoRasgo.recursos.madera, 0.3);
+  assert.strictEqual(estadoRasgo.recursos.madera, 0.25); // 0,2 × 1,25: sin redondear a décimas
   console.log('OK: el rasgo de aldeano mejora el oficio correspondiente');
 
   const agenteInicial = {
@@ -452,8 +455,8 @@ async function correrTests() {
     legado: { reliquias: 0, coloniasFundadas: 0 },
   };
   const ganancias = aplicarProgresoInactivo(aldeaFalsa);
-  assert(Math.abs(ganancias.madera - 1957.9) < 30, 'la ganancia offline de madera se mantiene cercana al balance esperado');
-  assert(Math.abs(aldeaFalsa.recursos.madera - (10 + 1957.9)) < 30);
+  assert(Math.abs(ganancias.madera - 1906.4) < 30, 'la ganancia offline de madera se mantiene cercana al balance esperado');
+  assert(Math.abs(aldeaFalsa.recursos.madera - (10 + 1906.4)) < 30);
   assert.strictEqual(aldeaFalsa.ciclo.dia, 21);
   assert(['bestias', 'helada', 'recaudador', 'incendio'].includes(aldeaFalsa.eventoNocturno.tipo));
   assert(aldeaFalsa.ultimoGuardado > haceUnaHora, 'ultimoGuardado debe actualizarse');
@@ -478,8 +481,8 @@ async function correrTests() {
   const gananciasOficios = aplicarProgresoInactivo(aldeaConOficios);
   // 1 h offline son 20 años: el leñador y el agricultor suben de nivel de oficio y rinden más
   // (antes de la experiencia por oficio eran 2089,8 de madera y 2660 de comida).
-  assert(Math.abs(gananciasOficios.madera - 2240) < 50, 'la madera offline con oficios se mantiene en el rango esperado');
-  assert(Math.abs(gananciasOficios.comida - 2750) < 10, 'la comida offline con oficios incluye el bono de reliquias');
+  assert(Math.abs(gananciasOficios.madera - 2151.4) < 50, 'la madera offline con oficios se mantiene en el rango esperado');
+  assert(Math.abs(gananciasOficios.comida - 2768.7) < 10, 'la comida offline con oficios incluye el bono de reliquias');
   assert(aldeaConOficios.aldeanos.some((aldeano) => aldeano.experiencia?.lenador > 0), 'la experiencia ganada offline se guarda');
   console.log('OK: los oficios producen recursos durante el progreso offline');
 
@@ -614,9 +617,17 @@ async function correrTests() {
   let siguienteLlamado = false;
   const reqAuth = { headers: { authorization: `Bearer ${tokenValido}` } };
   const resAuth = crearResFalso();
-  requiereAutenticacion(reqAuth, resAuth, () => { siguienteLlamado = true; });
+  const buscarUsuario = Usuario.findById;
+  Usuario.findById = () => ({ select: () => ({ lean: async () => ({}) }) });
+  await requiereAutenticacion(reqAuth, resAuth, () => { siguienteLlamado = true; });
   assert.strictEqual(siguienteLlamado, true);
   assert.strictEqual(reqAuth.usuarioId, 'usuario123');
+  // Un fallo de la base no debe parecer una sesión vencida: la app cerraría la sesión.
+  Usuario.findById = () => { throw new Error('sin conexión'); };
+  const resSinBase = crearResFalso();
+  await requiereAutenticacion(reqAuth, resSinBase, () => { throw new Error('no debería llamar next()'); });
+  assert.strictEqual(resSinBase.statusCode, 503);
+  Usuario.findById = buscarUsuario;
   console.log('OK: middleware acepta token válido');
 
   const resSinToken = crearResFalso();

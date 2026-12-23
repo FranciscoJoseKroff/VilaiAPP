@@ -34,6 +34,7 @@ export function BarraVolumen({ valor, onCambiar, deshabilitada = false }) {
         accessibilityLabel="Volumen"
         accessibilityValue={{ min: 0, max: 100, now: valor, text: `${valor} %` }}
         accessibilityState={{ disabled: deshabilitada }}
+        aria-disabled={deshabilitada}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(evento) => cambiar(evento.nativeEvent.actionName === 'increment' ? PASO : -PASO)}
       >

@@ -3,13 +3,6 @@ import test from 'node:test';
 import { biografiaDe } from './biografia.js';
 import { relatoDeEntrada, retratoDe } from './relatos.js';
 
-const catalogo = {
-  rasgosAldeano: {
-    polivalente: { nombre: 'Polivalente', trabajo: null, bono: 0.1 },
-    maderero: { nombre: 'Maderero', trabajo: 'lenador', bono: 0.25 },
-  },
-};
-
 const aldea = {
   ciclo: { dia: 60 },
   aldeanos: [
@@ -28,43 +21,41 @@ const aldea = {
   ],
 };
 
-test('un nacido en la aldea: padres, etapas propias, especialidad, carácter heredado, oficio por decisión, hijos y duelo', () => {
-  const biografia = biografiaDe(aldea, aldea.aldeanos[1], catalogo);
+test('un nacido en la aldea: origen, etapas propias, carácter heredado y duelo, sin repetir lo que ya dice la ficha', () => {
+  const biografia = biografiaDe(aldea, aldea.aldeanos[1]);
   // La última frase es el retrato con gramática (src/game/relatos.js): varía por aldeano y aldea.
   assert.match(biografia.at(-1), /^(Dicen|Cuentan en \S+|En la taberna se comenta|Los vecinos aseguran) que .+\.$/);
   assert.deepEqual(biografia.slice(0, -1), [
-    'Nació en la aldea el año 30. Sus padres son Ana y Tomás ✝.',
-    'Hoy tiene 30 años y es adulto.',
+    'Nació en la aldea el año 30.',
     'El año 36 pasó de niño a adulto.',
-    'Su especialidad es maderero: rinde un 25 % más como leñador.',
-    'Es valiente y glotón.',
     'Heredó lo valiente de Ana y Tomás.',
-    'Trabaja como leñador por decisión propia. Piensa: «Falta madera.»',
-    'Tiene 1 hijo: Luz.',
     'Está de luto por un familiar.',
   ]);
 });
 
-test('llegada por crónica, oficio asignado y forastero', () => {
-  const ana = biografiaDe(aldea, aldea.aldeanos[0], catalogo);
+test('«y» pasa a «e» antes del sonido i, salvo en diptongo', () => {
+  const heredero = (segundo) => biografiaDe({
+    ...aldea, difuntos: [], aldeanos: [aldea.aldeanos[0], { linajeId: 'otro', nombre: segundo, edadAnios: 40, padres: [], rasgos: ['valiente'] }],
+  }, { ...aldea.aldeanos[1], padres: ['ana', 'otro'] });
+  assert(heredero('Inés').includes('Heredó lo valiente de Ana e Inés.'));
+  assert(heredero('Hilda').includes('Heredó lo valiente de Ana e Hilda.'));
+  assert(heredero('Hierro').includes('Heredó lo valiente de Ana y Hierro.'));
+});
+
+test('llegada por crónica y forastero', () => {
+  const ana = biografiaDe(aldea, aldea.aldeanos[0]);
   assert.equal(ana[0], 'Llegó a la aldea el año 20.');
   // La misma entrada no vale para alguien nacido después (sería un homónimo anterior).
-  assert.equal(biografiaDe(aldea, { ...aldea.aldeanos[0], edadAnios: 30 }, catalogo)[0], 'Vive en la aldea desde sus primeros días.');
-  assert(ana.includes('Trabaja como agricultor porque tú se lo asignaste.'));
-  assert(ana.includes('Tiene 1 hijo: Mateo.'));
-  const pedro = biografiaDe(aldea, aldea.aldeanos[3], catalogo);
+  assert.equal(biografiaDe(aldea, { ...aldea.aldeanos[0], edadAnios: 30 })[0], 'Vive en la aldea desde sus primeros días.');
+  const pedro = biografiaDe(aldea, aldea.aldeanos[3]);
   assert.equal(pedro[0], 'Llegó a la aldea como forastero el año 41.');
-  assert(pedro.includes('Por ahora no tiene oficio.'));
-  assert(pedro.includes('Aún no tiene hijos.'));
   // Un fundador tiene carácter pero no herencia.
-  assert(ana.includes('Es valiente y trabajador.'));
   assert(!ana.some((frase) => frase.startsWith('Heredó')));
 });
 
-test('un niño no trabaja y la biografía es determinista', () => {
-  const luz = biografiaDe(aldea, aldea.aldeanos[2], catalogo);
-  assert(luz.includes('Aún es niño y no trabaja.'));
-  assert.deepEqual(luz, biografiaDe(aldea, aldea.aldeanos[2], catalogo));
+test('la biografía es determinista', () => {
+  const luz = biografiaDe(aldea, aldea.aldeanos[2]);
+  assert.deepEqual(luz, biografiaDe(aldea, aldea.aldeanos[2]));
   assert.deepEqual(biografiaDe(aldea, null), []);
 });
 

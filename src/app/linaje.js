@@ -29,7 +29,7 @@ function Rama({ nodo, profundidad }) {
         accessibilityLabel={`${persona.nombre}${persona.vivo ? '' : ', fallecido'}, generación ${profundidad + 1}. ${detallePersona(persona)}${textoPadres}`}
         style={styles.persona}
       >
-        <AvatarAldeano aldeano={persona.vivo ? persona : { _id: persona.linajeId, nombre: persona.nombre }} size={36} />
+        <AvatarAldeano aldeano={persona} size={36} />
         <View style={styles.copy}>
           <Text style={[styles.nombre, !persona.vivo && styles.textoDifunto]}>
             {persona.nombre}{persona.vivo ? '' : ' ✝'}
@@ -72,7 +72,7 @@ export default function LinajeScreen() {
 
         {sinDescendencia.length ? (
           <View style={styles.card}>
-            <Text style={styles.section}>Sin descendencia</Text>
+            <Text style={styles.section}>Otras personas</Text>
             {sinDescendencia.map((rama) => <Rama key={rama.persona.linajeId} nodo={rama} profundidad={0} />)}
           </View>
         ) : null}

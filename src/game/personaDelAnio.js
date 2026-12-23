@@ -7,7 +7,7 @@ import { semillaDe } from './tiempo.js';
 
 export const MINIMO_PERSONAS = 3;
 const OFICIAL = 1;
-const DIESTRO = 2;
+const EXPERTO = 3;
 const OFICIOS = Object.keys(NOMBRES_OFICIO);
 const SABE = { lenador: 'cortar leña', agricultor: 'trabajar el campo', minero: 'bajar a la mina', guardia: 'hacer guardia' };
 const PRACTICA = { lenador: 'cortar leña', agricultor: 'el campo', minero: 'la mina', guardia: 'la guardia' };
@@ -55,7 +55,7 @@ const ESTADOS = {
   veterano: (persona) => {
     const anios = Math.max(...OFICIOS.map((oficio) => experienciaEn(persona, oficio)));
     const mejor = OFICIOS.find((oficio) => experienciaEn(persona, oficio) === anios);
-    return nivelOficio(anios) >= DIESTRO && `Suma ${anios} años de práctica en ${PRACTICA[mejor]}.`;
+    return nivelOficio(anios) >= EXPERTO && `Suma ${anios} años de práctica en ${PRACTICA[mejor]}.`;
   },
   cumple: ({ edadAnios }) => edadAnios >= 20 && edadAnios % 10 === 0 && `Este año cumple ${edadAnios}.`,
   mayor: ({ edadAnios }, { vivos }) => (

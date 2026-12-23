@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Tabs, router, usePathname } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../theme';
 import { AppIcon } from '../../components/icons';
-import { useGame } from '../../context/GameContext';
+import { PausaSinFoco, useGame } from '../../context/GameContext';
 import { LoginScreen } from '../../screens/LoginScreen';
 import { GameFeedback } from '../../components/GameFeedback';
 import { Recorrido, recorrido, useRecorrido } from '../../components/Recorrido';
@@ -20,44 +20,9 @@ import { elegirMetaDestacada, esperaDeMeta } from '../../game/metasLogica';
 import { encargosDelAnio } from '../../game/encargos';
 import { puedeInvestigar } from '../../game/investigacion';
 import { MetaDestacadaContext } from '../../components/CintaMeta';
-import PixelButton from '../../components/pixel/PixelButton';
+import { LoadingVilai } from '../../components/LoadingVilai';
 
-// Cuenta regresiva hasta el próximo reintento (se actualiza cada segundo solo en esta pantalla).
-function useSegundosHasta(instante) {
-  const [ahora, setAhora] = useState(() => Date.now());
-  useEffect(() => {
-    if (!instante) return undefined;
-    const intervalo = setInterval(() => setAhora(Date.now()), 1000);
-    return () => clearInterval(intervalo);
-  }, [instante]);
-  return instante ? Math.max(0, Math.ceil((instante - ahora) / 1000)) : 0;
-}
-
-const MENSAJES_CONEXION = {
-  despertando: 'Despertando la aldea… El servidor gratuito puede tardar hasta un minuto la primera vez.',
-  sinRed: 'No hay conexión con Vilai. Revisa tu internet.',
-  error: 'No se pudo cargar el juego. Inténtalo más tarde.',
-};
-
-function LoadingVilai({ message, conexion }) {
-  const segundos = useSegundosHasta(conexion?.reintentaEn);
-  const texto = message || MENSAJES_CONEXION[conexion?.tipo];
-  return (
-    <SafeAreaView style={styles.center} edges={['top', 'bottom']}>
-      <View style={styles.brandMark}>
-        <Text style={styles.brandText}>VILAI</Text>
-        <ActivityIndicator color={theme.colors.acento} />
-        {texto ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.loadingMessage}>{texto}</Text> : null}
-        {conexion?.reintentar ? (
-          <>
-            <Text style={styles.loadingMessage}>{segundos ? `Reintentando en ${segundos} s.` : 'Reintentando…'}</Text>
-            <PixelButton variant="secundario" onPress={conexion.reintentar} accessibilityLabel="Reintentar la conexión ahora">Reintentar ahora</PixelButton>
-          </>
-        ) : null}
-      </View>
-    </SafeAreaView>
-  );
-}
+const conPausa = ({ children }) => <PausaSinFoco>{children}</PausaSinFoco>;
 
 export default function TabsLayout() {
   const game = useGame();
@@ -94,7 +59,6 @@ export default function TabsLayout() {
       <SafeAreaView style={styles.login} edges={['top', 'bottom']}>
         <LoginScreen
           modoRegistro={game.modoRegistro}
-          nombre={game.nombre} setNombre={game.setNombre}
           apodo={game.apodo} setApodo={game.setApodo}
           email={game.email} setEmail={game.setEmail}
           password={game.password} setPassword={game.setPassword}
@@ -125,7 +89,7 @@ export default function TabsLayout() {
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
-      <Pressable
+      {pathname === '/ajustes' && !visitante.activo ? null : <Pressable
         accessibilityLabel={visitante.activo ? 'Abrir el menú del recorrido' : 'Abrir ajustes'}
         accessibilityHint={visitante.activo ? undefined : 'Abre los ajustes de la aldea'}
         accessibilityRole="button"
@@ -134,8 +98,8 @@ export default function TabsLayout() {
         onPress={() => (visitante.activo ? recorrido.abrir('menu') : router.push('/ajustes'))}
       >
         <AppIcon name="cog" size={20} />
-      </Pressable>
-      {game.modoDemo && !visitante.activo ? (
+      </Pressable>}
+      {(game.modoDemo || game.tieneRespaldo) && !visitante.activo ? (
         <View pointerEvents="none" style={[styles.demoBadgeContainer, escritorio && styles.demoBadgeEscritorio]}>
           <Text style={styles.demoBadge}>MODO DEMO</Text>
         </View>
@@ -175,6 +139,7 @@ export default function TabsLayout() {
       {/* backBehavior: Atrás vuelve a la pestaña anterior y no siempre a Aldea. */}
       <Tabs
         backBehavior="history"
+        screenLayout={conPausa}
         screenOptions={({ route }) => ({
           headerShown: false,
           sceneStyle: { backgroundColor: theme.colors.fondo },
@@ -214,8 +179,6 @@ const styles = StyleSheet.create({
   invisible: { opacity: 0 },
   capaCarga: { ...StyleSheet.absoluteFillObject, zIndex: 100, elevation: 100 },
   login: { flex: 1, backgroundColor: theme.colors.fondo },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.fondo },
-  brandMark: { alignItems: 'center', gap: theme.spacing[16] }, brandText: { color: theme.colors.acento, fontSize: theme.typography.sizes.hero, fontWeight: theme.typography.weights.heavy, letterSpacing: 6 }, loadingMessage: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, textAlign: 'center', maxWidth: 320 },
   // Ajustes y metas: misma forma que los botones del HUD y centrados en la primera fila del encabezado.
   botonEncabezado: { position: 'absolute', top: 6, right: 12, zIndex: 30, width: 44, height: 44, borderRadius: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.superficieAlta, borderWidth: 2, borderTopColor: theme.colors.borde, borderLeftColor: theme.colors.borde, borderBottomColor: theme.colors.troncoOscuro, borderRightColor: theme.colors.troncoOscuro },
   botonEscritorio: { top: 9 },

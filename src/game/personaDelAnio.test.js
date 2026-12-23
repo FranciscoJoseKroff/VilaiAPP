@@ -74,8 +74,8 @@ test('estados: cada uno en su límite y justo fuera de él', () => {
   assert.equal(con(practica(1)).size, 0);
   assert.equal(con(practica(2), [persona('d', practica(2))]).size, 0);
 
-  assert.deepEqual([...con(practica(5), [persona('d', practica(2))])], ['veterano: Suma 5 años de práctica en el campo.']);
-  assert.equal(con(practica(4), [persona('d', practica(2))]).size, 0);
+  assert.deepEqual([...con(practica(10), [persona('d', practica(2))])], ['veterano: Suma 10 años de práctica en el campo.']);
+  assert.equal(con(practica(9), [persona('d', practica(2))]).size, 0);
 
   const hijo = (id) => persona(id, { padres: ['Ana'], rasgos: [] });
   assert.deepEqual([...con({}, [hijo('h1'), hijo('h2')])], ['hijos: Tiene 2 hijos en la aldea.']);

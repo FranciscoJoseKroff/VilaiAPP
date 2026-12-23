@@ -90,6 +90,39 @@ test('memoria por oficio: si cerró el año libre, aprende del último oficio y 
   assert.deepEqual(avanzarAnioVida(front, { capacidadComida: 250, capacidades }).aldeanos[0].memoria, { ...vacia, agricultor: -0.028 });
 });
 
+test('el año cuenta para el oficio principal, no para la guardia del invierno', () => {
+  const persona = (id, extra) => ({ _id: id, nombre: id, edadAnios: 30, esperanza: 80, modoTrabajo: 'automatico', rasgo: 'polivalente', trabajo: 'guardia', ultimoOficio: 'lenador', experiencia: { lenador: 4, guardia: 7 }, ...extra });
+  const aldea = {
+    _id: 'aldea-experiencia', recursos: { madera: 10 }, ciclo: { dia: 3 },
+    aldeanos: [
+      persona('turno de invierno'),
+      persona('guardián de nacimiento', { rasgo: 'guardian' }),
+      persona('guardia a mano', { modoTrabajo: 'manual' }),
+      persona('guardia todo el año', { ultimoOficio: null }),
+      persona('libre al cierre', { trabajo: 'libre' }),
+      persona('leñador al cierre', { trabajo: 'lenador', ultimoOficio: 'agricultor' }),
+      persona('libre todo el año', { trabajo: 'libre', ultimoOficio: null }),
+    ],
+  };
+  const front = avanzarAnioVida(aldea, { capacidadComida: 250, capacidades });
+  assert.deepEqual(front, cicloBack.avanzarAnioVida(aldea, { capacidadComida: 250, capacidades }));
+  assert.deepEqual(front.aldeanos.map(({ experiencia, memoria }) => [experiencia.lenador, experiencia.guardia, memoria.lenador]), [
+    [5, 7, 0.04], [4, 8, 0], [4, 8, 0], [4, 8, 0], [5, 7, 0.04], [5, 7, 0.04], [4, 7, 0],
+  ]);
+});
+
+test('memoria por oficio: la IA no anota la guardia como último oficio, igual en la app y el servidor', () => {
+  const aldea = () => ({
+    _id: 'aldea-ia', recursos: { madera: 0, comida: 0, hierro: 0, pan: 0 }, edificios: [], ciclo: { segundos: 130, dia: 2 },
+    edad: { id: 'calma' }, eventoNocturno: { tipo: null }, tecnologias: {},
+    aldeanos: [{ _id: 'x', nombre: 'Arlinio', edadAnios: 30, esperanza: 80, trabajo: 'guardia', ultimoOficio: 'agricultor', rasgo: 'polivalente', modoTrabajo: 'automatico', rasgos: [] }],
+  });
+  const back = aldea();
+  actualizarAgentes(back);
+  assert.equal(back.aldeanos[0].ultimoOficio, 'agricultor');
+  assert.equal(actualizarAgentesAutonomos(aldea(), {})[0].ultimoOficio, 'agricultor');
+});
+
 test('memoria por oficio: la IA anota el último oficio antes de decidir, igual en la app y el servidor', () => {
   const aldea = () => ({
     _id: 'aldea-ia', recursos: { madera: 0, comida: 250, hierro: 0, pan: 0 }, edificios: [], ciclo: { segundos: 10, dia: 2 },

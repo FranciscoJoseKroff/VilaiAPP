@@ -21,7 +21,6 @@ test('registra, inicia sesión, construye y conserva la aldea tras recargar', as
     vigilarPagina(registro);
     await registro.goto('/');
     await registro.getByRole('tab', { name: 'Crear cuenta nueva' }).click();
-    await registro.getByLabel('Nombre', { exact: true }).fill('Prueba E2E');
     await registro.getByLabel('Correo electrónico').fill(correo);
     await registro.getByRole('textbox', { name: 'Contraseña' }).fill(contrasena);
     await registro.getByRole('button', { name: 'Crear cuenta', exact: true }).click();

@@ -1,5 +1,5 @@
 import { estacionEn, avanzarTiempo, multiplicadoresDeEstacion, avanzarEdad, semillaDe, elegirEventoInvierno } from './tiempo.js';
-import { decidir } from './cerebro.js';
+import { capacidadDeNivel, decidir } from './cerebro.js';
 import { efectosActivos, RELIQUIAS } from './investigacion.js';
 import { registrarAnio } from './estadisticas.js';
 import { aplicarLogros } from './logros.js';
@@ -16,16 +16,13 @@ export function puedePagar(recursos, costo) {
   return Object.entries(costo).every(([recurso, cantidad]) => (recursos[recurso] || 0) >= cantidad);
 }
 
-export function progresoDeCosto(recursos, costo) {
-  const entradas = Object.entries(costo || {});
-  if (entradas.length === 0) return 0;
-  return entradas.reduce((total, [recurso, cantidad]) => (
-    total + Math.min(1, (recursos[recurso] || 0) / cantidad)
-  ), 0) / entradas.length;
-}
-
 export function redondearADecima(valor) {
   return Math.round((valor + Number.EPSILON * Math.abs(valor)) * 10) / 10;
+}
+
+// Milésimas y no décimas: por segundo se gana tan poco que redondear a 0,1 borraba las mejoras pequeñas.
+function redondearRecurso(valor) {
+  return Math.round((valor + Number.EPSILON * Math.abs(valor)) * 1000) / 1000;
 }
 
 export function calcularCapacidadesAldea(aldea, catalogo) {
@@ -40,10 +37,10 @@ export function calcularCapacidadesAldea(aldea, catalogo) {
     capacidades[recurso] = (capacidades[recurso] + plana) * (1 + porcentaje);
   }
   for (const edificio of aldea.edificios || []) {
-    const efectos = catalogo.tiposEdificio[edificio.tipoId]?.efectoCapacidad || {};
+    const info = catalogo.tiposEdificio[edificio.tipoId] || {};
     const eficiencia = Math.max(0, Math.min(1, (edificio.integridad ?? 100) / 100));
-    for (const [recurso, capacidadPorNivel] of Object.entries(efectos)) {
-      capacidades[recurso] = (capacidades[recurso] || 0) + capacidadPorNivel * edificio.nivel * eficiencia;
+    for (const [recurso, capacidadPorNivel] of Object.entries(info.efectoCapacidad || {})) {
+      capacidades[recurso] = (capacidades[recurso] || 0) + capacidadDeNivel(info, capacidadPorNivel, edificio.nivel) * eficiencia;
     }
   }
   return capacidades;
@@ -112,7 +109,7 @@ export function simularProduccionActiva(aldea, catalogo) {
     const factorRecurso = (factoresEstacion.recursos[recurso] ?? 1) * (edad.recursos?.[recurso] ?? 1);
     recursos[recurso] = Math.min(
       capacidades[recurso] ?? Infinity,
-      redondearADecima((recursos[recurso] || 0) + tasa * multiplicadorGeneral * factorRecurso)
+      redondearRecurso((recursos[recurso] || 0) + tasa * multiplicadorGeneral * factorRecurso)
     );
   }
 
@@ -124,8 +121,8 @@ export function simularProduccionActiva(aldea, catalogo) {
     const disponibleSalida = Math.max(0, (capacidades[receta.salida] ?? Infinity) - (recursos[receta.salida] || 0));
     const eficiencia = Math.max(0, Math.min(1, (edificio.integridad ?? 100) / 100));
     const producido = Math.min(receta.tasa * edificio.nivel * eficiencia * multiplicadorGeneral, recursos[receta.entrada] || 0, disponibleSalida);
-    recursos[receta.entrada] = redondearADecima(Math.max(0, (recursos[receta.entrada] || 0) - producido));
-    recursos[receta.salida] = redondearADecima((recursos[receta.salida] || 0) + producido);
+    recursos[receta.entrada] = redondearRecurso(Math.max(0, (recursos[receta.entrada] || 0) - producido));
+    recursos[receta.salida] = redondearRecurso((recursos[receta.salida] || 0) + producido);
   }
 
   const mina = aldea.edificios.find((edificio) => edificio.tipoId === 'mina');
@@ -145,12 +142,12 @@ export function simularProduccionActiva(aldea, catalogo) {
     const factor = hierroNeto > 0
       ? Math.min(1, (recursos.pan || 0) / panSolicitado, hierroDisponible / hierroNeto)
       : 0;
-    recursos.pan = redondearADecima(Math.max(0, (recursos.pan || 0) - panSolicitado * factor));
-    recursos.hierro = redondearADecima((recursos.hierro || 0) + hierroNeto * factor);
+    recursos.pan = redondearRecurso(Math.max(0, (recursos.pan || 0) - panSolicitado * factor));
+    recursos.hierro = redondearRecurso((recursos.hierro || 0) + hierroNeto * factor);
   }
 
   for (const recurso of Object.keys(capacidades)) {
-    recursos[recurso] = Math.min(capacidades[recurso], Math.max(0, recursos[recurso] || 0));
+    recursos[recurso] = redondearRecurso(Math.min(capacidades[recurso], Math.max(0, recursos[recurso] || 0)));
   }
   return recursos;
 }
@@ -306,8 +303,8 @@ export function actualizarAgentesAutonomos(aldea, catalogo) {
     const aldeano = aldeanos[index];
     if (multiplicadorProduccion(aldeano) === 0) continue;
     if (aldeano.modoTrabajo !== 'automatico') continue;
-    // Último oficio del año: la memoria aprende de él aunque al cierre esté libre (granero lleno → libre).
-    if (aldeano.trabajo && aldeano.trabajo !== 'libre') aldeano.ultimoOficio = aldeano.trabajo;
+    // Último oficio del año: cuenta aunque al cierre esté libre (granero lleno) o de guardia (invierno).
+    if (aldeano.trabajo && !['libre', 'guardia'].includes(aldeano.trabajo)) aldeano.ultimoOficio = aldeano.trabajo;
     const resultado = decidir(aldeaActualizada, aldeano, index, catalogo);
     aldeano.trabajo = resultado.eleccion.trabajo;
     aldeano.estado = resultado.eleccion.estado;

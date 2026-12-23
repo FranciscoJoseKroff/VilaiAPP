@@ -108,9 +108,9 @@ Los nombres exactos pueden haber cambiado: confirma leyendo el repositorio.
 - Íconos y splash se generan desde `docs/logo.svg` con `node scripts/generar-iconos.mjs`; los wireframes, con `node scripts/generar-wireframes.mjs`.
 - Confirma que `npm test`, `cd backend && npm test` y `node scripts/verificar-paridad.mjs` pasan (la paridad compara front y servidor caso por caso).
 - Pocos commits en el historial (los primeros fueron masivos).
-- Faltan `src/constants/` (los tokens están en `theme.js`), `FlatList` en las listas largas (solo `aldeanos.js` la usa). (Los campos de texto usan `bordeCampo`, 4,1:1; corregido el 1 de diciembre de 2026.)
+- Faltan `src/constants/` (los tokens están en `theme.js`), `FlatList` en las listas largas (la usan `aldeanos.js`, el chat y la crónica). (Los campos de texto usan `bordeCampo`, 4,1:1; corregido el 1 de diciembre de 2026.)
 - El aviso `useNativeDriver` en la consola web es inofensivo (en web cae a JavaScript).
-- **El enlace de verificación de correo no funciona** (anotado en `mejoras.txt`, sin diagnosticar).
+- **Enlace de verificación de correo:** la causa probable (un antivirus de correo lo gastaba antes que la persona) está corregida desde el 22 de diciembre de 2026; falta comprobarlo con un correo real.
 - La app necesita el servidor para iniciar sesión. El servidor de Render se duerme a los 15 min y la primera carga puede tardar hasta un minuto: despiértalo antes de mostrarlo (o usa el servidor local en la misma red que el teléfono).
 
 ## 8. Comandos y configuración

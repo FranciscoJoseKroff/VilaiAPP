@@ -105,8 +105,12 @@ const ERROR_OTRA_ALDEA = 'La aldea cambió en otro dispositivo.';
 // dueño del documento desde el body, pase lo que pase en la petición.
 async function guardarAldea(req, res) {
   try {
-    const { segundosSinAcreditar, ventana: ventanaRecibida, ...datos } = req.body || {};
+    const { segundosSinAcreditar, breve, ventana: ventanaRecibida, ...datos } = req.body || {};
     const ventana = idVentana(ventanaRecibida);
+    // $set lee "ciclo.dia" como ruta interna: escribiría sin pasar por los filtros de abajo ni por el antitrampas.
+    if (Object.keys(datos).some((clave) => /[.$]/.test(clave))) {
+      return res.status(400).json({ error: 'Datos de la aldea inválidos' });
+    }
     delete datos.usuario;
     delete datos._id;
     delete datos.id;
@@ -121,6 +125,8 @@ async function guardarAldea(req, res) {
     delete datos.ventanaActiva;
     // La ubicación solo cambia por PUT/DELETE /api/aldea/ubicacion: el guardado de cada segundo no la pisa.
     delete datos.ubicacion;
+    // Sin una lista de aldeanos se conserva la guardada: asegurarAldeaVida daría una vacía y borraría a todos.
+    if (!Array.isArray(datos.aldeanos)) delete datos.aldeanos;
 
     const aldeaExistente = await Aldea.findOne({ usuario: req.usuarioId }).select(`+sospechosa +poblacionRanking +ventanaActiva ${CAMPOS_ANCLA}`);
     // Va antes que los otros 409: con ellos la app vuelve a pedir la aldea, y con este se pone en pausa.
@@ -190,11 +196,12 @@ async function guardarAldea(req, res) {
     // cambiar de aldea o tomar el mando.
     const aldea = await Aldea.findOneAndUpdate(
       { usuario: req.usuarioId, ...(aldeaExistente && { marcaDemo: { $ne: !aldeaExistente.marcaDemo } }), ...(creada && { createdAt: creada }), ...(ventana && { ventanaActiva: { $in: [null, ventana] } }) },
-      { $set: { ...datos, aldeanos: asegurarAldeaVida(datos).aldeanos, ultimoGuardado: ausencia.ultimoGuardado, ...(ventana && { ventanaActiva: ventana }) } },
+      { $set: { ...datos, ...(datos.aldeanos && { aldeanos: asegurarAldeaVida(datos).aldeanos }), ultimoGuardado: ausencia.ultimoGuardado, ...(ventana && { ventanaActiva: ventana }) } },
       { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
     );
 
-    res.json({ aldea });
+    // breve: la app guarda cada pocos segundos y no usa la aldea de vuelta.
+    res.json(breve === true ? { ok: true } : { aldea });
   } catch (error) {
     // CastError: un campo con un tipo imposible (p. ej. un edificio que no es objeto). Es un error del
     // cliente, igual que una validación: antes respondía 500 (visto en los logs de producción).

@@ -35,8 +35,8 @@ const TEXTOS = {
   granja: ['Comida: +0,4 · trigo: +0,2 por segundo', 'Comida: +0,4 → +0,8 · trigo: +0,2 → +0,4 por segundo', 'Comida: +4,8 → +5,2 · trigo: +2,4 → +2,6 por segundo'],
   casa: ['Lugar para vivir: 5 aldeanos', 'Lugar para vivir: 5 → 6 aldeanos', 'Lugar para vivir: 16 → 17 aldeanos'],
   centroInvestigacion: ['Abre el árbol de investigación', 'Permite construir la Biblioteca', 'Ya hace todo lo que puede.'],
-  granero: ['Espacio de comida: 750 (y +500 de trigo, harina y pan)', 'Espacio de comida: 750 → 1.250 (y +500 de trigo, harina y pan)', 'Espacio de comida: 6.250 → 6.750 (y +500 de trigo, harina y pan)'],
-  almacen: ['Espacio de madera: 750 (y +500 de oro y hierro)', 'Espacio de madera: 750 → 1.250 (y +500 de oro y hierro)', 'Espacio de madera: 6.250 → 6.750 (y +500 de oro y hierro)'],
+  granero: ['Espacio de comida: 750 (y +500 de trigo, harina y pan)', 'Espacio de comida: 750 → 1.330 (y +580 de trigo, harina y pan)', 'Espacio de comida: 14.240 → 16.618 (y +2.378 de trigo, harina y pan)'],
+  almacen: ['Espacio de madera: 750 (y +500 de oro y hierro)', 'Espacio de madera: 750 → 1.330 (y +580 de oro y hierro)', 'Espacio de madera: 14.240 → 16.618 (y +2.378 de oro y hierro)'],
   molino: ['Harina: hasta 0,2 por segundo', 'Harina: hasta 0,2 → 0,4 por segundo', 'Harina: hasta 2,4 → 2,6 por segundo'],
   horno: ['Pan: hasta 0,15 por segundo', 'Pan: hasta 0,15 → 0,3 por segundo', 'Pan: hasta 1,8 → 1,95 por segundo'],
   mina: ['Hierro por minero: 0,1 por segundo (gasta pan)', 'Hierro por minero: 0,1 → 0,2 por segundo (gasta pan)', 'Hierro por minero: 1,2 → 1,3 por segundo (gasta pan)'],
@@ -75,6 +75,9 @@ test('el «después» es el estado real tras mejorar', () => {
     const ganado = simularProduccionActiva(tras, catalogo)[recurso] - (tras.recursos[recurso] || 0);
     assert.ok(Math.abs(ganado - despues(id, 1)[0]) < 0.06, `${id}: ${ganado}`);
   }
+  // Servidor anterior a `factorCapacidad`: cada nivel suma lo mismo, como lo calcula ese servidor.
+  const viejo = { ...catalogo, tiposEdificio: { ...tipos, almacen: { ...tipos.almacen, factorCapacidad: undefined } } };
+  assert.equal(calcularCapacidadesAldea(aldeaCon('almacen', 12), viejo).madera, 250 + 500 * 12);
   // Un almacén dañado suma menos espacio, y así se anuncia.
   assert.equal(despues('almacen', 1, 50)[0], calcularCapacidadesAldea(aldeaCon('almacen', 2, 50), catalogo).madera);
 });

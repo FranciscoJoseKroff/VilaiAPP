@@ -9,7 +9,7 @@ import InvestigacionBottomSheet from '../../components/InvestigacionBottomSheet'
 import { useAnchoPestana } from '../../hooks/useColumnas';
 import { EncabezadoPestana } from '../../components/EncabezadoPestana';
 import { cantidad, efectoDescripcion, formatearCosto, textoRequisito } from '../../game/format';
-import { costoDe, efectosActivos, nivelDe, puedeInvestigar } from '../../game/investigacion';
+import { costoDe, efectosActivos, nivelDe, puedeInvestigar, RELIQUIAS } from '../../game/investigacion';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
 const RAMAS = [
@@ -250,6 +250,7 @@ export default function InvestigacionTab() {
     efectosActivos(aldea, arbol, catalogo?.reliquias)
   ), [aldea, arbol, catalogo?.reliquias]);
   const bonos = useMemo(() => bonosActivosTexto(efectos), [efectos]);
+  const { bonoMaximo } = catalogo?.reliquias || RELIQUIAS;
   const centro = aldea?.edificios?.find((edificio) => edificio.tipoId === 'centroInvestigacion');
   const centroNivel = Number(centro?.nivel) || 0;
   const reliquias = Number(aldea?.legado?.reliquias) || 0;
@@ -307,7 +308,7 @@ export default function InvestigacionTab() {
           <View style={styles.summary}>
             <View style={styles.summaryItem}>
               <AppIcon name="diamond-stone" size={20} color={theme.colors.acento} />
-              <Text style={styles.summaryText}>Reliquias: {disponibles} disponibles / {reliquias} totales</Text>
+              <Text style={styles.summaryText}>Reliquias: {disponibles} disponibles / {reliquias} totales{efectos.bonoReliquias >= bonoMaximo ? ` · Bono máximo alcanzado (${numeroBonito(bonoMaximo * 100)} %)` : ''}</Text>
             </View>
             <View style={styles.summaryItem}>
               <AppIcon name="flask" size={20} color={theme.colors.acento} />
@@ -350,6 +351,7 @@ export default function InvestigacionTab() {
                       accessibilityRole="tab"
                       accessibilityLabel={`Rama ${rama.nombre}`}
                       accessibilityState={{ selected: seleccionada }}
+                      aria-selected={seleccionada}
                       style={[styles.branchChip, seleccionada && { borderColor: rama.color, backgroundColor: `${rama.color}20` }]}
                       onPress={() => { setRamaSeleccionada(rama.id); cerrarFicha(); }}
                     >
@@ -360,7 +362,7 @@ export default function InvestigacionTab() {
                 })}
               </ScrollView>}
 
-              {sugeridoId ? <Text style={[styles.suggestionRule, esAncha && { marginTop: theme.spacing[12] }]}>Sugerido: menor coste relativo entre las investigaciones que ya puedes pagar.</Text> : null}
+              {sugeridoId ? <Text style={[styles.suggestionRule, esAncha && { marginTop: theme.spacing[12] }]}>Sugerido: el más fácil de pagar ahora.</Text> : null}
               <ScrollView horizontal={esAncha} showsHorizontalScrollIndicator={esAncha} contentContainerStyle={[styles.board, esAncha && { minWidth: anchoRama * RAMAS.length + theme.spacing[12] * (RAMAS.length - 1) }]}>
                 {ramasVisibles.map((rama) => (
                   <RamaArbol

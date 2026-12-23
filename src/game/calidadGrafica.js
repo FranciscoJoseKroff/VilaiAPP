@@ -21,7 +21,6 @@ export function perfilCalidadGrafica(calidad, reducirAnimaciones = false) {
     nivel: efectivo,
     particulas,
     coposNieve: reducirAnimaciones || efectivo === 'baja' ? 0 : efectivo === 'media' ? 2 : 4,
-    textosFlotantes: efectivo === 'baja' ? 2 : Infinity,
     transicionesEstacion: animacionesHabilitadas,
     animacionEscena: animacionesHabilitadas,
   };

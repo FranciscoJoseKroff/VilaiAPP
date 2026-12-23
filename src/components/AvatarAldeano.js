@@ -3,16 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { theme } from '../../theme';
 import { EtapaVidaIcon, datosEtapaVida } from './EtapaVidaIcon';
-import { svgDeAvatar } from '../game/avatar';
+import { semillaDeCara, svgDeAvatar } from '../game/avatar';
 import { registrarError } from '../diagnostico/registro';
 
-function semillaAldeano(aldeano, indice = 0) {
-  if (!aldeano) return `aldeano-${indice}`;
-  return String(aldeano._id || aldeano.id || `${aldeano.nombre || 'aldeano'}-${indice}`);
-}
-
 function AvatarAldeanoComponent({ aldeano, size = 48, indice = 0 }) {
-  const seed = useMemo(() => semillaAldeano(aldeano, indice), [aldeano, indice]);
+  const seed = useMemo(() => semillaDeCara(aldeano, indice), [aldeano, indice]);
   const svg = useMemo(() => {
     try {
       return svgDeAvatar(seed);
@@ -37,7 +32,6 @@ function AvatarAldeanoComponent({ aldeano, size = 48, indice = 0 }) {
 }
 
 export const AvatarAldeano = memo(AvatarAldeanoComponent);
-export { semillaAldeano };
 
 const styles = StyleSheet.create({
   avatar: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.superficieAlta },

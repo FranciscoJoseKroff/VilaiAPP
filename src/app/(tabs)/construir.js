@@ -61,6 +61,7 @@ export default function ConstruirTab() {
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: verBloqueados }}
+            aria-expanded={verBloqueados}
             accessibilityLabel={`${verBloqueados ? 'Ocultar' : 'Ver'} bloqueados, ${bloqueados.length}`}
             style={styles.plegable}
             onPress={() => setVerBloqueados((actual) => !actual)}

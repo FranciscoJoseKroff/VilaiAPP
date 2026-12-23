@@ -1,12 +1,12 @@
 // Reintentos para las cargas iniciales (catálogo y aldea) cuando no hay red o el servidor está dormido.
 // Lógica sin interfaz, para poder probarla con node --test.
 
-// sinRed: el fetch no llegó (apiFetch lanza sin status). despertando: Render responde 502/503/504
-// mientras arranca. definitivo: cualquier otra respuesta del servidor (401, 400…); reintentar no sirve.
+// sinRed: el fetch no llegó (apiFetch lanza sin status). despertando: fallos pasajeros del servidor (5xx, como
+// los de Render mientras arranca, y 429). definitivo: el resto (401, 400…); reintentar no sirve.
 export function clasificarError(error) {
   const status = Number(error?.status || 0);
   if (!status) return 'sinRed';
-  if ([502, 503, 504].includes(status)) return 'despertando';
+  if (status === 429 || status >= 500) return 'despertando';
   return 'definitivo';
 }
 

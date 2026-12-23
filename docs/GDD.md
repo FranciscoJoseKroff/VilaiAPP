@@ -9,7 +9,7 @@ Una aldea medieval que crece sola mientras la miras —y mientras no—: tú dec
 ## Para quién y dónde
 
 - **Jugador:** alguien que juega en ratos cortos (micro, una parada de bus) y vuelve varias veces al día para ver qué pasó.
-- **Plataforma:** Android (Expo) y web ([vilai-six.vercel.app](https://vilai-six.vercel.app)), en vertical, con una sola mano.
+- **Plataforma:** web ([vilai-six.vercel.app](https://vilai-six.vercel.app)), en computador y en el navegador del celular (en vertical, con una sola mano).
 - **Sesión típica:** 1 a 5 minutos. Volver después de horas tiene recompensa (informe «Mientras no estabas»).
 
 ## Pilares
@@ -49,7 +49,6 @@ producir (aldeanos + edificios) → acumular hasta la capacidad → construir / 
 | Escenarios y modo demostración | implementado | [funcionalidades §11](funcionalidades.md#11-herramientas-para-presentar-y-depurar) |
 | Árbol T4–T8 (doctrinas, refundar colonia) | idea | [04-arbol-de-investigacion](04-arbol-de-investigacion.md) |
 | Voz de los aldeanos con LLM (E2) | idea | [07-mejoras-extra](07-mejoras-extra.md) |
-| APK de Android | en progreso | [06-despliegue-y-seguridad](06-despliegue-y-seguridad.md) |
 
 ## Decisiones de diseño
 

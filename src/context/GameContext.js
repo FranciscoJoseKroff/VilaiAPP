@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useIsFocused } from 'expo-router';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { useAldea } from '../hooks/useAldea';
@@ -36,7 +37,6 @@ export function GameProvider({ children }) {
   // La partida de demostración no se guarda, así que no tiene sentido avisar de ella.
   useProgramarAvisosAusencia(aldeaRef, catalogoRef, Boolean(auth.token) && !modoDemo && !game.tieneRespaldo && !game.otraVentana);
   const [preciosPedidos, setPreciosPedidos] = useState({});
-  const [confirmarExpedicion, setConfirmarExpedicion] = useState(false);
 
   // Solo muestra el panel: la aldea se marca al usar algo que altera el tiempo.
   const activarModoDemo = useCallback(() => setModoDemo(true), []);
@@ -376,7 +376,7 @@ export function GameProvider({ children }) {
       const eficaciaGuardia = Number(edad?.guardiaEficacia ?? 1) * efectosEdificios.multiplicadorGuardia;
       const efectos = efectosActivos(actual, game.catalogoRef.current?.arbol || []);
       const reduccion = Math.min(0.8, efectos.reduccionDanoEventos + eficaciaRasgos * eficaciaGuardia);
-      const danoEdad = Math.max(1, Number(edad?.danoEventos ?? 1));
+      const danoEdad = Number(edad?.danoEventos ?? 1);
       const dano = Math.max(5, Math.round(evento.dano * danoEdad * (1 - reduccion)));
       if (afectados.length) {
         afectados.forEach((objetivo) => {
@@ -428,18 +428,26 @@ export function GameProvider({ children }) {
     error: auth.token ? game.error : auth.error || game.error,
     setError: (texto) => { auth.setError(texto); game.setError(texto); },
     costosMejora, capacidades, produccion, arbolDesbloqueado,
-    confirmarExpedicion, setConfirmarExpedicion, asignarTrabajo, ponerTodosAuto, tocarEdificio,
+    asignarTrabajo, ponerTodosAuto, tocarEdificio,
     modoDemo, velocidadDemo, activarModoDemo, cambiarVelocidadDemo,
     siguienteEstacion: game.siguienteEstacion,
     forzarCambioEdad: game.forzarCambioEdad,
     dispararEventoAnual: game.dispararEventoAnual,
     investigar, entregar, anunciarPregon, seguirFamilia, relevarFavorito, reclamarRecompensa, sembrarMetas, repararEdificio,
     resolverEventoNocturno,
-  }), [auth, game, costosMejora, capacidades, produccion, arbolDesbloqueado, confirmarExpedicion,
+  }), [auth, game, costosMejora, capacidades, produccion, arbolDesbloqueado,
     asignarTrabajo, ponerTodosAuto, tocarEdificio, investigar, entregar,
     anunciarPregon, seguirFamilia, relevarFavorito, reclamarRecompensa, sembrarMetas, repararEdificio, resolverEventoNocturno, modoDemo, velocidadDemo, activarModoDemo, cambiarVelocidadDemo]);
 
   return <GameContext.Provider value={valorContexto}>{children}</GameContext.Provider>;
+}
+
+// Una pestaña visitada sigue montada al ocultarse: sin foco se queda con el último valor y no se redibuja en cada tick.
+export function PausaSinFoco({ children }) {
+  const valor = useGame();
+  const actual = useIsFocused() ? valor : null;
+  const visto = useMemo(() => actual || valor, [actual]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <GameContext.Provider value={visto}>{children}</GameContext.Provider>;
 }
 
 export function useGame() {

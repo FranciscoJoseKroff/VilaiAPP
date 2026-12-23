@@ -1,12 +1,13 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import { theme } from '../../../theme';
 import { useGame } from '../../context/GameContext';
 import { useHapticsFeedback } from '../../context/HapticsContext';
 import { useSonido } from '../../servicios/sonidos';
 import { setReducirAnimaciones, useReducedMotion } from '../../hooks/useReducedMotion';
+import { esTactil } from '../../hooks/useEscapeWeb';
 import { apiFetch } from '../../api/client';
 import { useCalidadGrafica } from '../../context/CalidadGraficaContext';
 import { CALIDADES_GRAFICAS } from '../../game/calidadGrafica';
@@ -19,6 +20,7 @@ import { BarraVolumen } from '../../components/BarraVolumen';
 import { useAvisosAusencia } from '../../servicios/notificaciones';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
+const URL_PRIVACIDAD = Platform.OS === 'web' ? '/privacidad.html' : 'https://vilai-six.vercel.app/privacidad.html';
 const PREGUNTA_CIERRE = '¿Quieres salir y volver a la pantalla de entrada?';
 const ESCENARIOS_PRESENTACION = [
   {
@@ -285,13 +287,13 @@ function Ajustes() {
         <BarraVolumen valor={sonido.volumen} onCambiar={sonido.setVolumen} deshabilitada={!sonido.habilitado} />
       </View>
 
-      <View style={styles.cardRow}>
+      {esTactil() ? <View style={styles.cardRow}>
         <View style={styles.settingCopy}>
           <Text style={styles.label}>Vibración</Text>
           <Text style={styles.detail}>Retroalimentación al realizar acciones.</Text>
         </View>
         <Switch accessibilityRole="switch" accessibilityLabel="Vibración" accessibilityState={{ checked: haptics.enabled }} value={haptics.enabled} onValueChange={haptics.setHapticsEnabled} trackColor={{ false: theme.colors.borde, true: theme.colors.acento }} thumbColor={theme.colors.textoPrimario} />
-      </View>
+      </View> : null}
 
       {avisos.disponible ? (
         <View style={styles.cardRow}>
@@ -325,6 +327,7 @@ function Ajustes() {
                 accessibilityRole="button"
                 accessibilityLabel={`Calidad gráfica ${nombre}`}
                 accessibilityState={{ selected: seleccionado }}
+                aria-pressed={seleccionado}
                 style={[styles.qualityOption, seleccionado && styles.qualityOptionActive]}
                 onPress={() => calidadGrafica.setCalidad(nivel)}
               >
@@ -335,7 +338,7 @@ function Ajustes() {
         </View>
         <Text style={styles.detail}>
           {calidadGrafica.calidad === 'baja'
-            ? 'Sin partículas ni movimiento continuo en la escena; máximo dos textos flotantes.'
+            ? 'Sin partículas ni movimiento continuo en la escena.'
             : calidadGrafica.calidad === 'media'
               ? 'Reduce a la mitad las partículas ambientales.'
               : calidadGrafica.calidad === 'auto'
@@ -446,18 +449,22 @@ function Ajustes() {
       </View>
       ) : null}
 
-      <View>
-        <Text style={styles.sectionTitle}>Diagnóstico</Text>
-        <DiagnosticoPanel />
-      </View>
-      <View>
-        <Text style={styles.sectionTitle}>Copia de partida</Text>
-        <HerramientasPartida aldea={game.aldea} />
-      </View>
+      {game.modoDemo ? (
+        <>
+          <View>
+            <Text style={styles.sectionTitle}>Diagnóstico</Text>
+            <DiagnosticoPanel />
+          </View>
+          <View>
+            <Text style={styles.sectionTitle}>Copia de partida</Text>
+            <HerramientasPartida aldea={game.aldea} />
+          </View>
+        </>
+      ) : null}
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Versión Vilai ${Constants.expoConfig?.version || '1.0.0'}. Toca cinco veces para activar el modo demo.`}
+        accessibilityLabel={`Versión Vilai ${Constants.expoConfig?.version || '1.0.0'}`}
         style={styles.cardRow}
         onPress={tocarVersion}
       >
@@ -467,6 +474,8 @@ function Ajustes() {
       {game.modoDemo ? (
         <View style={styles.demoPanel}>
           <Text style={styles.sectionTitle}>Modo de demostración</Text>
+          {/* Usarlo marca la aldea como demo para siempre: nunca sobre la real. */}
+          {game.tieneRespaldo ? <>
           <Text style={styles.detail}>Acelera el tiempo y activa eventos para la presentación.</Text>
           <View style={styles.demoSpeeds}>
             {[1, 5, 20].map((velocidad) => (
@@ -475,6 +484,7 @@ function Ajustes() {
                 accessibilityRole="button"
                 accessibilityLabel={`Velocidad del tiempo por ${velocidad}`}
                 accessibilityState={{ selected: game.velocidadDemo === velocidad }}
+                aria-pressed={game.velocidadDemo === velocidad}
                 style={[styles.speedButton, game.velocidadDemo === velocidad && styles.speedButtonActive]}
                 onPress={() => game.cambiarVelocidadDemo(velocidad)}
               >
@@ -506,11 +516,15 @@ function Ajustes() {
           >
             <Text style={styles.demoActionText}>Disparar evento del año</Text>
           </Pressable>
+          </> : <Text style={styles.detail}>Carga primero un escenario.</Text>}
           {game.error ? <Text accessibilityRole="alert" style={styles.scenarioError}>{game.error}</Text> : null}
         </View>
       ) : null}
       <Pressable accessibilityRole="button" accessibilityLabel="Abrir créditos" style={styles.credits} onPress={() => router.push('/creditos')}>
         <Text style={styles.creditsText}>Créditos</Text>
+      </Pressable>
+      <Pressable accessibilityRole="link" style={styles.credits} onPress={() => Linking.openURL(URL_PRIVACIDAD)}>
+        <Text style={styles.creditsText}>Privacidad</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Cerrar sesión" style={styles.logout} onPress={confirmarCierreSesion}>
         <Text style={styles.logoutText}>Cerrar sesión</Text>

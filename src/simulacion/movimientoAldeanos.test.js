@@ -45,6 +45,14 @@ test('dos leñadores llegan al aserradero sin quedar uno encima del otro', () =>
   }
 });
 
+test('al abrir la escena la gente aparece repartida, dentro del mapa y siempre en el mismo punto', () => {
+  const abrir = () => Array.from({ length: 30 }, (_, i) => crearAldeanoVida({ _id: `g${i}`, nombre: `G${i}` }, i).posicion);
+  const puntos = abrir();
+  assert.deepEqual(abrir(), puntos);
+  assert.ok(new Set(puntos.map(({ x, y }) => `${x}:${y}`)).size >= 28, 'aparecen encimados');
+  assert.ok(puntos.every(({ x, y }) => x >= 16 && x <= MAPA.ancho - 28 && y >= 40 && y <= MAPA.alto - 20));
+});
+
 test('un aldeano sin edificio de trabajo pasea en vez de quedarse quieto, sin salir del mapa', () => {
   const aldeano = crearAldeanoVida({ id: 'v', nombre: 'Vaga', trabajo: 'libre' }, 0);
   aldeano.necesidades = { hambre: 0, energia: 100, animo: 40 };

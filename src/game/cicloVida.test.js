@@ -181,12 +181,34 @@ test('nacimientos son deterministas, respetan condiciones y coinciden entre fron
   );
   assert.equal(aldeaUnAdulto.aldeanos.length, 3);
   assert(!aldeaUnAdulto.cronica.some((entrada) => entrada.tipo === 'nacimiento'));
+  // Con un granero enorme bastan 1000 de comida, no la mitad de la capacidad.
+  for (const avanzar of [avanzarAnioVida, cicloVidaBackend.avanzarAnioVida]) {
+    const conComida = (comida) => avanzar(crearAldea(anioHerencia, { recursos: { comida } }), { capacidadComida: 50000 })
+      .cronica.some((entrada) => entrada.tipo === 'nacimiento');
+    assert.equal(conComida(1001), true);
+    assert.equal(conComida(900), false);
+  }
   const aldeaComidaBaja = avanzarAnioVida(
     crearAldea(anioHerencia, { recursos: { comida: 125 } }),
     { capacidadComida: 250 }
   );
   assert.equal(aldeaComidaBaja.aldeanos.length, 3);
   assert(!aldeaComidaBaja.cronica.some((entrada) => entrada.tipo === 'nacimiento'));
+});
+
+test('la pareja guarda luto aunque sea de otra familia, igual en front y back', () => {
+  const aldea = {
+    _id: 'aldea-viudez', ciclo: { dia: 20 }, recursos: { comida: 0 }, poblacionMaxima: 4,
+    aldeanos: [
+      { id: 'ana', nombre: 'Ana', edadAnios: 63, esperanza: 64, familiaId: 'familia-a' },
+      { id: 'beto', nombre: 'Beto', edadAnios: 60, esperanza: 80, familiaId: 'familia-b' },
+      { id: 'hija', nombre: 'Luz', edadAnios: 30, esperanza: 75, familiaId: 'familia-a', padres: ['ana', 'beto'] },
+      { id: 'vecina', nombre: 'Sol', edadAnios: 40, esperanza: 75, familiaId: 'familia-c' },
+    ],
+  };
+  const front = avanzarAnioVida(aldea);
+  assert.deepEqual(front, cicloVidaBackend.avanzarAnioVida(aldea));
+  assert.deepEqual(front.aldeanos.map(({ id, dueloAniosRestantes }) => [id, dueloAniosRestantes]), [['beto', 1], ['hija', 1], ['vecina', 0]]);
 });
 
 test('muertes, duelo familiar, generaciones y población mínima son idénticos en front y back', () => {

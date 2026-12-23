@@ -18,12 +18,12 @@ import { OficioAldeano } from '../../components/OficioAldeano';
 import { HoyEnLaAldea } from '../../components/HoyEnLaAldea';
 import { SeguirFamilia } from '../../components/SeguirFamilia';
 import { useEscapeWeb } from '../../hooks/useEscapeWeb';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useEscritorio } from '../../hooks/useEscritorio';
 import { ANCHO_REJILLA, useColumnas } from '../../hooks/useColumnas';
 import { PanelLateral } from '../../components/PanelLateral';
 import { Celda } from '../../components/Rejilla';
 import { globo } from '../../utils/globo';
-import { relatoDeEntrada, semillaAldea } from '../../game/relatos';
 export { ErrorPantalla as ErrorBoundary } from '../../components/ErrorBoundaryGlobal';
 
 const TRABAJOS = {
@@ -35,10 +35,10 @@ const TRABAJOS = {
   libre: { nombre: 'Libre', icono: 'account-off' },
 };
 
-const OFICIOS_RESUMEN = ['lenador', 'agricultor', 'minero', 'guardia', 'libre'];
 const FILTROS = ['todos', 'lenador', 'agricultor', 'minero', 'guardia', 'libre'];
 const SIN_ALDEANOS = [];
-const TIPOS_CRONICA_ALDEANOS = ['aldeano', 'nacimiento', 'fallecimiento', 'etapa_vida', 'oficio'];
+// Un factor menor casi nunca cambia la decisión: se calcula igual, pero no se muestra.
+const FACTOR_VISIBLE = 0.05;
 const FACTORES = [
   { id: 'necesidad', nombre: 'Necesidad', icono: 'alert-outline' },
   { id: 'saturacion', nombre: 'Saturación', icono: 'account-group' },
@@ -55,27 +55,6 @@ const FACTORES = [
 
 function formatearPuntaje(valor) {
   return Number(valor || 0).toFixed(2).replace('.', ',');
-}
-
-function resumirDecision(decision) {
-  if (!decision) return 'Aún no ha decidido nada';
-  const opciones = decision.opciones || [];
-  if (decision.libre || decision.elegida === 'libre') {
-    const mejor = opciones[0];
-    return mejor
-      ? `Eligió Libre; su mejor opción era ${TRABAJOS[mejor.trabajo]?.nombre || mejor.trabajo} (${formatearPuntaje(mejor.puntaje)})`
-      : 'Eligió Libre';
-  }
-
-  const elegida = opciones.find((opcion) => opcion.trabajo === decision.elegida);
-  if (!elegida) return `Eligió ${TRABAJOS[decision.elegida]?.nombre || decision.elegida}`;
-  const alternativa = opciones
-    .filter((opcion) => opcion.trabajo !== elegida.trabajo)
-    .reduce((mejor, opcion) => (!mejor || opcion.puntaje > mejor.puntaje ? opcion : mejor), null);
-  const nombreElegida = TRABAJOS[elegida.trabajo]?.nombre || elegida.trabajo;
-  if (!alternativa) return `Eligió ${nombreElegida} (${formatearPuntaje(elegida.puntaje)})`;
-  const nombreAlternativa = TRABAJOS[alternativa.trabajo]?.nombre || alternativa.trabajo;
-  return `Eligió ${nombreElegida} (${formatearPuntaje(elegida.puntaje)}) sobre ${nombreAlternativa} (${formatearPuntaje(alternativa.puntaje)})`;
 }
 
 const TarjetaAldeano = memo(function TarjetaAldeano({ aldeano, indice, indiceAldea, nombreRasgo, razon, aporte, seguido, onAbrir }) {
@@ -143,21 +122,15 @@ export default function AldeanosTab() {
   const cerrarFicha = () => setSeleccionado(null);
   const escritorio = useEscritorio();
   const columnas = useColumnas(330);
+  const reducido = useReducedMotion();
   useEscapeWeb(Boolean(seleccionado) && !escritorio, cerrarFicha);
   const [opcionExpandida, setOpcionExpandida] = useState(null);
-  const [cronicaAbierta, setCronicaAbierta] = useState(false);
   const aldeanos = game.aldea?.aldeanos || SIN_ALDEANOS;
-  // Entradas de la crónica guardada que hablan de aldeanos. Antes se leía la crónica de la simulación
-  // visual (solo bendiciones, se perdía al recargar) y en el año 45 seguía diciendo «empieza aquí».
-  const cronicaGuardada = game.aldea?.cronica;
-  const cronicaAldeanos = useMemo(() => (Array.isArray(cronicaGuardada) ? cronicaGuardada : [])
-    .filter((entrada) => TIPOS_CRONICA_ALDEANOS.includes(entrada.tipo)), [cronicaGuardada]);
-
   const contadores = aldeanos.reduce((total, aldeano) => {
     const oficio = aldeano.trabajo || 'libre';
     total[oficio] = (total[oficio] || 0) + 1;
     return total;
-  }, { lenador: 0, agricultor: 0, minero: 0, guardia: 0, libre: 0 });
+  }, { todos: aldeanos.length });
 
   const visibles = useMemo(
     () => (filtro === 'todos' ? aldeanos : aldeanos.filter((aldeano) => (aldeano.trabajo || 'libre') === filtro)),
@@ -224,27 +197,6 @@ export default function AldeanosTab() {
         <Text style={styles.linajeText}>Árbol familiar</Text>
         <AppIcon name="chevron-right" size={22} color={theme.colors.acento} />
       </Pressable>
-      <View style={styles.chronicleCard}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: cronicaAbierta }}
-          accessibilityLabel={`${cronicaAbierta ? 'Ocultar' : 'Ver'} la crónica de la aldea`}
-          style={styles.chronicleToggle}
-          onPress={() => setCronicaAbierta((actual) => !actual)}
-        >
-          <Text style={styles.chronicleTitle}>Crónica de la aldea{cronicaAldeanos.length ? ` (${cronicaAldeanos.length})` : ''}</Text>
-          <AppIcon name={cronicaAbierta ? 'chevron-up' : 'chevron-down'} size={22} color={theme.colors.acento} />
-        </Pressable>
-        {!cronicaAbierta ? null : cronicaAldeanos.length ? cronicaAldeanos.slice().reverse().slice(0, 50).map((entrada, indice) => (
-          <View key={`${entrada.anio}-${indice}`} style={styles.chronicleEntry}>
-            {entrada.aldeano || entrada.tipo === 'aldeano' ? (
-              <AvatarAldeano aldeano={{ nombre: entrada.texto.replace(/^Llegó\s+/i, '') }} indice={indice} size={32} />
-            ) : <View style={styles.chronicleDot} />}
-            <Text style={styles.chronicleText}>{entrada.anio ? `Año ${entrada.anio} · ` : ''}{relatoDeEntrada(entrada, semillaAldea(game.aldea))}</Text>
-          </View>
-        )) : <Text style={styles.chronicleEmpty}>La historia de los aldeanos empieza aquí.</Text>}
-      </View>
-
       {!aldeanos.length ? (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}><AppIcon name="account-plus" size={30} /></View>
@@ -256,19 +208,7 @@ export default function AldeanosTab() {
       ) : null}
 
       {aldeanos.length ? <>
-        <View style={styles.summary}>
-          <Text style={styles.summaryTitle}>Resumen de oficios</Text>
-          <View style={styles.oficios}>
-            {OFICIOS_RESUMEN.map((oficio) => (
-              <View key={oficio} style={styles.oficio} accessible accessibilityLabel={`${TRABAJOS[oficio].nombre}: ${contadores[oficio] || 0}`}>
-                <AppIcon name={TRABAJOS[oficio].icono} size={18} color={theme.colors.acento} />
-                <Text style={styles.oficioCantidad}>{contadores[oficio] || 0}</Text>
-              </View>
-            ))}
-          </View>
-          <Pressable accessibilityRole="button" style={styles.autoButton} onPress={ponerTodosAuto}><AppIcon name="robot-outline" size={18} color={theme.colors.superficie} /><Text style={styles.autoButtonText}>Poner a todos en Auto</Text></Pressable>
-        </View>
-
+        <View style={styles.filterRow}>
         <FlatList
           horizontal
           data={FILTROS}
@@ -279,10 +219,12 @@ export default function AldeanosTab() {
             const activo = filtro === item;
             const nombre = item === 'todos' ? 'Todos' : TRABAJOS[item].nombre;
             const icono = item === 'todos' ? 'account-group' : TRABAJOS[item].icono;
-            return <Pressable accessibilityRole="button" accessibilityLabel={`Filtrar por ${nombre}`} accessibilityState={{ selected: activo }} hitSlop={8} style={[styles.filter, activo && styles.filterActive]} onPress={() => setFiltro(item)}><AppIcon name={icono} size={16} color={activo ? theme.colors.superficie : theme.colors.textoSecundario} /><Text style={[styles.filterText, activo && styles.filterTextActive]}>{nombre}</Text></Pressable>;
+            return <Pressable accessibilityRole="button" accessibilityLabel={`Filtrar por ${nombre}, ${contadores[item] || 0}`} accessibilityState={{ selected: activo }} aria-pressed={activo} hitSlop={8} style={[styles.filter, activo && styles.filterActive]} onPress={() => setFiltro(item)}><AppIcon name={icono} size={16} color={activo ? theme.colors.superficie : theme.colors.textoSecundario} /><Text style={[styles.filterText, activo && styles.filterTextActive]}>{nombre} {contadores[item] || 0}</Text></Pressable>;
           }}
           style={styles.filterList}
         />
+        <Pressable accessibilityRole="button" accessibilityLabel="Poner a todos en Auto" style={styles.autoButton} onPress={ponerTodosAuto}><AppIcon name="robot-outline" size={18} color={theme.colors.acento} /><Text style={styles.autoButtonText}>Todos en Auto</Text></Pressable>
+        </View>
       </> : null}
     </>
   );
@@ -305,7 +247,9 @@ export default function AldeanosTab() {
   const opcionesDecision = decisionSeleccionada?.opciones || [];
   const opcionActiva = opcionesDecision.find((opcion) => opcion.trabajo === opcionExpandida);
   const puntajeMaximo = Math.max(1, ...opcionesDecision.map((opcion) => opcion.puntaje));
-  const resumenDecision = resumirDecision(decisionSeleccionada);
+  const resumenDecision = decisionSeleccionada
+    ? `Eligió ${(TRABAJOS[decisionSeleccionada.elegida] || TRABAJOS.libre).nombre}. ${razonPrincipal(decisionSeleccionada, game.catalogo, game.aldea?.recuerdos)}.`
+    : '';
 
   const contenidoFicha = aldeanoSeleccionado ? (
     <>
@@ -315,6 +259,7 @@ export default function AldeanosTab() {
           <AppIcon name="close" size={24} color={theme.colors.textoPrimario} />
         </Pressable>
       </View>
+      <Text style={styles.sheetAge}>{cantidad(Number(aldeanoSeleccionado.edadAnios ?? aldeanoSeleccionado.edad ?? 18), 'año', 'años')} · {datosEtapaVida(aldeanoSeleccionado).nombre}</Text>
       <SeguirFamilia aldeano={aldeanoSeleccionado} />
       <Text style={styles.thought}>“{aldeanoSeleccionado.pensamientoActual || 'Disfrutando del poblado.'}”</Text>
       <Text style={styles.sheetSection}>Especialidad: {nombreRasgo(aldeanoSeleccionado)}</Text>
@@ -339,8 +284,8 @@ export default function AldeanosTab() {
             const elegida = !decisionSeleccionada.libre && decisionSeleccionada.elegida === opcion.trabajo;
             const expandida = opcionActiva?.trabajo === opcion.trabajo;
             const ancho = Math.max(0, Math.min(100, (opcion.puntaje / puntajeMaximo) * 100));
-            const desglose = FACTORES
-              .filter((factor) => Number(opcion.factores?.[factor.id] || 0) !== 0)
+            const factores = FACTORES.filter((factor) => Math.abs(Number(opcion.factores?.[factor.id] || 0)) >= FACTOR_VISIBLE);
+            const desglose = factores
               .map((factor) => {
                 const valor = opcion.factores[factor.id];
                 const signo = valor < 0 ? '−' : '+';
@@ -354,6 +299,7 @@ export default function AldeanosTab() {
                   accessibilityRole="button"
                   accessibilityLabel={`${nombre}, puntaje ${formatearPuntaje(opcion.puntaje)}${elegida ? ', opción elegida' : ''}`}
                   accessibilityState={{ selected: elegida, expanded: expandida }}
+                  aria-expanded={expandida}
                   style={[styles.scoreOption, elegida && styles.scoreOptionSelected]}
                   onPress={() => setOpcionExpandida(opcion.trabajo)}
                 >
@@ -369,9 +315,9 @@ export default function AldeanosTab() {
                     <View style={[styles.scoreFill, elegida && styles.scoreFillSelected, { width: `${ancho}%` }]} />
                   </View>
                 </Pressable>
-                {expandida ? (
-                  <View accessible accessibilityLabel={`Factores de ${nombre}: ${desglose || 'sin factores con valor'}`} style={styles.factorList}>
-                    {FACTORES.filter((factor) => Number(opcion.factores?.[factor.id] || 0) !== 0).map((factor) => {
+                {expandida && factores.length ? (
+                  <View accessible accessibilityLabel={`Factores de ${nombre}: ${desglose}`} style={styles.factorList}>
+                    {factores.map((factor) => {
                       const valor = opcion.factores[factor.id];
                       const signo = valor < 0 ? '−' : '+';
                       return (
@@ -427,7 +373,7 @@ export default function AldeanosTab() {
       {escritorio ? (contenidoFicha ? (
         <PanelLateral clave={idDe(aldeanoSeleccionado)} etiqueta={`Ficha de ${aldeanoSeleccionado.nombre}`} onClose={cerrarFicha}>{contenidoFicha}</PanelLateral>
       ) : null) : (
-        <Modal visible={Boolean(contenidoFicha)} transparent animationType="slide" onRequestClose={cerrarFicha}>
+        <Modal visible={Boolean(contenidoFicha)} transparent animationType={reducido ? 'none' : 'slide'} onRequestClose={cerrarFicha}>
           <View style={styles.modalBackdrop}>
             {/* Pressable y no onTouchEnd: el ratón no dispara eventos táctiles y el clic fuera no cerraba. */}
             <Pressable accessible={false} tabIndex={-1} style={StyleSheet.absoluteFill} onPress={cerrarFicha} />
@@ -448,21 +394,10 @@ const styles = StyleSheet.create({
   linajeText: { flex: 1, color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },
   screen: { flex: 1, backgroundColor: theme.colors.fondo },
   listContent: { padding: theme.spacing[12], paddingBottom: 88 },
-  chronicleToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  oficios: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[8], marginTop: theme.spacing[8] },
-  oficio: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: theme.spacing[8], borderRadius: 4, borderWidth: 2, borderColor: theme.colors.borde, backgroundColor: theme.colors.fondo },
-  oficioCantidad: { fontFamily: theme.typography.cifra.fontFamily, fontSize: 12, lineHeight: 16, color: theme.colors.textoPrimario },
-  chronicleCard: { backgroundColor: theme.colors.superficie, borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[16], padding: theme.spacing[12], marginBottom: theme.spacing[12] },
-  chronicleTitle: { color: theme.colors.acento, fontWeight: theme.typography.weights.bold },
-  chronicleEntry: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 },
-  chronicleDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.colors.acento },
-  chronicleText: { flex: 1, color: theme.colors.textoSecundario },
-  chronicleEmpty: { color: theme.colors.textoSecundario },
-  summary: { backgroundColor: theme.colors.superficie, borderWidth: 1, borderColor: theme.colors.borde, borderRadius: theme.radius[16], padding: theme.spacing[12], marginBottom: theme.spacing[8] },
-  summaryTitle: { color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },
-  autoButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: theme.spacing[12], borderRadius: theme.radius[10], backgroundColor: theme.colors.acento },
-  autoButtonText: { color: theme.colors.superficie, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold },
-  filterList: { flexGrow: 0, marginBottom: theme.spacing[8] }, filters: { gap: theme.spacing[8], paddingVertical: theme.spacing[8] },
+  filterRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8], marginBottom: theme.spacing[8] },
+  autoButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: theme.spacing[12], borderRadius: theme.radius[10], borderWidth: 1, borderColor: theme.colors.acento },
+  autoButtonText: { color: theme.colors.acento, fontSize: 14, fontWeight: theme.typography.weights.bold },
+  filterList: { flex: 1 }, filters: { gap: theme.spacing[8], paddingVertical: theme.spacing[8] },
   filter: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: theme.spacing[12], borderRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde, backgroundColor: theme.colors.superficie },
   filterActive: { backgroundColor: theme.colors.acento, borderColor: theme.colors.acento }, filterText: { color: theme.colors.textoSecundario, fontSize: 14, fontWeight: theme.typography.weights.semibold }, filterTextActive: { color: theme.colors.superficie },
   cuerpo: { flex: 1 },
@@ -480,6 +415,7 @@ const styles = StyleSheet.create({
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' }, sheet: { maxHeight: '82%', backgroundColor: theme.colors.superficie, borderTopLeftRadius: theme.radius[16], borderTopRightRadius: theme.radius[16], borderWidth: 1, borderColor: theme.colors.borde }, sheetContent: { padding: theme.spacing[16], paddingBottom: theme.spacing[24] }, handle: { width: 44, height: 4, borderRadius: theme.radius[6], alignSelf: 'center', backgroundColor: theme.colors.placeholder, marginBottom: theme.spacing[12] },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8] },
   sheetName: { flex: 1, color: theme.colors.textoPrimario, fontSize: theme.typography.sizes.large, fontWeight: theme.typography.weights.heavy }, thought: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal, marginTop: theme.spacing[8], marginBottom: theme.spacing[12], fontStyle: 'italic' },
+  sheetAge: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.normal },
   sheetClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sheetSection: { color: theme.colors.acento, fontSize: theme.typography.sizes.normal, fontWeight: theme.typography.weights.bold, marginTop: theme.spacing[8] }, traitEffect: { color: theme.colors.textoSecundario, fontSize: 14, marginTop: 4, marginBottom: theme.spacing[8] },
   analysis: { marginTop: theme.spacing[8] }, decisionMessage: { color: theme.colors.textoPrimario, backgroundColor: theme.colors.superficieAlta, padding: theme.spacing[12], borderRadius: theme.radius[10], marginTop: theme.spacing[8], fontSize: 14, lineHeight: 20 }, decisionSummary: { color: theme.colors.textoPrimario, fontSize: 14, lineHeight: 20, marginBottom: theme.spacing[4] },

@@ -1,4 +1,4 @@
-// Verificación de correo: registro, enlace de un solo uso, vencimiento y reenvío.
+// Verificación de correo: registro, enlace, vencimiento y reenvío.
 // No envía correos reales: intercepta el fetch hacia Brevo y guarda el enlace.
 const assert = require('assert');
 const { MongoMemoryServer } = require('mongodb-memory-server');
@@ -57,17 +57,20 @@ async function main() {
   // 2. Reenviar antes de un minuto se rechaza.
   assert.strictEqual((await fetch(`${base}/reenviar-verificacion`, json({}, token))).status, 429);
 
-  // 3. El enlace verifica una sola vez.
+  // 3. El enlace verifica. Un antivirus de correo suele abrirlo antes (HEAD): la persona igual debe ver el éxito.
+  assert.strictEqual((await fetch(enviados[0].enlace, { method: 'HEAD' })).status, 200);
   const verificar = await fetch(enviados[0].enlace);
   assert.strictEqual(verificar.status, 200);
   assert.match(await verificar.text(), /Correo confirmado/);
   assert.strictEqual((await perfil(token)).emailVerificado, true);
-  assert.strictEqual((await fetch(enviados[0].enlace)).status, 400, 'el enlace no sirve dos veces');
+  // Ya confirmado, el enlace muestra el éxito aunque haya vencido.
+  await Usuario.updateOne({ email: 'ana@ejemplo.cl' }, { $set: { verificacionExpira: new Date(Date.now() - 1000) } });
+  assert.match(await (await fetch(enviados[0].enlace)).text(), /Correo confirmado/);
   assert.strictEqual((await fetch(`${base}/verificar?token=nada`)).status, 400);
   assert.strictEqual((await fetch(`${base}/verificar?token=${'a'.repeat(64)}`)).status, 400);
   const yaVerificado = await (await fetch(`${base}/reenviar-verificacion`, json({}, token))).json();
   assert.deepStrictEqual(yaVerificado, { emailVerificado: true, enviado: false });
-  console.log('OK: el enlace verifica una vez; tokens inventados o usados dan 400');
+  console.log('OK: el enlace verifica y se puede volver a abrir; los tokens inventados dan 400');
 
   // 4. Un enlace vencido no sirve; reenviar genera uno nuevo que sí.
   const otro = await (await fetch(`${base}/registro`, json({ email: 'bruno@ejemplo.cl', password: '123456' }))).json();
@@ -83,7 +86,7 @@ async function main() {
   assert.strictEqual((await fetch(enviados[2].enlace)).status, 200);
   console.log('OK: el enlace vence a las 24 h y el reenvío entrega uno nuevo');
 
-  // 4b. Tras reenviar, el enlace del primer correo (aún vigente) también verifica, y después ninguno sirve.
+  // 4b. Tras reenviar, el enlace del primer correo (aún vigente) también verifica, y después los dos muestran el éxito.
   const eva = await (await fetch(`${base}/registro`, json({ email: 'eva@ejemplo.cl', password: '123456' }))).json();
   await esperarCorreos(4);
   await Usuario.updateOne({ email: 'eva@ejemplo.cl' }, { $set: { ultimoEnvioVerificacion: new Date(Date.now() - 120000) } });
@@ -91,9 +94,8 @@ async function main() {
   await esperarCorreos(5);
   assert.strictEqual((await fetch(enviados[3].enlace)).status, 200, 'el enlace del primer correo sigue sirviendo');
   assert.strictEqual((await perfil(eva.token)).emailVerificado, true);
-  assert.strictEqual((await fetch(enviados[4].enlace)).status, 400, 'ya verificado: el enlace nuevo no sirve');
-  const evaGuardada = await Usuario.findOne({ email: 'eva@ejemplo.cl' }).select('+verificacionTokensAnteriores').lean();
-  assert.strictEqual(evaGuardada.verificacionTokensAnteriores, undefined);
+  assert.strictEqual((await fetch(enviados[4].enlace)).status, 200);
+  assert.strictEqual((await fetch(enviados[3].enlace)).status, 200);
   console.log('OK: tras reenviar, el enlace anterior aún vigente también verifica');
 
   // 5. Si Brevo falla o no está configurado, el registro igual funciona.

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../../theme';
 import { useGame } from '../../context/GameContext';
 import { usePreferenciasEscena } from '../../hooks/usePreferenciasEscena';
+import { idDe } from '../../game/linaje';
 import { aplicarLogros } from '../../game/logros';
 import { estacionEn } from '../../game/tiempo';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -75,13 +76,20 @@ export default function AldeaTab() {
   const restanteInvierno = Math.max(0, 120 - segundos);
   const edadAnio = Number(aldea.ciclo?.dia || 1);
   const edadInfo = game.catalogo?.edades?.[aldea.edad?.id] || game.catalogo?.edades?.calma;
-  const aldeanoSeleccionado = aldeanosVida.find((aldeano) => String(aldeano.id) === aldeanoSeleccionadoId) || null;
+  const aldeanoVida = aldeanosVida.find((aldeano) => String(aldeano.id) === aldeanoSeleccionadoId);
+  const indiceSeleccionado = aldeanoVida ? (aldea.aldeanos || []).findIndex((aldeano) => idDe(aldeano) === idDe(aldeanoVida)) : -1;
+  const guardado = aldea.aldeanos?.[indiceSeleccionado];
+  // Oficio, modo y pensamiento salen de la aldea: la escena no se entera si solo cambia el modo.
+  const aldeanoSeleccionado = guardado ? {
+    ...aldeanoVida, trabajo: guardado.trabajo, modoTrabajo: guardado.modoTrabajo, pensamientoActual: guardado.pensamientoActual,
+  } : null;
   const edificiosDisponibles = (aldea.edificios || []).map((edificio) => String(edificio.tipoId));
-  // Igual que en la pestaña Aldeanos: leñador, granjero y guardia no necesitan edificio
+  // Igual que en la pestaña Aldeanos: leñador, agricultor y guardia no necesitan edificio
   // (el servidor y simulation.js producen por oficio); solo el minero necesita la mina.
   const trabajosDisponibles = [
+    ['automatico', null, 'Auto'],
     ['lenador', null, 'Leñador'],
-    ['granjero', null, 'Granjero'],
+    ['agricultor', null, 'Agricultor'],
     ['minero', 'mina', 'Minero'],
     ['guardia', null, 'Guardia'],
   ].filter(([, edificio]) => !edificio || edificiosDisponibles.includes(edificio)).map(([id, , nombre]) => ({ id, nombre }));
@@ -122,25 +130,10 @@ export default function AldeaTab() {
     villagerSheet.current?.abrir();
   };
 
-  const guardarAldeano = (id, cambios) => {
-    aldeanosStore.actualizar((aldeanos) => aldeanos.map((aldeano) => String(aldeano.id) === String(id) ? { ...aldeano, ...cambios } : aldeano));
-    const siguientes = game.aldea.aldeanos.map((aldeano, indice) => String(aldeano._id || aldeano.id || aldeano.nombre || indice) === String(id)
-      ? { ...aldeano, ...cambios }
-      : aldeano);
-    const actualizada = { ...game.aldea, aldeanos: siguientes };
-    game.setAldea(actualizada);
-    game.guardar(actualizada, game.token);
-  };
-
-  const asignarTrabajo = (profesion) => {
+  const asignarTrabajo = ({ id, nombre }) => {
     if (!aldeanoSeleccionado) return;
-    aldeanosStore.registrarAccion(aldeanoSeleccionado.id, `Cambió a ${profesion}`);
-    guardarAldeano(aldeanoSeleccionado.id, {
-      profesion,
-      trabajo: profesion === 'granjero' ? 'agricultor' : profesion,
-      modoTrabajo: 'manual',
-      pensamientoActual: `Trabajando como ${profesion}.`,
-    });
+    aldeanosStore.registrarAccion(aldeanoSeleccionado.id, `Cambió a ${nombre}`);
+    game.asignarTrabajo(indiceSeleccionado, id);
   };
 
   const bendecir = () => {
@@ -150,7 +143,6 @@ export default function AldeaTab() {
     const cronicaNueva = [...(Array.isArray(game.aldea.cronica) ? game.aldea.cronica : []), {
       anio: Number(game.aldea.ciclo?.dia || 1), tipo: 'aldeano', texto: `${aldeanoSeleccionado.nombre} recibió una bendición`,
     }].slice(-50);
-    aldeanosStore.registrarSuceso(`${aldeanoSeleccionado.nombre} recibió una bendición`);
     const actualizada = aplicarLogros({ ...game.aldea, recursos, cronica: cronicaNueva }, game.catalogo?.logros);
     game.setAldea(actualizada);
     game.guardar(actualizada, game.token);

@@ -4,7 +4,6 @@ import { expect, test } from '@playwright/test';
 test('el recorrido se reinicia entre visitantes y devuelve la aldea real', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('tab', { name: 'Crear cuenta nueva' }).click();
-  await page.getByLabel('Nombre', { exact: true }).fill('Prueba recorrido');
   await page.getByLabel('Correo electrónico').fill(`recorrido-${Date.now()}@vilai.test`);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('prueba-e2e-123');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();

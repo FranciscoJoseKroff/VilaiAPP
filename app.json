@@ -23,7 +23,7 @@
     },
     "plugins": [
       "expo-status-bar",
-      "expo-router",
+      ["expo-router", { "asyncRoutes": { "web": false } }],
       "expo-secure-store",
       "expo-audio",
       "expo-asset",

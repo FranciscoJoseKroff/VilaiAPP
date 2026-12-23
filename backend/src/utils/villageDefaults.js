@@ -4,6 +4,7 @@
 const { efectosActivos, RELIQUIAS } = require('./investigacion');
 const { crearEstadisticasIniciales } = require('./estadisticas');
 const { CICLO_VIDA, asegurarAldeaVida } = require('./cicloVida');
+const { capacidadDeNivel } = require('./buildingEffects');
 
 const TIPOS_EDIFICIO = {
   aserradero: {
@@ -38,12 +39,14 @@ const TIPOS_EDIFICIO = {
     costoBase: { madera: 40, comida: 25 },
     tiempoConstruccion: 4,
     efectoCapacidad: { comida: 500, trigo: 500, harina: 500, pan: 500 },
+    factorCapacidad: 1.08,
   },
   almacen: {
     nombre: 'Almacén',
     costoBase: { madera: 50, comida: 30 },
     tiempoConstruccion: 4,
     efectoCapacidad: { madera: 500, oro: 500, hierro: 500 },
+    factorCapacidad: 1.08,
   },
   molino: {
     nombre: 'Molino',
@@ -183,11 +186,12 @@ const ARBOL_INVESTIGACION = [
     efectos: [{ tipo: 'desbloquea', valor: 'observatorio' }],
   },
 ];
+// Reparar cuesta 8 de madera por cada 20 puntos de daño: sin guardias, defender sale más barato; con mucha defensa, aceptar.
 const EVENTOS_NOCTURNOS = {
-  bestias: { nombre: 'Bestias en el lindero', costoDefensa: { madera: 20, comida: 10 }, dano: 24 },
-  helada: { nombre: 'Helada invernal', costoDefensa: { madera: 25 }, dano: 20 },
-  recaudador: { nombre: 'Recaudador del camino', costoDefensa: { comida: 15, madera: 10 }, dano: 0, perdidaMadera: 20 },
-  incendio: { nombre: 'Incendio', descripcion: 'Las llamas amenazan el aserradero, las casas y el granero.', costoDefensa: { madera: 30 }, dano: 28, edificiosObjetivo: ['aserradero', 'casa', 'granero'] },
+  bestias: { nombre: 'Bestias en el lindero', descripcion: 'Una manada ronda la aldea. Si nadie la detiene, dañará el aserradero o la mina.', costoDefensa: { madera: 8, comida: 4 }, dano: 24 },
+  helada: { nombre: 'Helada invernal', descripcion: 'El hielo avanza sobre la granja y el horno. Hace falta leña para mantenerlos tibios.', costoDefensa: { madera: 12 }, dano: 24 },
+  recaudador: { nombre: 'Recaudador del camino', costoDefensa: { comida: 10, madera: 5 }, dano: 0, perdidaMadera: 20 },
+  incendio: { nombre: 'Incendio', descripcion: 'Las llamas amenazan el aserradero y el granero.', costoDefensa: { madera: 28 }, dano: 28, edificiosObjetivo: ['aserradero', 'granero'] },
 };
 const LOGROS = [
   { id: 'primerAldeano', nombre: 'Primer hogar', descripcion: 'Da la bienvenida a tu primer aldeano.', icono: 'trophy', meta: { tipo: 'aldeanos', valor: 1 }, premioReliquias: 0 },
@@ -335,10 +339,10 @@ function calcularCapacidades(aldea) {
     capacidades[recurso] = (capacidades[recurso] + plana) * (1 + porcentaje);
   }
   for (const edificio of aldea.edificios || []) {
-    const efectos = TIPOS_EDIFICIO[edificio.tipoId]?.efectoCapacidad || {};
+    const info = TIPOS_EDIFICIO[edificio.tipoId] || {};
     const eficiencia = Math.max(0, Math.min(1, (edificio.integridad ?? 100) / 100));
-    for (const [recurso, capacidadPorNivel] of Object.entries(efectos)) {
-      capacidades[recurso] = (capacidades[recurso] || 0) + capacidadPorNivel * (edificio.nivel || 1) * eficiencia;
+    for (const [recurso, capacidadPorNivel] of Object.entries(info.efectoCapacidad || {})) {
+      capacidades[recurso] = (capacidades[recurso] || 0) + capacidadDeNivel(info, capacidadPorNivel, edificio.nivel || 1) * eficiencia;
     }
   }
   return capacidades;

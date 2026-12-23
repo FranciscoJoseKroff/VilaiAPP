@@ -93,6 +93,10 @@ async function main() {
   assert.strictEqual((await pedir('POST', `/chat/${id}/reportar`, bruno)).body.yaReportado, true);
   await pedir('POST', `/chat/${id}/reportar`, carla);
   assert.strictEqual((await Mensaje.findById(id)).oculto, false, 'con 2 reportes sigue visible');
+  // Sin confirmar el correo no se puede reportar: tres cuentas recién creadas ocultaban cualquier mensaje.
+  const sinConfirmar = await pedir('POST', `/chat/${id}/reportar`, sinVerificar);
+  assert.deepStrictEqual([sinConfirmar.status, sinConfirmar.body.motivo], [403, 'verificar']);
+  assert.strictEqual((await Mensaje.findById(id)).reportadoPor.length, 2);
   await pedir('POST', `/chat/${id}/reportar`, diego);
   await esperar(100);
   assert.strictEqual((await Mensaje.findById(id)).oculto, true);

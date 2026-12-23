@@ -18,7 +18,6 @@ test('Media usa la mitad de part√≠culas y Baja las elimina y detiene la animaci√
   assert.equal(perfilCalidadGrafica('media').particulas, 9);
   assert.equal(perfilCalidadGrafica('baja').particulas, 0);
   assert.equal(perfilCalidadGrafica('baja').coposNieve, 0);
-  assert.equal(perfilCalidadGrafica('baja').textosFlotantes, 2);
   assert.equal(perfilCalidadGrafica('baja').transicionesEstacion, false);
   assert.equal(perfilCalidadGrafica('baja').animacionEscena, false);
 });

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useIsFocused } from 'expo-router';
 import { BackHandler, Platform, ScrollView, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { theme } from '../../theme';
@@ -23,6 +24,9 @@ export function PanelLateral({ clave, etiqueta, onClose, style, children }) {
   const entrada = useAnimatedStyle(() => ({ transform: [{ translateX: desplazamiento.value }] }));
   useEffect(() => { desplazamiento.set(withTiming(0, { duration: 200 })); }, [desplazamiento]);
   useEffect(() => { cerrar.current = onClose; }, [onClose]);
+  // Atrás del navegador cambia de pestaña sin ningún clic: la ficha no debe quedar abierta y tapada.
+  const enfocada = useIsFocused();
+  useEffect(() => { if (!enfocada) cerrar.current(); }, [enfocada]);
   // Con una ventana encima (metas, evento), Escape cierra solo esa.
   useEscapeWeb(true, () => { if (!hayVentana('[aria-modal="true"]')) onClose(); });
 

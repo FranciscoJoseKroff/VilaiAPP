@@ -82,6 +82,7 @@ function NodoInvestigacion({
           accessibilityRole="button"
           accessibilityLabel={etiquetaAccesible}
           accessibilityState={{ selected: seleccionado }}
+          aria-pressed={seleccionado}
           style={[
             styles.card,
             { borderColor: colorEstado },

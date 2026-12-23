@@ -1,8 +1,8 @@
 # Vilai
 
-Juego incremental de construcción de aldea para móviles. La aldea crece de forma semi-autónoma: los aldeanos eligen su oficio según lo que la aldea necesita, el tiempo avanza por años, estaciones y edades, y el progreso se calcula también mientras la app está cerrada.
+Juego idle web de construcción de aldea, para computador y para el navegador del celular. La aldea crece de forma semi-autónoma: los aldeanos eligen su oficio según lo que la aldea necesita, el tiempo avanza por años, estaciones y edades, y el progreso se calcula también mientras la app está cerrada.
 
-> Proyecto del curso **Tecnologías Web y Móviles** · Ingeniería Civil en Informática · Universidad de Los Lagos.
+> Proyecto personal. Nació en el curso **Tecnologías Web y Móviles** · Ingeniería Civil en Informática · Universidad de Los Lagos.
 > Autor: Francisco José Kroff Inzunza.
 
 **Juega en el navegador:** https://vilai-six.vercel.app (en el teléfono se puede añadir a la pantalla de inicio). La primera carga puede tardar hasta un minuto si el servidor gratuito estaba dormido.
@@ -26,17 +26,16 @@ Juego incremental de construcción de aldea para móviles. La aldea crece de for
 - Progreso fuera de línea calculado por el servidor (tope de 8 horas) y guardado automático en la nube.
 - Informe **"Mientras no estabas"**: al volver, cuenta cuántos años pasaron, qué evento ocurrió, quién nació o murió y qué recursos llegaron.
 - **Linaje:** árbol familiar con padres, hijos y fallecidos, a partir del ciclo de vida de los aldeanos.
-- **Avisos mientras no estás** (Android): notificaciones locales cuando se llena el almacén, llega el evento del año o se cumplen las 8 horas.
 - Efectos de sonido propios, generados por script (se pueden apagar en Ajustes).
 
 ## Tecnologías
 
 | Parte | Stack |
 |---|---|
-| App móvil | Expo SDK 58, React Native 0.88, React 19, Expo Router, Skia, Reanimated |
+| App | Expo SDK 58, React Native 0.88, React 19, Expo Router, Skia, Reanimated |
 | Servidor | Node.js, Express, Mongoose, JWT y bcrypt; `google-auth-library` para Google |
 | Base de datos | MongoDB (Atlas) |
-| Despliegue | Web en Vercel, API en Render, APK con EAS Build |
+| Despliegue | Web en Vercel, API en Render |
 | Correo | Brevo (API HTTP) para el correo de verificación |
 
 ## Requisitos
@@ -100,7 +99,7 @@ npx expo start
 
 Escanea el código QR con **Expo Go** (Android) o con la cámara (iPhone). Para la versión web: `npx expo start --web`.
 
-En Expo Go no aparece «Continuar con Google» (necesita código nativo): se prueba en la web o en el APK.
+En Expo Go no aparece «Continuar con Google» (necesita código nativo): se prueba en la web.
 
 ### 4. (Opcional) Base de datos de ejemplo
 
@@ -121,7 +120,6 @@ En `database/.env` completa `MONGODB_URI` con tu cadena de conexión. El detalle
 |---|---|---|
 | Web | Vercel, proyecto `vilai` (configuración en [`vercel.json`](vercel.json)) | Automático con cada push a `main` |
 | API | Render, servicio `vilai-api` | Automático con cada push a `main` que cambie `backend/` |
-| APK Android | EAS Build, perfil `preview` (en [`eas.json`](eas.json)) | `eas build -p android --profile preview` |
 
 Los secretos (`MONGODB_URI`, `JWT_SECRET`, `BREVO_API_KEY`) se cargan solo en el panel de Render, nunca en el repositorio. Las variables `EXPO_PUBLIC_*` no son secretas: quedan dentro de la app.
 

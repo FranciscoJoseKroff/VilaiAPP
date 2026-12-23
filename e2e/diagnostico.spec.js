@@ -8,7 +8,6 @@ test('un 400 de guardado no se confunde con desconexión ni entra en reintentos'
   page.on('pageerror', (error) => erroresPagina.push(error.message));
   await page.goto('/');
   await page.getByRole('tab', { name: 'Crear cuenta nueva' }).click();
-  await page.getByLabel('Nombre', { exact: true }).fill('Diagnóstico');
   await page.getByLabel('Correo electrónico').fill(`diagnostico-${Date.now()}@vilai.test`);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('diagnostico-e2e-123');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
@@ -51,9 +50,12 @@ test('un 400 de guardado no se confunde con desconexión ni entra en reintentos'
   expect(resincronizaciones).toBeGreaterThanOrEqual(1);
 
   await page.getByRole('button', { name: 'Abrir ajustes' }).click();
+  // Solo se ve en modo demo: 5 toques en la versión.
+  const version = page.getByRole('button', { name: /^Versión Vilai/ });
+  for (let toque = 0; toque < 5; toque += 1) await version.click();
   await expect(page.getByText('Conexión: Conectado')).toBeVisible();
   // Cada rechazo queda en el diagnóstico (uno por autoguardado): basta con ver el primero.
   await expect(page.getByText(/API 400: Datos de la aldea inválidos: aldeanos\.0\.estado tiene un valor no válido/).first()).toBeVisible();
-  await expect(page.getByText('Sin conexión, reintentando...')).toBeHidden();
+  await expect(page.getByText('Sin conexión: no cierres esta pestaña')).toBeHidden();
   expect(erroresPagina).toEqual([]);
 });

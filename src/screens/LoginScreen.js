@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../../theme';
 import { AppIcon } from '../components/icons';
 import PixelPanel from '../components/pixel/PixelPanel';
 import PixelButton from '../components/pixel/PixelButton';
+import { ERROR_CLAVE } from '../hooks/useAuth';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useGoogleSignIn } from '../servicios/google';
 
@@ -58,7 +59,7 @@ function Campo({ etiqueta, error, ayuda, children }) {
   );
 }
 
-export function LoginScreen({ modoRegistro, nombre, setNombre, apodo, setApodo, email, setEmail, password, setPassword, error, enviando, enviarFormulario, iniciarConGoogle, cambiarModo }) {
+export function LoginScreen({ modoRegistro, apodo, setApodo, email, setEmail, password, setPassword, error, enviando, enviarFormulario, iniciarConGoogle, cambiarModo }) {
   const google = useGoogleSignIn();
   const reducirAnimaciones = useReducedMotion();
   const [mostrarPassword, setMostrarPassword] = useState(false);
@@ -67,9 +68,8 @@ export function LoginScreen({ modoRegistro, nombre, setNombre, apodo, setApodo, 
   const [servidorLento, setServidorLento] = useState(false);
   const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const passwordValida = password.length >= 6;
-  const nombreValido = !modoRegistro || nombre.trim().length >= 2;
   const apodoValido = !modoRegistro || !apodo.trim() || (apodo.trim().length >= 3 && apodo.trim().length <= 16);
-  const validar = () => { setIntento(true); if (emailValido && passwordValida && nombreValido && apodoValido) enviarFormulario(); };
+  const validar = () => { setIntento(true); if (emailValido && passwordValida && apodoValido) enviarFormulario(); };
   const elegirModo = (registro) => { if (registro !== modoRegistro) { setIntento(false); cambiarModo(); } };
   const estiloCampo = (id) => [styles.input, enfocado === id && styles.inputFocused];
   const foco = (id) => ({ onFocus: () => setEnfocado(id), onBlur: () => setEnfocado(null) });
@@ -102,6 +102,7 @@ export function LoginScreen({ modoRegistro, nombre, setNombre, apodo, setApodo, 
                   key={texto}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: activa }}
+                  aria-selected={activa}
                   accessibilityLabel={registro ? 'Crear cuenta nueva' : 'Iniciar sesión'}
                   style={[styles.tab, activa && styles.tabActiva]}
                   onPress={() => elegirModo(registro)}
@@ -116,11 +117,6 @@ export function LoginScreen({ modoRegistro, nombre, setNombre, apodo, setApodo, 
             <Text style={styles.title}>{modoRegistro ? 'Funda tu aldea' : 'Bienvenido de vuelta'}</Text>
             <Text style={styles.subtitle}>{modoRegistro ? 'Tus primeros aldeanos te están esperando.' : 'Tu aldea siguió avanzando mientras no estabas.'}</Text>
 
-            {modoRegistro ? (
-              <Campo etiqueta="Nombre" error={intento && !nombreValido ? 'Escribe al menos 2 caracteres.' : null}>
-                <TextInput style={estiloCampo('nombre')} {...foco('nombre')} autoComplete="name" placeholder="¿Cómo te llaman?" placeholderTextColor={theme.colors.placeholder} autoCapitalize="words" value={nombre} onChangeText={setNombre} accessibilityLabel="Nombre" />
-              </Campo>
-            ) : null}
             {modoRegistro ? (
               <Campo
                 etiqueta="Apodo para el ranking (opcional)"
@@ -142,11 +138,16 @@ export function LoginScreen({ modoRegistro, nombre, setNombre, apodo, setApodo, 
               </View>
             </Campo>
 
-            {error ? <View style={styles.serverError} accessibilityRole="alert"><AppIcon name="alert-circle" size={18} color={theme.colors.peligro} /><Text style={styles.errorText}>{error}</Text></View> : null}
+            {error ? <View style={styles.serverError} accessibilityRole="alert"><AppIcon name="alert-circle" size={18} color={theme.colors.peligro} /><Text style={styles.errorText}>{error}{google.disponible && !modoRegistro && error === ERROR_CLAVE ? ' ¿La olvidaste? Si tu correo es de Google, entra con Google: es la misma cuenta.' : ''}</Text></View> : null}
 
             <PixelButton style={styles.button} loading={enviando} onPress={validar} accessibilityLabel={modoRegistro ? 'Crear cuenta' : 'Entrar'}>
               {modoRegistro ? 'Fundar mi aldea' : 'Entrar a mi aldea'}
             </PixelButton>
+            {modoRegistro ? (
+              <Pressable accessibilityRole="link" style={styles.privacidad} onPress={() => Linking.openURL('/privacidad.html')}>
+                <Text style={styles.privacidadTexto}>Qué datos guardamos</Text>
+              </Pressable>
+            ) : null}
             {google.disponible ? (
               <>
                 <View style={styles.separador}>
@@ -156,6 +157,7 @@ export function LoginScreen({ modoRegistro, nombre, setNombre, apodo, setApodo, 
                   accessibilityRole="button"
                   accessibilityLabel="Continuar con Google"
                   accessibilityState={{ disabled: enviando }}
+                  aria-disabled={enviando}
                   disabled={enviando}
                   style={({ pressed }) => [styles.botonGoogle, (pressed || enviando) && styles.botonGooglePresionado]}
                   onPress={() => iniciarConGoogle(google.obtenerIdToken)}
@@ -227,6 +229,8 @@ const styles = StyleSheet.create({
   serverError: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: theme.colors.fondo, borderLeftWidth: 3, borderLeftColor: theme.colors.peligro, borderRadius: 4, padding: theme.spacing[12], marginBottom: theme.spacing[12] },
   errorText: { color: theme.colors.peligro, fontSize: theme.typography.sizes.small, marginLeft: theme.spacing[8], flex: 1 },
   button: { marginTop: theme.spacing[4] },
+  privacidad: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: theme.spacing[4] },
+  privacidadTexto: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.small, textDecorationLine: 'underline' },
   separador: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing[8], marginVertical: theme.spacing[12] },
   linea: { flex: 1, height: 1, backgroundColor: theme.colors.borde },
   separadorTexto: { color: theme.colors.textoSecundario, fontSize: theme.typography.sizes.small },

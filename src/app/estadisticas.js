@@ -97,7 +97,7 @@ export default function EstadisticasScreen() {
           onPress={() => volver()}
         >
           <AppIcon name="arrow-left" size={20} color={theme.colors.acento} />
-          <Text style={styles.backText}>Aldea</Text>
+          <Text style={styles.backText}>Volver</Text>
         </Pressable>
         <Text style={styles.title}>Estadísticas</Text>
         <Text style={styles.subtitle}>La historia de tu aldea, año a año.</Text>
@@ -117,6 +117,7 @@ export default function EstadisticasScreen() {
                   key={serie.id}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: activo }}
+                  aria-checked={activo}
                   accessibilityLabel={serie.nombre}
                   style={[styles.selectorButton, activo && styles.selectorButtonActive]}
                   onPress={() => seleccionarSerie(serie.id)}
@@ -134,7 +135,6 @@ export default function EstadisticasScreen() {
             </View>
           ) : (
             <>
-              <Text style={styles.accessibleSummary} accessibilityRole="summary">{resumenAccesible}</Text>
               <View style={styles.chartFrame}>
                 <Svg width={chartWidth} height={chartHeight} accessibilityLabel={resumenAccesible}>
                   {puntos.map((punto, indice) => {
@@ -239,7 +239,6 @@ const styles = StyleSheet.create({
   selectorTextActive: { color: theme.colors.textoPrimario, fontWeight: theme.typography.weights.bold },
   emptyChart: { minHeight: 200, alignItems: 'center', justifyContent: 'center', gap: theme.spacing[12] },
   emptyText: { color: theme.colors.textoSecundario, textAlign: 'center', fontSize: theme.typography.sizes.normal },
-  accessibleSummary: { color: theme.colors.textoSecundario, fontSize: 12, marginBottom: theme.spacing[4] },
   chartFrame: { alignItems: 'center', alignSelf: 'center', maxWidth: '100%' },
   axisLabels: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', paddingLeft: theme.spacing[32], paddingRight: theme.spacing[12] },
   axisText: { color: theme.colors.textoSecundario, fontSize: 11 },

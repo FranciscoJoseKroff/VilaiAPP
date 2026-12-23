@@ -28,8 +28,9 @@ const {
   bonoExperiencia,
 } = require('./cicloVida');
 
-function redondearADecima(valor) {
-  return Math.round((valor + Number.EPSILON * Math.abs(valor)) * 10) / 10;
+// Milésimas y no décimas: por segundo se gana tan poco que redondear a 0,1 borraba las mejoras pequeñas.
+function redondearRecurso(valor) {
+  return Math.round((valor + Number.EPSILON * Math.abs(valor)) * 1000) / 1000;
 }
 
 function avanzarCiclo(estado, duracion) {
@@ -79,8 +80,9 @@ function avanzarCiclo(estado, duracion) {
   return cruzoAnio;
 }
 
-function simularSegundo(estado, duracion = 1, actualizarAgentesActual = actualizarAgentes) {
-  Object.assign(estado, asegurarAldeaVida(estado));
+// `normalizar` en false se salta la revisión de los aldeanos: solo si ya se hizo este año (ver offlineProgress.js).
+function simularSegundo(estado, duracion = 1, actualizarAgentesActual = actualizarAgentes, normalizar = true) {
+  if (normalizar) Object.assign(estado, asegurarAldeaVida(estado));
   const cruzoAnio = avanzarCiclo(estado, duracion);
   actualizarAgentesActual(estado);
   const efectos = efectosActivos(estado, ARBOL_INVESTIGACION, RELIQUIAS);
@@ -130,7 +132,7 @@ function simularSegundo(estado, duracion = 1, actualizarAgentesActual = actualiz
     const factorRecurso = (factoresEstacion.recursos[recurso] ?? 1) * (edad.recursos?.[recurso] ?? 1);
     recursos[recurso] = Math.min(
       capacidad,
-      redondearADecima((recursos[recurso] || 0) + tasa * multiplicadorGeneral * factorRecurso * duracion)
+      redondearRecurso((recursos[recurso] || 0) + tasa * multiplicadorGeneral * factorRecurso * duracion)
     );
   }
 
@@ -147,8 +149,8 @@ function simularSegundo(estado, duracion = 1, actualizarAgentesActual = actualiz
       recursos[receta.entrada] || 0,
       disponibleSalida
     );
-    recursos[receta.entrada] = redondearADecima(Math.max(0, (recursos[receta.entrada] || 0) - producido));
-    recursos[receta.salida] = redondearADecima((recursos[receta.salida] || 0) + producido);
+    recursos[receta.entrada] = redondearRecurso(Math.max(0, (recursos[receta.entrada] || 0) - producido));
+    recursos[receta.salida] = redondearRecurso((recursos[receta.salida] || 0) + producido);
   }
 
   const mina = estado.edificios.find((edificio) => edificio.tipoId === 'mina');
@@ -171,12 +173,12 @@ function simularSegundo(estado, duracion = 1, actualizarAgentesActual = actualiz
     const factor = hierroPosible > 0
       ? Math.min(1, (recursos.pan || 0) / solicitado, espacioHierro / hierroPosible)
       : 0;
-    recursos.pan = redondearADecima(Math.max(0, (recursos.pan || 0) - solicitado * factor));
-    recursos.hierro = redondearADecima((recursos.hierro || 0) + hierroPosible * factor);
+    recursos.pan = redondearRecurso(Math.max(0, (recursos.pan || 0) - solicitado * factor));
+    recursos.hierro = redondearRecurso((recursos.hierro || 0) + hierroPosible * factor);
   }
 
   for (const recurso of Object.keys(capacidades)) {
-    recursos[recurso] = redondearADecima(
+    recursos[recurso] = redondearRecurso(
       Math.min(capacidades[recurso], Math.max(0, recursos[recurso] || 0))
     );
   }

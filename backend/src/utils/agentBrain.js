@@ -69,8 +69,8 @@ function actualizarAgentes(aldea) {
       continue;
     }
     if (aldeano.modoTrabajo !== 'automatico') continue;
-    // Último oficio del año: la memoria aprende de él aunque al cierre esté libre (granero lleno → libre).
-    if (aldeano.trabajo && aldeano.trabajo !== 'libre') aldeano.ultimoOficio = aldeano.trabajo;
+    // Último oficio del año: cuenta aunque al cierre esté libre (granero lleno) o de guardia (invierno).
+    if (aldeano.trabajo && !['libre', 'guardia'].includes(aldeano.trabajo)) aldeano.ultimoOficio = aldeano.trabajo;
     const resultado = decidir(aldea, aldeano, indice, CATALOGO_IA);
     aldeano.trabajo = resultado.eleccion.trabajo;
     aldeano.estado = resultado.eleccion.estado;

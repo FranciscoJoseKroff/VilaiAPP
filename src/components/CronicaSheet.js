@@ -5,8 +5,8 @@ import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { theme } from '../../theme';
 import { AppIcon } from './icons';
-import { AvatarAldeano } from './AvatarAldeano';
 import { useEscapeWeb } from '../hooks/useEscapeWeb';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { cantidad } from '../game/format';
 import { relatoDeEntrada } from '../game/relatos';
 import { nombreDeAldea } from '../game/nombres';
@@ -14,7 +14,7 @@ import { textoUbicacion } from './UbicacionAldea';
 import { useGame } from '../context/GameContext';
 import { crearLibroVisto, resumenLibro, tituloAldea } from '../game/libro';
 
-const ICONOS = { evento: 'weather-lightning', construccion: 'hammer', edad: 'crown', oficio: 'school' };
+const ICONOS = { aldeano: 'account', evento: 'weather-lightning', construccion: 'hammer', edad: 'crown', oficio: 'school' };
 
 // Lo visto en un escenario (id con «:demo») queda solo en memoria: no toca el libro de la aldea real.
 const esDemo = (clave) => clave.includes(':demo');
@@ -65,11 +65,12 @@ function EntradaLibro({ libro, onAbrir }) {
 export function CronicaSheet({ visible, onClose, edad, entradas, semilla = 0, ubicacion }) {
   const insets = useSafeAreaInsets();
   const libro = useLibro();
+  const reducido = useReducedMotion();
   useEscapeWeb(visible, onClose);
   if (!visible) return null;
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible transparent animationType={reducido ? 'none' : 'slide'} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable accessibilityRole="button" accessibilityLabel="Cerrar la crónica" style={styles.backdrop} onPress={onClose} />
         <View style={[styles.sheet, { paddingBottom: theme.spacing[16] + insets.bottom }]}>
@@ -120,9 +121,7 @@ export function CronicaSheet({ visible, onClose, edad, entradas, semilla = 0, ub
               const relato = relatoDeEntrada(item, semilla);
               return (
               <View style={styles.entrada} accessible accessibilityLabel={`Año ${item.anio}. ${relato}`}>
-                {item.tipo === 'aldeano'
-                  ? <AvatarAldeano aldeano={{ nombre: item.texto.replace(/^Llegó\s+/i, '') }} size={32} />
-                  : <View style={styles.icono}><AppIcon name={ICONOS[item.tipo] || 'book-open-page-variant'} size={20} color={theme.colors.acento} /></View>}
+                <View style={styles.icono}><AppIcon name={ICONOS[item.tipo] || 'book-open-page-variant'} size={20} color={theme.colors.acento} /></View>
                 <View style={styles.flex}>
                   <Text style={styles.anio}>Año {item.anio}</Text>
                   <Text style={styles.texto}>{relato}</Text>

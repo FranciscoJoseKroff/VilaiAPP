@@ -57,10 +57,12 @@ async function listarMensajes(req, res) {
   }
 }
 
+const SIN_VERIFICAR = { motivo: 'verificar', error: 'Confirma tu correo para escribir en el chat.' };
+
 // Devuelve null si puede escribir, o el motivo por el que no.
 function puedeEscribir(persona) {
   if (persona.chatSilenciado) return { motivo: 'silenciado', error: 'Un moderador te silenció en el chat.' };
-  if (!persona.emailVerificado) return { motivo: 'verificar', error: 'Confirma tu correo para escribir en el chat.' };
+  if (!persona.emailVerificado) return SIN_VERIFICAR;
   if (!persona.apodo) return { motivo: 'apodo', error: 'Elige un apodo en Ajustes para escribir en el chat.' };
   return null;
 }
@@ -89,6 +91,10 @@ async function enviarMensaje(req, res) {
 async function reportarMensaje(req, res) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'No existe ese mensaje.' });
+    const persona = await personaActual(req);
+    if (!persona) return res.status(404).json({ error: 'No se encontró el usuario.' });
+    // Sin esto, tres cuentas recién creadas ocultan cualquier mensaje.
+    if (!persona.emailVerificado) return res.status(403).json(SIN_VERIFICAR);
     const yo = new mongoose.Types.ObjectId(String(req.usuarioId));
     const mensaje = await Mensaje.findById(req.params.id);
     if (!mensaje) return res.status(404).json({ error: 'No existe ese mensaje.' });
